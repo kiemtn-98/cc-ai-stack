@@ -24,7 +24,7 @@ Try the test and typecheck commands if safe. Check the test database config firs
 
 ## Step 2: Write the profile
 
-Show the user a draft, then add it to the project's `CLAUDE.md` in the project's language. Keep it under about 20 short lines since it loads every session. Long procedures go into a repo script referenced by name.
+Add it to the project's `CLAUDE.md` in the project's language, and put the exact block you wrote in your reply (not a summary of it), so the user can check it without opening the file. If you could not run a command, say so and list it under **Unverified**. Keep it under about 20 short lines since it loads every session. Long procedures go into a repo script referenced by name.
 
 **Compact test script.** If testing takes several steps (containers, temp database, variables) or prints a lot, propose a script in `scripts/` that: sets up and tears down with `trap` and never touches a real database; prints one verdict line by default, and on failure only the failing part with a short traceback; forwards arguments (e.g. `-k`), with `VERBOSE=1` and `COVERAGE=1`. For JavaScript, name compact commands in `package.json` (`test:agent`, `typecheck`). Flags per stack are in `references/stacks.md`.
 
@@ -44,7 +44,7 @@ Show the user a draft, then add it to the project's `CLAUDE.md` in the project's
 - **Unverified:** ...
 ```
 
-Keep existing rules in `CLAUDE.md` and report conflicts. Follow the repo's rules about committing this file.
+**If `CLAUDE.md` already has a project profile**, do not rewrite it: check its lines against the repo, leave them word for word, and list the corrections and additions you propose (old line → new line) in your reply, then ask before editing. Change nothing, including the date, until the user agrees. Keep other existing rules in `CLAUDE.md` and report conflicts. Follow the repo's rules about committing this file.
 
 ## Step 3: Propose what is missing
 

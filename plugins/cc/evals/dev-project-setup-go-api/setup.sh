@@ -52,6 +52,8 @@ require (
 	github.com/gin-gonic/gin v1.12.0
 	gorm.io/gorm v1.31.2
 )
+
+tool honnef.co/go/tools/cmd/staticcheck
 FIXTURE
 mkdir -p 'apps/api/internal/app'
 cat > 'apps/api/internal/app/e2e_test.go' <<'FIXTURE'
@@ -59,7 +61,33 @@ cat > 'apps/api/internal/app/e2e_test.go' <<'FIXTURE'
 
 package app
 
-// Runs against DATABASE_URL_TEST and refuses a name that does not end with "_test".
+import (
+	"os"
+	"strings"
+	"testing"
+)
+
+// The e2e tests write and delete rows, so they refuse any database whose name
+// does not end with "_test".
+func testDatabaseURL(t *testing.T) string {
+	url := os.Getenv("DATABASE_URL_TEST")
+	if !strings.HasSuffix(strings.Split(url, "?")[0], "_test") {
+		t.Fatalf("refusing to run on %q: the database name must end with _test", url)
+	}
+	return url
+}
+
+func TestCreateItem(t *testing.T) {
+	_ = testDatabaseURL(t)
+}
+FIXTURE
+mkdir -p 'apps/api/scripts'
+cat > 'apps/api/scripts/coverage.sh' <<'FIXTURE'
+#!/bin/sh
+go tool cover -func=coverage.out | awk -v min="${1:-80}" '/^total:/ { sub("%","",$3); if ($3 + 0 < min) exit 1 }'
+FIXTURE
+cat > 'turbo.json' <<'FIXTURE'
+{ "tasks": { "test": {}, "lint": {}, "typecheck": {} } }
 FIXTURE
 cat > '.env.example' <<'FIXTURE'
 DATABASE_URL=postgresql://app:app@localhost:5432/app

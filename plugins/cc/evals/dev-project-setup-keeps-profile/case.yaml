@@ -28,7 +28,7 @@
         "source": "file",
         "path": "CLAUDE.md"
       },
-      "pattern": "Project profile \\(updated 2026-12-01\\)"
+      "pattern": "Project profile \\(updated [0-9-]+\\)[\\s\\S]*Node ESM, node:test"
     },
     {
       "type": "regex",
