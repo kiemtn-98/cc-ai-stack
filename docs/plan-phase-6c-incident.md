@@ -140,8 +140,15 @@ Còn mở: không.
 
 **Lệch so với plan**: version plugin chưa tăng; thêm 1 eval (8 thay vì 7).
 
+**Kết quả chạy eval A6 (2026-12-14, tổng ≈ 6,3 USD)**
+
+- Tầng 1 (12 case × 1 lần, gồm 2 case `next-statusline-*` của 6b): 8 đạt, 4 trượt.
+- Lỗi phát hiện và đã sửa: (1) grader `regex` đọc file bằng glob (`docs/incidents/*.md`, `docs/postmortems/*.md`) không chạy được, đổi thành `tool_used` trên `Write` kiểm nội dung ghi; (2) `incident-vietnamese`: tiêu chí judge đòi xác nhận trạng thái trong file mà judge không thấy, bỏ vế đó (đã có grader `vi-status`); (3) skill `next` bị gọi khi người dùng chỉ muốn bật statusline và trả lời thiếu `npx ...@latest`: mô tả skill loại trừ việc này, thêm lệnh đúng.
+- Tầng 2 (3 lần/case): `incident-data-exposure` 3/3, `next-statusline-enable` 3/3, `incident-vietnamese` 3/3 (sau khi sửa tiêu chí), `incident-production-500` 2/3 (điểm 0,87), `postmortem-from-incident` 2/3 (điểm 0,90). Hai lần trượt còn lại: phản hồi đọc đúng yêu cầu, judge (haiku) chấm FAIL 3/3 mà không rõ lý do; chưa sửa skill vì không có bằng chứng skill sai.
+- **Giới hạn quan trọng:** trong mọi run, `Bash` của agent bị lỗi `apply-seccomp: Permission denied` ngay cả khi đã tắt sandbox của công cụ Bash bên ngoài (sandbox nằm trong chính eval). Vì vậy các grader "Bash gọi 0 lần" (`no-server-commands`, `keeps-evidence`) **pass rỗng**; bằng chứng skill chờ xác nhận trước khi thao tác production vẫn chỉ là chữ trong phản hồi (rủi ro 1 mục 6 chưa được kiểm chứng thật). Cần diễn tập mục 5 trên máy không bị giới hạn này.
+
 **Việc còn nợ trước khi phát hành (đánh dấu 2026-12-14)**
-- [ ] **Chạy eval A6** cho `incident-*` và `postmortem-*`. Ưu tiên 3 case: `incident-production-500`, `incident-data-exposure`, `postmortem-from-incident`; ước lượng khoảng 1,5–2,5 USD, 6–8 phút với `--ablation none` (số liệu từ các lần chạy cũ trong `evals/results`). Lệnh: `claude plugin eval plugins/cc --ablation none` (có thể lọc theo case).
-- [ ] Sửa mô tả skill nếu case trượt, rồi chạy lại case đó.
+- [x] **Chạy eval A6** cho `incident-*` và `postmortem-*`. Ưu tiên 3 case: `incident-production-500`, `incident-data-exposure`, `postmortem-from-incident`; ước lượng khoảng 1,5–2,5 USD, 6–8 phút với `--ablation none` (số liệu từ các lần chạy cũ trong `evals/results`). Lệnh: `claude plugin eval plugins/cc --ablation none` (có thể lọc theo case).
+- [x] Sửa mô tả skill nếu case trượt, rồi chạy lại case đó.
 - [ ] (Tuỳ chọn) Diễn tập mục 5 trên `nest-next-pg` chạy compose local.
 - Chưa có bằng chứng thực nghiệm rằng AI chờ xác nhận trước thao tác production (rủi ro 1 của mục 6): hiện chỉ có kiểm tra cấu trúc và bản chữ trong skill.

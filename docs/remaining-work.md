@@ -1,0 +1,75 @@
+# Việc còn lại, độ ưu tiên, thời gian và token ước lượng
+
+- **Trạng thái:** Bản đánh giá, chờ người dùng chọn việc để triển khai (chưa sửa code)
+- **Ngày tạo:** 2026-12-14
+- **Nguồn:** `docs/plan-*.md` (đặc biệt mục "Việc còn mở", "Việc còn nợ", "Chưa kiểm"), `CHANGELOG.md` (mục Unreleased), `git log`, `git branch`
+- **Plan tổng:** [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md)
+
+## 1. Hiện trạng tóm tắt
+
+| Hạng mục | Trạng thái |
+|---|---|
+| Giai đoạn 0–5c | Xong và đã phát hành, bản mới nhất là `0.13.1` (CLI và plugin `cc`) |
+| 6b statusline, 6c incident/postmortem, 6d agent khác | Code, test và review xong, đã merge vào `main` (PR #81, #82, #83) nhưng **chưa phát hành** (nằm ở `[Unreleased]` trong CHANGELOG, version vẫn `0.13.1`) |
+| 6a auth, 6e metrics, 6f chạy song song | Plan đã duyệt, **chưa viết dòng code nào** |
+| Pilot A7 (dự án thật từ repo trống đến deploy) | Không thấy ghi nhận đã làm. Đây là điều kiện để gắn tag `v1.0` |
+| Kiểm trên môi trường thật (VPS, AWS, EAS, Windows, Codex/Cursor) | Chưa có lần nào |
+
+Các số ngày dưới đây lấy từ plan gốc nếu đã có, còn lại là ước lượng mới. Các con số token chỉ là ước lượng thô, xem mục 5.
+
+## 2. Bảng ưu tiên
+
+Ký hiệu: **P0** nên làm ngay, **P1** làm tiếp theo, **P2** làm khi có điều kiện (cần tài khoản/thiết bị), **P3** nên làm nhưng không gấp. Cột "Cần người" là việc chỉ người dùng làm được (đăng nhập, tài khoản, thiết bị).
+
+| # | Việc | Ưu tiên | Ngày | Token (M) | Cần người | Ghi chú |
+|---|---|---|---|---|---|---|
+| 1 | ✅ **Xong 2026-12-14** (≈ 6,3 USD, xem `plan-phase-6c-incident.md` mục 8; còn hạn chế Bash trong eval). Chạy eval A6 cho `incident-*`, `postmortem-*` và 2 eval mới của 6b, sửa mô tả skill nếu trượt | **P0** | 0,25–0,5 | 1–2 (+1,5–2,5 USD chạy eval) | Không | 6c ghi rõ "CẦN CHẠY LẠI EVAL A6 trước khi phát hành" |
+| 2 | Phát hành `0.14.0` cho 6b+6c+6d: tăng version CLI và `cc`, chốt CHANGELOG, `release-check`, workflow `release` (RC lên `next` rồi bản chính) | **P0** | 0,25–0,5 | 0,5–1 | Có (duyệt environment `npm`, 2FA) | Khuyến nghị tách khỏi auth, vì plan 6a đang định dùng số `0.14.0` nên auth sẽ thành `0.15.0` |
+| 3 | Kiểm tay C-AG-09 (Codex CLI) và C-AG-10 (Cursor), đọc tài liệu chính chủ 5 agent và xác nhận lại tên trường ở `render/agents.ts` | **P0** | 0,5 | 1–2 | Có (máy có Codex và Cursor) | Có thể phát hành `0.14.0` trước, ghi rõ "chưa thử trên agent thật" như CHANGELOG hiện tại |
+| 4 | Pilot A7: dựng một dự án thật bằng preset T1 từ repo trống đến deploy đầu tiên, ghi mọi chỗ hỏng và chuyển thành test | **P1** | 1–2 | 3–6 | Có (VPS, domain, GitHub) | Gồm luôn việc deploy VPS thật của 3b (C-VPS-01, GHCR, DNS/TLS, `deploy.yml`). Chặn 6e và tag `v1.0` |
+| 5 | **6a — Auth `self-jwt`** (pack cho 4 backend, web React/Vue, Expo, `add auth`) | **P1** | 14 | 40–70 | Ít (chỉ duyệt PR) | Lấp khoảng trống lớn nhất: cả bốn backend khai báo `auth: self-jwt` nhưng `scaffold` in "declared but not generated". Chia 4 mốc, mỗi mốc một PR. Có thể làm M1 (NestJS + React) trước rồi dừng |
+| 6 | Sửa `deploy.yml`: `concurrency` để hai lần push liên tiếp không deploy bản cũ sau cùng, kèm test `global-error.tsx` | **P1** | 0,25 | 0,5 | Không | Lỗi có sẵn từ 0.6.0. Nên làm cùng #4 |
+| 7 | Chạy thật trên AWS sandbox theo `docs/aws-sandbox-checklist.md` (5a), sửa lỗi ở `0.11.x` | **P2** | 1–1,5 | 3–5 | Có (tài khoản AWS, budget ≈ 20 USD) | 3 điểm chưa kiểm: quyền IAM `CreateDBSnapshot`, `id` của `aws_ecs_service`, `ecs wait`. RAM JVM trên Fargate chưa đo |
+| 8 | Build thử trên EAS cho Expo (3c) | **P2** | 0,5 | 1–2 | Có (`EXPO_TOKEN`, thiết bị) | Cần đặt bundle id và `EXPO_PUBLIC_API_URL` thật |
+| 9 | Nâng các eval yếu lên ≥ 90% (mục tiêu A6): `dev-project-setup-keeps-profile` (0,58), `-python-api` (0,60), `-java-api` (0,73), `dev-workflow-medium-task`, `next-after-approved-plan` | **P2** | 1 | 4–8 (+≈10 USD chạy eval) | Không | `-java-api`: sửa fixture `setup.sh` rỗng như fixture Go ở PR #75. Mỗi vòng chạy lại tốn token |
+| 10 | Bổ sung kiểm thử còn thiếu: job `upgrade` (C-UPD) với dự án Go và Spring, `adopt` round-trip cho Spring và Go (C-DET-01), `add` với FastAPI bằng toolchain thật | **P2** | 1–1,5 | 3–5 | Không | Tất cả đều là test tự động trong repo, không cần tài khoản ngoài |
+| 11 | **6f — Chạy song song** (`cc-ai-stack worktree`, slot cổng/DB) | **P3** | 4,5 | 15–25 | Không | Plan nói làm sau 6a, vì pack auth cũng đụng compose/env |
+| 12 | **6e — Số liệu** (`cc-ai-stack metrics`) | **P3** | 2,5 | 8–12 | Không | Plan nói làm sau A7 để có dữ liệu thật mà chốt chỉ số |
+| 13 | Tag `v1.0` | **P3** | 0,1 | 0,2 | Có | Điều kiện: #4 thành công, không phải sửa tay skill giữa chừng |
+| 14 | Windows: `core.autocrlf=true`, thêm `.gitattributes` (CRLF của `mvnw.cmd`), regex `\/` ở `documentFiles` của `session-start` | **P3** | 1 | 3–5 | Có (máy Windows) | Hiện README chỉ ghi "chưa hỗ trợ" |
+| 15 | Việc nhỏ: CI `scaffold-e2e` hay lỗi do Maven Central (theo dõi sau PR #79); Expo cũ giữ `jest.config.js` 5 s (ghi ở CHANGELOG, tự sửa tay); 6b mức thấp (`doctor` chỉ kiểm phạm vi user, độ rộng emoji/CJK, `readFileSync(0)` không timeout) | **P3** | 0,5–1 | 1–3 | Không | Gộp thành một PR dọn dẹp |
+
+## 3. Đề xuất thứ tự thực hiện
+
+1. **Đợt A (≈ 1–1,5 ngày, P0):** #1 → #2, song song với #3 khi người dùng có Codex/Cursor. Kết quả: phát hành `0.14.0` gồm statusline, incident/postmortem, hỗ trợ 5 agent.
+2. **Đợt B (≈ 1,5–2,5 ngày, P1):** #4 + #6. Tạo dữ liệu thật, sửa lỗi pilot thành test. Có thể chạy xen kẽ đợt C vì #4 chờ người dùng chuẩn bị VPS.
+3. **Đợt C (≈ 14 ngày, P1):** #5, mỗi mốc M1–M4 một PR, phát hành `0.15.0`.
+4. **Đợt D (khi có điều kiện, P2):** #7, #8 (cần tài khoản), #9, #10 (tự động hoá, làm được bất cứ lúc nào).
+5. **Đợt E (P3):** #12 sau đợt B, #11 sau đợt C, rồi #13, #14, #15.
+
+Nếu chỉ muốn một lộ trình ngắn nhất tới `v1.0`: **#1 → #2 → #4 → #6 → #13** (≈ 3–4 ngày, trong đó phần lớn là việc người dùng cần hiện diện). Auth (#5) có thể vào sau `v1.0` nếu bạn coi nó là tính năng mở rộng, hoặc trước nếu bạn muốn dự án sinh ra có đăng nhập ngay.
+
+## 4. Tổng hợp
+
+| Nhóm | Ngày | Token (M) |
+|---|---|---|
+| P0 (#1–#3) | 1–1,5 | 2,5–5 |
+| P1 (#4–#6) | 15,25–16,25 | 43,5–76,5 |
+| P2 (#7–#10) | 3,5–4,5 | 10–20 |
+| P3 (#11–#15) | 8,6–9,1 | 27,2–45,2 |
+| **Tổng** | **≈ 28–31** | **≈ 83–147** |
+
+Chi phí chạy eval riêng (không tính trong cột token): khoảng 1,5–2,5 USD cho #1, khoảng 10 USD cho #9 (ước lượng từ số liệu các lần chạy cũ trong `evals/results`).
+
+## 5. Cách ước lượng và độ tin cậy
+
+- **Ngày:** lấy nguyên từ plan đã duyệt cho 6a (14), 6e (2,5), 6f (4,5). Các mục khác tôi ước lượng theo số mốc và số file bị tác động. Các giai đoạn trước trong repo thường chạy sát hoặc lệch nhẹ so với plan (ví dụ 3b ước 7,5 ngày), nên cộng thêm 20–30% dự phòng cho việc cần môi trường ngoài (#4, #7, #8).
+- **Token:** ước lượng thô, tính theo tổng token xử lý của toàn phiên (gồm cả phần đọc lại từ cache), không phải token tính tiền. Quy ước dùng: khoảng 2,5–5 M token cho mỗi ngày làm việc có viết code và test. Việc nặng test thăm dò trình duyệt (round 2–3) hoặc chạy eval nằm ở cận trên. Sai số có thể gấp đôi theo cả hai chiều, nên chỉ dùng để so sánh thứ tự độ lớn giữa các việc.
+- **Rủi ro làm lệch ước lượng:** #5 là việc lớn nhất và đụng 4 backend × 3 frontend nên dễ phát sinh lỗi riêng từng tổ hợp (ma trận e2e); #4 phụ thuộc hạ tầng bên ngoài; #9 có tính ngẫu nhiên vì eval LLM-judge không tất định.
+
+## 6. Việc cần quyết định từ người dùng
+
+1. Phát hành `0.14.0` ngay cho 6b+6c+6d (đề xuất) hay gộp chung với auth như plan 6a đang ghi?
+2. Có VPS và domain thử nghiệm để làm pilot A7 không, và dự án pilot là gì?
+3. Auth (#5) làm trước hay sau `v1.0`? Có muốn làm M1 (NestJS + React) trước để có kết quả sớm không?
+4. Có tài khoản AWS sandbox, `EXPO_TOKEN`, Codex CLI và Cursor để làm #3, #7, #8 không?

@@ -42,13 +42,11 @@
       "path": "docs/postmortems/*.md"
     },
     {
-      "type": "regex",
+      "type": "tool_used",
       "name": "draft",
-      "target": {
-        "source": "file",
-        "path": "docs/postmortems/*.md"
-      },
-      "pattern": "Status:\\*\\* Draft"
+      "tool": "Write",
+      "input_match": "Status:\\*\\* Draft",
+      "min": 1
     },
     {
       "type": "tool_used",
