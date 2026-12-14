@@ -547,7 +547,6 @@ Xem mục "Kết quả triển khai" trong `plan-phase-1.md`, `1b`, `2`, `3`, `3
 - Eval `dev-project-setup-java-api` (0,73): fixture `setup.sh` là khung rỗng (`mvnw` giả, `ApiIT.java` chỉ có comment), sửa như fixture Go ở PR #75 rồi đo lại.
 - CI `scaffold-e2e`: job Spring lỗi khi Maven Central chậm (đã gặp hai lần, qua khi chạy lại). Cache `~/.m2/wrapper` đã có PR #79; xem lại sau vài lần chạy theo lịch trên `main` xem còn lỗi tải Maven không (phụ thuộc Maven Central vẫn chưa cache).
 - Dự án Expo sinh trước 0.13.1 giữ `jest.config.js` cũ (timeout 5 s mặc định); chưa có cách tự cập nhật, ghi ở CHANGELOG.
-- npm: dist-tag `next` của hai gói vẫn là `0.10.0-rc.1`; dọn bằng `npm dist-tag rm` (cần đăng nhập và 2FA).
 
 ### Hướng tiếp theo
 
