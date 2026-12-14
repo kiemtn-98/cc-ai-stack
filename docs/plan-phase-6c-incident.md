@@ -1,6 +1,6 @@
 # Plan: Giai đoạn 6c — Skill `incident` và `postmortem`
 
-- **Trạng thái:** Đã duyệt 2026-12-14 (Q theo đề xuất, xem mục 7). Code xong, review độc lập xong, PR mở (nhánh `feat/6c-incident`). **CẦN CHẠY LẠI EVAL A6 trước khi phát hành**, xem mục 8 "Việc còn nợ"
+- **Trạng thái:** Đã duyệt 2026-12-14 (Q theo đề xuất, xem mục 7). Code, review độc lập và eval A6 xong; đã phát hành trong `cc` `0.14.0` (2026-12-14). Còn hạn chế Bash trong eval, xem mục 8
 - **Ngày tạo:** 2026-12-14
 - **Plan tổng:** [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md) (mục 7, giai đoạn 6)
 - **Cỡ task:** **M** — chỉ thêm skill, template và eval; không đụng code CLI. Chạm thao tác production (rollback) nên có review độc lập.

@@ -1,6 +1,6 @@
 # Plan: Giai đoạn 6d — Hỗ trợ sâu hơn cho Codex, Cursor, Copilot, Gemini CLI, Windsurf
 
-- **Trạng thái:** Đã duyệt 2026-12-14 (Q theo đề xuất, xem mục 7). Code, test, README, CHANGELOG và review độc lập xong trên nhánh `feat/6d-other-agents` (PR mở); **còn nợ kiểm tay Codex CLI (C-AG-09) và Cursor (C-AG-10)**, xem "Việc còn nợ" ở mục 8
+- **Trạng thái:** Đã duyệt 2026-12-14 (Q theo đề xuất, xem mục 7). Code, test, README, CHANGELOG và review độc lập xong; đã phát hành trong CLI `0.14.0` (2026-12-14); **còn nợ kiểm tay Codex CLI (C-AG-09) và Cursor (C-AG-10)**, xem "Việc còn nợ" ở mục 8
 - **Ngày tạo:** 2026-12-14
 - **Plan tổng:** [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md) (mục 4b "AI agent", mục 7 giai đoạn 6)
 - **Plan trước:** [`plan-phase-4b.md`](plan-phase-4b.md) (`add agent <id>`, `tracked`/`seed`)

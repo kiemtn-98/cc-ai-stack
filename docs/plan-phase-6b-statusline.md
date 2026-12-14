@@ -1,6 +1,6 @@
 # Plan: Giai đoạn 6b — Statusline hiện bước hiện tại + model gợi ý
 
-- **Trạng thái:** Đã triển khai 2026-12-14 (chờ PR), xem mục 9
+- **Trạng thái:** Đã triển khai và phát hành trong CLI `0.14.0` (2026-12-14), xem mục 9
 - **Ngày tạo:** 2026-12-14
 - **Plan tổng:** [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md) (mục 6b "Cơ chế", dòng Statusline; mục 7 giai đoạn 6)
 - **Liên quan:** hook `SessionStart` (`plugins/cc/hooks/scripts/session-start.mjs`), bảng `plugins/cc/skills/next/references/transitions.md`

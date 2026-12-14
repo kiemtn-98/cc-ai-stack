@@ -9,8 +9,8 @@
 
 | Hạng mục | Trạng thái |
 |---|---|
-| Giai đoạn 0–5c | Xong và đã phát hành, bản mới nhất là `0.13.1` (CLI và plugin `cc`) |
-| 6b statusline, 6c incident/postmortem, 6d agent khác | Code, test và review xong, đã merge vào `main` (PR #81, #82, #83) nhưng **chưa phát hành** (nằm ở `[Unreleased]` trong CHANGELOG, version vẫn `0.13.1`) |
+| Giai đoạn 0–5c | Xong và đã phát hành, bản mới nhất là `0.14.0` (CLI và plugin `cc`) |
+| 6b statusline, 6c incident/postmortem, 6d agent khác | Xong và **đã phát hành `0.14.0`** ngày 2026-12-14 (PR #81–#84, release PR chore/release-0.14.0; npm `latest`, tag `cli--v0.14.0` và `cc--v0.14.0`) |
 | 6a auth, 6e metrics, 6f chạy song song | Plan đã duyệt, **chưa viết dòng code nào** |
 | Pilot A7 (dự án thật từ repo trống đến deploy) | Không thấy ghi nhận đã làm. Đây là điều kiện để gắn tag `v1.0` |
 | Kiểm trên môi trường thật (VPS, AWS, EAS, Windows, Codex/Cursor) | Chưa có lần nào |
@@ -24,7 +24,7 @@ Ký hiệu: **P0** nên làm ngay, **P1** làm tiếp theo, **P2** làm khi có 
 | # | Việc | Ưu tiên | Ngày | Token (M) | Cần người | Ghi chú |
 |---|---|---|---|---|---|---|
 | 1 | ✅ **Xong 2026-12-14** (≈ 6,3 USD, xem `plan-phase-6c-incident.md` mục 8; còn hạn chế Bash trong eval). Chạy eval A6 cho `incident-*`, `postmortem-*` và 2 eval mới của 6b, sửa mô tả skill nếu trượt | **P0** | 0,25–0,5 | 1–2 (+1,5–2,5 USD chạy eval) | Không | 6c ghi rõ "CẦN CHẠY LẠI EVAL A6 trước khi phát hành" |
-| 2 | Phát hành `0.14.0` cho 6b+6c+6d: tăng version CLI và `cc`, chốt CHANGELOG, `release-check`, workflow `release` (RC lên `next` rồi bản chính) | **P0** | 0,25–0,5 | 0,5–1 | Có (duyệt environment `npm`, 2FA) | Khuyến nghị tách khỏi auth, vì plan 6a đang định dùng số `0.14.0` nên auth sẽ thành `0.15.0` |
+| 2 | ✅ **Xong 2026-12-14**, `0.14.0` đã lên npm và GitHub Release. Phát hành `0.14.0` cho 6b+6c+6d: tăng version CLI và `cc`, chốt CHANGELOG, `release-check`, workflow `release` (RC lên `next` rồi bản chính) | **P0** | 0,25–0,5 | 0,5–1 | Có (duyệt environment `npm`, 2FA) | Khuyến nghị tách khỏi auth, vì auth đã được đổi sang `0.15.0` trong plan 6a |
 | 3 | Kiểm tay C-AG-09 (Codex CLI) và C-AG-10 (Cursor), đọc tài liệu chính chủ 5 agent và xác nhận lại tên trường ở `render/agents.ts` | **P0** | 0,5 | 1–2 | Có (máy có Codex và Cursor) | Có thể phát hành `0.14.0` trước, ghi rõ "chưa thử trên agent thật" như CHANGELOG hiện tại |
 | 4 | Pilot A7: dựng một dự án thật bằng preset T1 từ repo trống đến deploy đầu tiên, ghi mọi chỗ hỏng và chuyển thành test | **P1** | 1–2 | 3–6 | Có (VPS, domain, GitHub) | Gồm luôn việc deploy VPS thật của 3b (C-VPS-01, GHCR, DNS/TLS, `deploy.yml`). Chặn 6e và tag `v1.0` |
 | 5 | **6a — Auth `self-jwt`** (pack cho 4 backend, web React/Vue, Expo, `add auth`) | **P1** | 14 | 40–70 | Ít (chỉ duyệt PR) | Lấp khoảng trống lớn nhất: cả bốn backend khai báo `auth: self-jwt` nhưng `scaffold` in "declared but not generated". Chia 4 mốc, mỗi mốc một PR. Có thể làm M1 (NestJS + React) trước rồi dừng |
