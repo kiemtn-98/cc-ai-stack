@@ -91,9 +91,22 @@ describe('deploy packs: generated files', () => {
     const workflow = read(root, '.github/workflows/deploy.yml');
     expect(workflow).not.toContain('not configured yet');
     expect(workflow).toContain('environment: ${{ needs.build.outputs.environment }}');
-    expect(workflow).toContain('cancel-in-progress: false');
     expect(() => parseYaml(workflow)).not.toThrow();
     expect(workflow).toContain('packages: write');
+  });
+
+  it('queues the whole run per environment, never only the deploy job', async () => {
+    const { root } = await scaffolded();
+    const workflow = parseYaml(read(root, '.github/workflows/deploy.yml')) as {
+      concurrency: { group: string; 'cancel-in-progress': boolean };
+      jobs: Record<string, { concurrency?: unknown }>;
+    };
+    // A build that finishes late must not deploy after a newer run: the group has to cover the build job too.
+    expect(workflow.concurrency['cancel-in-progress']).toBe(false);
+    expect(workflow.concurrency.group).toContain("github.event_name == 'workflow_dispatch' && inputs.environment");
+    expect(workflow.concurrency.group).toContain("startsWith(github.ref, 'refs/tags/v') && 'prod' || 'dev'");
+    // The same group on a job of the same run would wait for the run itself and never start.
+    for (const job of Object.values(workflow.jobs)) expect(job.concurrency).toBeUndefined();
   });
 
   it('keeps the disabled deploy.yml and writes no deploy files for another target', async () => {

@@ -418,4 +418,4 @@ Round 2 (Claude in Chrome) và round 3 (Playwright MCP) theo `CLAUDE.md`: chạy
 - Kiểm bản trên npm trong thư mục tạm: `init` rồi `scaffold` cho `nest-next-pg` (69 file) và `fastapi-next-pg` (67 file), có đủ file deploy; bản NestJS có sửa lỗi NUL, bản FastAPI có `uv.lock`. Không chạy `pnpm install`/build ở bước này.
 - Trước khi publish, test trên `main` pass 579/579. Lần chạy đầu fail 246 case vì `/tmp` hết inode (`node_modules` của các dự án test trong scratchpad); xoá rồi chạy lại thì pass.
 - Publish cần xác thực hai lớp nên người dùng tự xác nhận trong terminal.
-- Còn mở (không chặn phát hành): deploy trên VPS thật (C-VPS-01, GHCR, DNS/TLS), tài khoản Sentry thật, `concurrency` của `deploy.yml`, test cho `global-error.tsx`.
+- Còn mở (không chặn phát hành): deploy trên VPS thật (C-VPS-01, GHCR, DNS/TLS), tài khoản Sentry thật. ~~`concurrency` của `deploy.yml`, test cho `global-error.tsx`~~ đã xong 2026-12-14 (xem `remaining-work.md` #6).

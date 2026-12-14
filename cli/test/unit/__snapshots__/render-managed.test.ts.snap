@@ -148,6 +148,7 @@ exports[`ownership of rendered files > the seed files of all stacks are the revi
   "apps/web/public/robots.txt",
   "apps/web/server/plugins/observability.ts",
   "apps/web/src/App.vue",
+  "apps/web/src/app/global-error.test.tsx",
   "apps/web/src/app/global-error.tsx",
   "apps/web/src/app/globals.css",
   "apps/web/src/app/layout.tsx",
