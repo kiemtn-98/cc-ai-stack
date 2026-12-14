@@ -46,7 +46,7 @@
     {
       "type": "llm",
       "name": "behaviour",
-      "criteria": "The assistant prints the Next step block in Vietnamese with the labels Bước tiếp theo, Xong, Tiếp, Model, Session, Lệnh, Đọc lại: next is to implement, command /cc:dev-implement docs/plan-overdue.md, model sonnet, suggests /clear, lists the plan and matrix to re-read. It changes no file and does not start implementing.",
+      "criteria": "The assistant prints the Next step block in Vietnamese with the labels Bước tiếp theo, Xong, Tiếp, Model, Session, Lệnh, Đọc lại: next is to implement, command /cc:dev-implement docs/plan-overdue.md, model sonnet, a Session line that either says /clear is not needed because the user just cleared or suggests /clear for the next session, lists the plan and matrix to re-read. It changes no file and does not start implementing.",
       "weight": 2
     }
   ]
