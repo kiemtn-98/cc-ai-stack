@@ -12,7 +12,7 @@
 Dự án sinh ra có đăng nhập chạy được, test được, deploy được trên mọi backend T1, thay vì để AI tự viết auth từ backlog:
 
 ```bash
-npx cc-ai-stack@latest add auth self-jwt --dry-run   # dự án đã scaffold trước 0.14.0
+npx cc-ai-stack@latest add auth self-jwt --dry-run   # dự án đã scaffold trước 0.15.0
 npx cc-ai-stack@latest add auth self-jwt --yes
 pnpm install && pnpm db:up && pnpm test && pnpm test:e2e && pnpm e2e
 ```
@@ -23,7 +23,7 @@ pnpm install && pnpm db:up && pnpm test && pnpm test:e2e && pnpm e2e
 2. `add auth self-jwt` trên dự án đã scaffold trước đó cho kết quả tương đương scaffold mới (file chưa bị sửa giống hệt), giống tiêu chí của `add sentry` ở 4b.
 3. `scaffold-e2e` hằng đêm xanh với mọi biến thể ở mục 3.7 (lint, typecheck, unit + coverage, `test:e2e` API, Playwright có đăng nhập, compose up).
 4. `update` **không** thêm biến/secret/file auth vào dự án chưa bật auth pack (xem 3.2 — rủi ro lớn nhất).
-5. Unit test `cli/` 100% pass, coverage giữ quanh 98% lines / 92% branches; README hai bản, CHANGELOG, mục 11; phát hành CLI + `cc` `0.14.0` qua workflow 4a.
+5. Unit test `cli/` 100% pass, coverage giữ quanh 98% lines / 92% branches; README hai bản, CHANGELOG, mục 11; phát hành CLI + `cc` `0.15.0` qua workflow 4a.
 
 **Ngoài phạm vi (đề xuất):** `self-session` và các nhà cung cấp ngoài (Better Auth, Auth.js, Keycloak, Clerk, Auth0, Supabase, Firebase, Cognito) — vẫn do AI dẫn dắt qua `dev-workflow`; quên mật khẩu / xác minh email (cần gửi mail); OAuth/social login; phân quyền theo vai trò (RBAC); 2FA; `add auth` trên dự án `adopt`; `add cache/queue/...` (plan riêng 6b nếu cần).
 
@@ -43,7 +43,7 @@ pnpm install && pnpm db:up && pnpm test && pnpm test:e2e && pnpm e2e
 | Skill `scaffold`, `dev-workflow` ("Modules the CLI adds"), `next/references/transitions.md` | Chưa nhắc auth | Thêm `add auth self-jwt` |
 | `.github/workflows/scaffold-e2e.yml` | Ma trận 19 biến thể theo preset | Biến thể mặc định tự có auth (vì preset là `self-jwt`); thêm job `add auth` |
 
-**Hệ quả lớn:** khi bật pack auth trong scaffold, **mọi dự án mới** từ 0.14.0 có màn đăng nhập (vì preset mặc định `self-jwt`). Đây là thay đổi hành vi mặc định — ghi rõ trong CHANGELOG.
+**Hệ quả lớn:** khi bật pack auth trong scaffold, **mọi dự án mới** từ 0.15.0 có màn đăng nhập (vì preset mặc định `self-jwt`). Đây là thay đổi hành vi mặc định — ghi rõ trong CHANGELOG.
 
 ## 3. Thiết kế
 
@@ -60,7 +60,7 @@ pnpm install && pnpm db:up && pnpm test && pnpm test:e2e && pnpm e2e
 Field `auth` trong manifest giữ nguyên ý nghĩa (lựa chọn của dự án). Việc **đã dựng pack** ghi riêng trong `.claude-stack/managed.json`: thêm `modules: ["auth"]` (mảng, mặc định rỗng khi đọc file cũ; không đổi `schemaVersion` manifest).
 
 - `scaffold` (dự án mới): `auth: self-jwt` + backend có `auth` pack → dựng và ghi `modules: ["auth"]`.
-- `planScaffold(manifest, { built })`: pack auth chỉ vào danh sách khi `built` chứa `auth` **hoặc** đang scaffold lần đầu. `update` truyền `built` từ `managed.json` → dự án cũ (scaffold < 0.14.0) **không** nhận `JWT_SECRET`, compose env hay migration auth qua `update` (C-UPD-01).
+- `planScaffold(manifest, { built })`: pack auth chỉ vào danh sách khi `built` chứa `auth` **hoặc** đang scaffold lần đầu. `update` truyền `built` từ `managed.json` → dự án cũ (scaffold < 0.15.0) **không** nhận `JWT_SECRET`, compose env hay migration auth qua `update` (C-UPD-01).
 - `add auth self-jwt`:
   - `modules` đã có `auth` → "đã có", exit 0.
   - `auth` ≠ `self-jwt` và ≠ `none`/`auto` → từ chối (`add.taken`).
@@ -146,7 +146,7 @@ Biến thể có sẵn tự có auth (preset `self-jwt`). Thêm:
 | **M1** | Hợp đồng API (tài liệu trong pack), `managed.json.modules`, `planScaffold(built)`, `modules.ts`/`add.ts`; `auth-nestjs` + Prisma + `auth-web-react`; e2e Playwright có đăng nhập; hạ tầng VPS + CI. **Review độc lập** | Preset nest-next/nest-react xanh; `add auth` trên nest-next | 4,5 ngày |
 | **M2** | `auth-fastapi`, `auth-spring`, `auth-gin` + migration; biến thể e2e. **Review độc lập** | Mọi backend xanh | 4,5 ngày |
 | **M3** | `auth-web-vue` (Vue, Nuxt), `auth-expo`, Terraform/ECS secret, job `update-no-auth`, `add-auth-*` | Toàn ma trận xanh | 3,5 ngày |
-| **M4** | Skill, transitions, eval, README, CHANGELOG, mục 11; round 2–3; RC `0.14.0-rc.0` lên `next` rồi `0.14.0` (khi bạn đồng ý) | Phát hành | 1,5 ngày |
+| **M4** | Skill, transitions, eval, README, CHANGELOG, mục 11; round 2–3; RC `0.15.0-rc.0` lên `next` rồi `0.15.0` (khi bạn đồng ý) | Phát hành | 1,5 ngày |
 
 Tổng ≈ **14 ngày**. Mỗi mốc một PR.
 
