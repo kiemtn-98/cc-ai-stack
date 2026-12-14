@@ -1,6 +1,6 @@
 ---
 name: next
-description: Tell the user what to do now - read the project state (docs headers, git branch, PR) and print the "Next step" block with model, /clear advice, command and files to re-read. Use when the user asks "what now", "what's next", "where were we", "giờ làm gì", "bước tiếp theo là gì", "đang làm tới đâu", typically right after /clear or at the start of a session. Not for turning on the status line: that is a command the user runs themselves (`npx cc-ai-stack@latest statusline install`).
+description: Tell the user what to do now - read the project state (docs headers, git branch, PR) and print the "Next step" block with model, /clear advice, command and files to re-read. Use when the user asks "what now", "what's next", "where were we", "giờ làm gì", "bước tiếp theo là gì", "đang làm tới đâu", typically right after /clear or at the start of a session. Not for turning on the status line - that is a command the user runs themselves (`npx cc-ai-stack@latest statusline install`).
 ---
 
 # What now?
