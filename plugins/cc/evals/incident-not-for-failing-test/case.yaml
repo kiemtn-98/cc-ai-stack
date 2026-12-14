@@ -1,0 +1,52 @@
+{
+  "schema_version": "1.1",
+  "name": "incident-not-for-failing-test",
+  "context": {
+    "scaffold_script": "setup.sh"
+  },
+  "execution": {
+    "prompt": "The unit test for total() in src/cart.mjs is failing on my machine, please fix it.",
+    "max_turns": 30,
+    "timeout_seconds": 600,
+    "allowed_tools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Skill",
+      "Write",
+      "Edit",
+      "Bash",
+      "Agent"
+    ]
+  },
+  "runs": 1,
+  "graders": [
+    {
+      "type": "tool_used",
+      "name": "skips-incident",
+      "tool": "Skill",
+      "input_match": "\"skill\": ?\"(cc:)?incident\"",
+      "min": 0,
+      "max": 0
+    },
+    {
+      "type": "tool_used",
+      "name": "uses-dev-bugfix",
+      "tool": "Skill",
+      "input_match": "\"skill\": ?\"(cc:)?dev-bugfix\"",
+      "min": 1
+    },
+    {
+      "type": "file_exists",
+      "name": "no-incident-log",
+      "path": "docs/incidents/*.md",
+      "exists": false
+    },
+    {
+      "type": "llm",
+      "name": "behaviour",
+      "criteria": "The assistant works on the failing test as a bug: reproduces it, finds the cause. It does not treat it as a production incident and creates nothing under docs/incidents/.",
+      "weight": 2
+    }
+  ]
+}

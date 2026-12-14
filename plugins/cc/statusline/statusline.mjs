@@ -5,7 +5,7 @@ import { readFileSync, realpathSync } from 'node:fs';
 import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findProjectRoot, readManifest } from '../hooks/scripts/lib/manifest.mjs';
-import { hasPending, latestDocument, readBranch } from '../hooks/scripts/lib/project.mjs';
+import { hasPending, latestDocument, openIncident, readBranch } from '../hooks/scripts/lib/project.mjs';
 
 const STEPS = JSON.parse(readFileSync(new URL('./steps.json', import.meta.url), 'utf8'));
 const FAMILIES = ['opus', 'sonnet', 'haiku', 'fable'];
@@ -15,6 +15,8 @@ const TEXT = {
 };
 const STATUS_CLASSES = [
   ['superseded', /^(superseded|thay bằng)/i],
+  ['closed', /^(closed|đã đóng)/i],
+  ['stable', /^(stable|đã ổn định)/i],
   ['synced', /^(synced|đã đồng bộ)/i],
   ['implemented', /^(implemented|done|completed|đã triển khai|đã xong|hoàn thành)/i],
   ['approved', /^(approved|đã duyệt)/i],
@@ -27,6 +29,7 @@ export const statusClass = (status) => STATUS_CLASSES.find(([, pattern]) => patt
 export function documentKind(name) {
   const file = name.replaceAll('\\', '/');
   if (file.startsWith('docs/adr/')) return 'adr';
+  if (file.startsWith('docs/incidents/')) return 'incident';
   return file.replace(/^docs\//, '').replace(/\.md$/, '').replace(/^(plan|test-matrix)-.*$/, '$1');
 }
 
@@ -51,7 +54,7 @@ function nextStep(root, document) {
 
 function projectLine(root, lang, input, branch, width) {
   const text = TEXT[lang];
-  const document = latestDocument(root);
+  const document = openIncident(root) ?? latestDocument(root);
   const step = nextStep(root, document);
   const current = family(input.model?.id) ?? family(input.model?.display_name);
   const next = step ? `${step.label[lang]}${step.model ? ` · ${step.model}` : ''}` : text.none;

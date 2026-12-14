@@ -129,6 +129,8 @@ Preset: `nest-next-pg` (NestJS + Next.js + PostgreSQL/Prisma), `nest-react-pg` (
 | `/cc:dev-review` | Review độc lập, chỉ đọc (sub-agent) | sonnet (sub-agent dùng opus) |
 | `/cc:dev-bugfix` | Test tái hiện (fail) → sửa → ghi lại loại case bị sót | sonnet |
 | `/cc:dev-deploy` | Deploy an toàn dev → (staging) → prod, có cổng xác nhận | sonnet |
+| `/cc:incident` | Sự cố production đang xảy ra: mức độ, khảo sát chỉ đọc, cách giảm thiệt hại (xác nhận từng thao tác), nhật ký trong `docs/incidents/` | opus |
+| `/cc:postmortem` | Postmortem không đổ lỗi trong `docs/postmortems/`; sau khi duyệt, việc cần làm đi vào backlog, test và checklist | opus |
 | `/cc:dev-project-setup` | Tạo "Hồ sơ dự án" trong `CLAUDE.md` | sonnet |
 | `/cc:dev-token-efficiency` | Giữ context và chi phí thấp khi phiên dài | bất kỳ |
 
