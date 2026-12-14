@@ -5,3 +5,4 @@
 
 - Khảo sát code và lưu plan trong `docs/` trước khi sửa code; chờ duyệt.
 - Không commit secret. Không chạy test vào database có dữ liệu thật.
+- Quy tắc từng bước nằm trong `docs/ai-rules/`: đọc `workflow.md` trước, rồi đọc file của bước đang làm (`test-matrix.md`, `plan.md`, `implement.md`, `bugfix.md`, `review.md`, `deploy.md`, `next-step.md`).

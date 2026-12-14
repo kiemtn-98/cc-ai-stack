@@ -1,0 +1,89 @@
+{
+  "_note": "Mandatory rules per agent-rules file. `sources` are plugin files (relative to plugins/cc/skills). Each rule has a case-insensitive regex that must match the source text (English), the en file and the vi file. test/unit/agent-rules.test.ts enforces it, so changing a skill without its agent-rules copy fails the build.",
+  "files": {
+    "workflow": {
+      "sources": ["dev-workflow/SKILL.md"],
+      "rules": [
+        { "id": "approval-gate", "source": "Stop at every \\*\\*Approves\\*\\*", "en": "Stop at every \\*\\*Approves\\*\\*", "vi": "Dừng ở mọi điểm \\*\\*Duyệt\\*\\*" },
+        { "id": "approve-is-not-implement", "source": "approving a plan is not asking to build it", "en": "approving a plan is not asking to build it", "vi": "duyệt plan không có nghĩa là yêu cầu làm" },
+        { "id": "risk-items", "source": "permissions, payments, migrations, data deletion, personal data or deploy", "en": "permissions, payments, migrations, data deletion, personal data or deploy", "vi": "quyền, thanh toán, migration, xoá dữ liệu, dữ liệu cá nhân hoặc deploy" },
+        { "id": "project-profile", "source": "Project profile", "en": "Project profile", "vi": "Hồ sơ dự án" }
+      ]
+    },
+    "test-matrix": {
+      "sources": ["dev-test-matrix/SKILL.md"],
+      "rules": [
+        { "id": "user-approves", "source": "so they must approve it", "en": "they approve it", "vi": "họ là người duyệt" },
+        { "id": "stop-for-approval", "source": "Stop here for the user's approval before writing the plan", "en": "Do not write the plan or any code before that", "vi": "Không viết plan hay code trước khi được duyệt" },
+        { "id": "lowest-level", "source": "lowest level that still catches the bug", "en": "lowest test level that still catches the bug", "vi": "lớp test thấp nhất vẫn bắt được bug" },
+        { "id": "proposals", "source": "proposals rather than open questions", "en": "proposals rather than open questions", "vi": "đề xuất thay vì câu hỏi mở" },
+        { "id": "not-automatable", "source": "Cannot be automated", "en": "Cannot be automated", "vi": "Không tự động hoá được" }
+      ]
+    },
+    "plan": {
+      "sources": ["dev-workflow/SKILL.md"],
+      "rules": [
+        { "id": "plan-file", "source": "docs/plan-<short-name>\\.md", "en": "docs/plan-<short-name>\\.md", "vi": "docs/plan-<tên-ngắn>\\.md" },
+        { "id": "status-date", "source": "status and date at the top", "en": "status and date at the top", "vi": "ghi trạng thái và ngày" },
+        { "id": "edit-same-file", "source": "edit that same file", "en": "edit that same file", "vi": "sửa chính file đó" },
+        { "id": "approve-is-not-implement", "source": "approving a plan is not asking to build it", "en": "Approving a plan is not asking to implement it", "vi": "Duyệt plan không có nghĩa là yêu cầu triển khai" },
+        { "id": "rollback", "source": "risks and rollback", "en": "Risks and rollback", "vi": "Rủi ro và rollback" }
+      ]
+    },
+    "implement": {
+      "sources": ["dev-implement/SKILL.md"],
+      "rules": [
+        { "id": "tests-first", "source": "Write tests first", "en": "Write tests first", "vi": "Viết test trước" },
+        { "id": "see-fail", "source": "see them fail for the right reason", "en": "see them fail for the right reason", "vi": "fail đúng lý do" },
+        { "id": "no-weakening", "source": "Do not change the assertions of an agreed test, delete or skip it", "en": "Do not change the assertions of an agreed test, delete it or skip it", "vi": "Không đổi assertion của test đã thống nhất, không xoá hay skip" },
+        { "id": "no-mocking-subject", "source": "Do not mock the very thing under test", "en": "Do not mock the very thing under test", "vi": "Không mock chính thứ đang được kiểm" },
+        { "id": "three-attempts", "source": "Three fix attempts still fail", "en": "Three fix attempts still fail", "vi": "Sửa ba lần vẫn fail" },
+        { "id": "no-real-data", "source": "Never write to a database with real data", "en": "Never write to a database with real data", "vi": "Không bao giờ ghi vào database có dữ liệu thật" },
+        { "id": "no-secrets", "source": "Never print secrets", "en": "Never print secrets", "vi": "Không in secret" },
+        { "id": "report-untested", "source": "\\*\\*what is untested\\*\\*", "en": "\\*\\*what is untested\\*\\*", "vi": "\\*\\*phần chưa test\\*\\*" }
+      ]
+    },
+    "bugfix": {
+      "sources": ["dev-bugfix/SKILL.md"],
+      "rules": [
+        { "id": "no-repro-no-fix", "source": "No reproduction, no fix", "en": "No reproduction, no fix", "vi": "Không tái hiện được thì không sửa" },
+        { "id": "repro-test-first", "source": "Write the reproducing test\\*\\* and see it fail", "en": "Write the reproducing test\\*\\* and see it fail", "vi": "Viết test tái hiện\\*\\* và thấy nó fail" },
+        { "id": "root-cause", "source": "root cause\\*\\*, not the symptom", "en": "root cause\\*\\*, not the symptom", "vi": "nguyên nhân gốc\\*\\*, không sửa triệu chứng" },
+        { "id": "checklist", "source": "\\.claude/test-checklist\\.md", "en": "\\.claude/test-checklist\\.md", "vi": "\\.claude/test-checklist\\.md" },
+        { "id": "never-loosen", "source": "Never loosen a test to pass", "en": "Never loosen, delete or skip a test", "vi": "Không bao giờ nới lỏng, xoá hay skip test" },
+        { "id": "production-confirm", "source": "No production action without confirmation", "en": "No production action without the user's confirmation", "vi": "Không thao tác trên production khi chưa được người dùng xác nhận" }
+      ]
+    },
+    "review": {
+      "sources": ["dev-review/SKILL.md"],
+      "rules": [
+        { "id": "verify-findings", "source": "Verify every finding in the code", "en": "Verify each finding in the code", "vi": "Kiểm chứng từng phát hiện trong code" },
+        { "id": "bugfix-for-bugs", "source": "fix following `dev-bugfix`", "en": "following `bugfix\\.md`", "vi": "theo `bugfix\\.md`" },
+        { "id": "no-widening", "source": "do not widen scope", "en": "do not widen the scope", "vi": "không mở rộng phạm vi" },
+        { "id": "say-no-independent", "source": "no independent review", "en": "no independent review", "vi": "chưa có review độc lập" }
+      ]
+    },
+    "deploy": {
+      "sources": ["dev-deploy/SKILL.md"],
+      "rules": [
+        { "id": "gate-per-step", "source": "approval at one gate does not carry to the next", "en": "approval at one gate does not carry to the next", "vi": "duyệt ở một cổng không áp dụng cho cổng sau" },
+        { "id": "no-secrets", "source": "Never print passwords, secrets or keys", "en": "Never print passwords, secrets or keys", "vi": "Không bao giờ in mật khẩu, secret hay key" },
+        { "id": "no-destructive", "source": "Never run data-destroying commands on your own", "en": "Never run data-destroying commands on your own", "vi": "Không tự chạy lệnh phá dữ liệu" },
+        { "id": "down-v", "source": "`down -v`", "en": "`down -v`", "vi": "`down -v`" },
+        { "id": "no-direct-push", "source": "Do not push straight to the production branch", "en": "Do not push straight to the production branch", "vi": "Không push thẳng vào nhánh production" },
+        { "id": "stop-on-surprise", "source": "stop and report", "en": "stop and report", "vi": "dừng và báo cáo" },
+        { "id": "backup", "source": "Step 2: Backup", "en": "\\*\\*Backup\\*\\*", "vi": "\\*\\*Backup\\*\\*" },
+        { "id": "rollback-before", "source": "Prepare it \\*\\*before\\*\\* deploying", "en": "Prepare it before deploying", "vi": "Chuẩn bị trước khi deploy" }
+      ]
+    },
+    "next-step": {
+      "sources": ["next/SKILL.md", "next/references/transitions.md"],
+      "rules": [
+        { "id": "read-only", "source": "Read-only", "en": "Read-only", "vi": "Chỉ đọc" },
+        { "id": "header-only", "source": "only the header", "en": "only the header", "vi": "Chỉ đọc phần đầu" },
+        { "id": "ask-when-ambiguous", "source": "ask one question instead of guessing", "en": "ask one question instead of guessing", "vi": "hỏi một câu thay vì đoán" },
+        { "id": "only-suggest", "source": "Only suggest", "en": "Only suggest", "vi": "Chỉ gợi ý" }
+      ]
+    }
+  }
+}

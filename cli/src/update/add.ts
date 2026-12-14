@@ -8,6 +8,7 @@ import { readAsset } from '../assets-dir';
 import { hashOf, readText, type Managed, type OutputFile } from '../fs/writer';
 import { MANIFEST_PATH } from '../manifest/io';
 import type { Manifest } from '../manifest/schema';
+import { agentFiles } from '../render/agents';
 import { dependencyBotFiles } from '../render/github';
 import { listFiles, type Pack } from '../scaffold/overlay';
 import { planScaffold } from '../scaffold/plan';
@@ -74,17 +75,20 @@ async function planAdopted(input: AddInput): Promise<AddPlan> {
   const plan = planAdoption({ root, manifest: to, level: 1, existingAgents, ignoresLocalSettings: true });
   const next = structuredClone(managed);
   const items: Item[] = [];
-  for (const { path, before, after } of plan.changes.filter((c) => c.path === 'AGENTS.md')) {
+  // The block of AGENTS.md, and the rule files of the agents (written only where nothing exists yet).
+  const wanted = new Set(agentFiles(to).map((file) => file.path));
+  for (const { path, before, after } of plan.changes.filter((c) => wanted.has(c.path))) {
     items.push({
       path,
       status: before === undefined ? 'create' : 'replace',
       before: before === undefined ? undefined : Buffer.from(before),
       after: Buffer.from(after),
     });
-    (next.blocks ??= {})[path] = plan.managed.blocks![path]!;
+    if (plan.managed.blocks?.[path]) (next.blocks ??= {})[path] = plan.managed.blocks[path];
+    else next.files[path] = plan.managed.files[path]!;
   }
   // Why a block was not written: edited by the user, or a symlink.
-  const notes = plan.notes.filter((text) => text.includes('AGENTS.md')).map((text) => ({ key: 'add.note', values: { text } }));
+  const notes = plan.notes.filter((text) => [...wanted].some((path) => text.includes(path))).map((text) => ({ key: 'add.note', values: { text } }));
   return { items, managed: next, notes, outdated: false };
 }
 

@@ -86,6 +86,7 @@
   "adopt.commitFailed": "Đã ghi thay đổi nhưng commit thất bại: {reason}",
   "adopt.ignored": "Bị git ignore nên không commit: {files}",
   "adopt.symlink": "{path} là symlink; giữ nguyên.",
+  "adopt.kept": "{path} đã có sẵn và là của bạn; không ghi bản của cc-ai-stack.",
   "adopt.edited": "Khối cc-ai-stack trong {path} đã được sửa; giữ nguyên.",
   "adopt.conflict": "{path}: \"{key}\" đã có giá trị khác; không thay đổi.",
   "onboard.ask": "Chạy onboard ngay? (tốn token)",

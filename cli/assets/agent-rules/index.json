@@ -1,0 +1,37 @@
+{
+  "_note": "Files of docs/ai-rules/ in this order, and the one-line description the agents use to decide when a rule applies (Cursor description, Windsurf model_decision).",
+  "files": {
+    "workflow": {
+      "en": "Development workflow: sizing a task and the approval gates. Use for any task, feature, change request or bug.",
+      "vi": "Quy trình phát triển: chọn cỡ task và các cổng duyệt. Dùng cho mọi task, feature, change request hoặc bug."
+    },
+    "test-matrix": {
+      "en": "Turn a task into a test case matrix and a list of ambiguities for the user to approve. Use before planning a feature or change.",
+      "vi": "Biến task thành ma trận test case và danh sách chỗ mơ hồ để người dùng duyệt. Dùng trước khi lên plan cho feature hoặc thay đổi."
+    },
+    "plan": {
+      "en": "Write the plan in docs/ and wait for approval. Use when asked to plan a task.",
+      "vi": "Viết plan trong docs/ và chờ duyệt. Dùng khi được yêu cầu lên plan cho một task."
+    },
+    "implement": {
+      "en": "Implement an approved plan test-first. Use only when the user asks to start implementing.",
+      "vi": "Triển khai plan đã duyệt, viết test trước. Chỉ dùng khi người dùng yêu cầu bắt đầu triển khai."
+    },
+    "bugfix": {
+      "en": "Fix a bug with a failing reproducing test first, then the root cause. Use for bug reports and failing tests.",
+      "vi": "Sửa bug bằng test tái hiện fail trước, rồi sửa nguyên nhân gốc. Dùng cho báo lỗi và test fail."
+    },
+    "review": {
+      "en": "Review the change against the case matrix and plan before opening a PR. Use after implementing size M/L or risky work.",
+      "vi": "Review thay đổi đối chiếu ma trận case và plan trước khi mở PR. Dùng sau khi implement việc cỡ M/L hoặc rủi ro."
+    },
+    "deploy": {
+      "en": "Deploy safely, one confirmed gate at a time, with backup and rollback. Use for any deploy or server change.",
+      "vi": "Deploy an toàn, từng cổng được xác nhận, có backup và rollback. Dùng cho mọi lần deploy hoặc thay đổi server."
+    },
+    "next-step": {
+      "en": "Say what to do next from the project state in docs/ and git. Use when the user asks what now.",
+      "vi": "Cho biết bước tiếp theo từ trạng thái dự án trong docs/ và git. Dùng khi người dùng hỏi giờ làm gì."
+    }
+  }
+}

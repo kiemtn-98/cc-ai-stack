@@ -8,6 +8,7 @@ import { MANIFEST_PATH, serializeManifest } from '../manifest/io';
 import type { Manifest } from '../manifest/schema';
 import { mergeJson, type JsonPatch } from '../merge/json';
 import { findBlock, upsertBlock, type BlockStyle } from '../merge/markdown-block';
+import { agentExtraFiles, copilotBody, COPILOT_FILE, geminiBody, GEMINI_FILE } from '../render/agents';
 import { githubTemplates, hasGithubTemplate } from '../render/github';
 import { render } from '../render/render';
 
@@ -64,7 +65,7 @@ export function planAdoption(input: {
   const notes: string[] = [];
 
   // Files this tool created earlier are not the project's own rules, so a second run stays identical.
-  const rules = input.existingAgents.filter((p) => RULE_FILES.test(p) && !managed.blocks?.[p]?.createdFile);
+  const rules = input.existingAgents.filter((p) => RULE_FILES.test(p) && !managed.blocks?.[p]?.createdFile && managed.files[p] === undefined);
   const data = {
     ...profile(manifest),
     rules: rules.map((p) => `\`${p}\``).join(', '),
@@ -140,6 +141,15 @@ export function planAdoption(input: {
   if (level > 0) {
     if (agents.some((a) => a !== 'claude-code')) {
       block('AGENTS.md', template('adopt/agents-block.md', { ...data, rules: rules.filter((p) => p !== 'AGENTS.md').map((p) => `\`${p}\``).join(', ') }), 'html');
+      // Rule files of the tool sit next to the user's own (cc-*); a file of the user is never overwritten.
+      for (const { path, content } of agentExtraFiles(manifest)) {
+        if (path === COPILOT_FILE) block(path, copilotBody(lang), 'html');
+        else if (path === GEMINI_FILE) block(path, geminiBody(lang), 'html');
+        else {
+          if (managed.files[path] === undefined && read(path)?.text !== undefined) notes.push(t('adopt.kept', { path }));
+          file(path, () => String(content));
+        }
+      }
     }
     file('.claude/test-checklist.md', () => readAsset('templates/common/claude/test-checklist.md'));
     const docs = { ...manifest, description: manifest.description ?? '' };

@@ -12,6 +12,7 @@ Describe what is there. **Never edit application code, tests, dependencies, CI o
 1. Read `.claude-stack/project.yaml`. With `origin: init` (or no origin) and no application code, this is a new project: suggest `kickoff` and stop. Without a manifest, suggest `npx cc-ai-stack@latest adopt` and stop.
 2. If `docs/adoption-report.md` exists, read its status. Awaiting approval: handle the answer (step 6). Approved: go to the wrap up.
 3. Read `CLAUDE.md` and the rule files it names. Those rules win over this skill's defaults, including the language of documents. Otherwise reply and write in `ai.lang`.
+4. If the repository has rule files of another agent (`.cursorrules`, `.cursor/rules/`, `GEMINI.md`, `.github/copilot-instructions.md`, `.windsurf/rules/`) that `ai.agents` does not list, name them in the report and propose `npx cc-ai-stack@latest add agent <id>`; the files are the user's and stay unchanged.
 
 ## Step 1: Read the code
 

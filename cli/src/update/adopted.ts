@@ -6,10 +6,11 @@ import { readText, type Managed } from '../fs/writer';
 import { keyName, mergeJson, parseObject, unmergeJson, type JsonPatch } from '../merge/json';
 import { findBlock } from '../merge/markdown-block';
 import type { Manifest } from '../manifest/schema';
+import { agentExtraFiles, BLOCK_FILES } from '../render/agents';
 import type { Item } from './plan';
 
 export const SETTINGS = '.claude/settings.json';
-const BLOCKS = ['CLAUDE.md', 'AGENTS.md'];
+const BLOCKS = ['CLAUDE.md', ...BLOCK_FILES];
 
 export type Note = { key: string; values: Record<string, string> };
 type Result = { items: Item[]; notes: Note[] };
@@ -42,6 +43,14 @@ export function planBlocks(root: string, managed: Managed, manifest: Manifest | 
       items.push(item(path, change.before!, change.after));
       managed.blocks![path] = plan.managed.blocks![path]!;
     } else if (blockHash(block) !== record.hash) notes.push({ key: 'adopt.edited', values: { path } });
+  }
+  // Rule files of the agents that this version has and the project lacks (an older adopt did not write them,
+  // or a workflow was added). One the tool wrote and the user deleted stays deleted.
+  const wanted = new Set(agentExtraFiles(manifest).map((f) => f.path).filter((p) => !BLOCK_FILES.includes(p)));
+  for (const { path, before, after } of plan.changes) {
+    if (!wanted.has(path) || before !== undefined || managed.files[path] !== undefined) continue;
+    items.push({ path, status: 'create', after: Buffer.from(after) });
+    managed.files[path] = plan.managed.files[path]!;
   }
   return { items, notes };
 }

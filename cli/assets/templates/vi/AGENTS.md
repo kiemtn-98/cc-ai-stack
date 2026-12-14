@@ -7,3 +7,4 @@ Quy tắc cho các AI coding agent trong repo này.
 3. Plan, yêu cầu và quyết định nằm trong `docs/`. Đọc file liên quan trước khi sửa code.
 4. Không sửa code trước khi plan được duyệt, và không nới lỏng test để cho pass.
 5. Trả lời và viết tài liệu bằng tiếng Việt; code, commit và pull request bằng tiếng Anh.
+6. Quy tắc từng bước nằm trong `docs/ai-rules/`: đọc `workflow.md` trước, rồi đọc file của bước đang làm (`test-matrix.md`, `plan.md`, `implement.md`, `bugfix.md`, `review.md`, `deploy.md`, `next-step.md`).
