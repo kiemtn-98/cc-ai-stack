@@ -352,5 +352,16 @@ Image api: **36,2 MB**, user `app` không root; chạy bằng `wget` của busyb
 | `infra-go-migrate` | 0,93 (1,00 / 0,78 / 1,00) | 0,22 |
 | `dev-project-setup-go-api` | **0,83** (1,00 / 0,50 / 1,00) | 0,50 |
 
-  Mọi grader cứng qua ở mọi lần; chỉ phiếu của LLM-judge `behaviour` lệch (kết quả không ghi lý do). `dev-project-setup-go-api` dưới mục tiêu 90%, cùng kiểu với các case yếu của `dev-project-setup` từ 4b: ghi nhận, chưa sửa (task chung cho skill này, không riêng Go).
+  Mọi grader cứng qua ở mọi lần; chỉ phiếu của LLM-judge `behaviour` lệch (kết quả không ghi lý do). `dev-project-setup-go-api` dưới mục tiêu 90%: **đã sửa ở PR #75** (skill in nguyên khối hồ sơ, giữ nguyên hồ sơ có sẵn; fixture Go có test e2e thật). Chạy lại 3 lần mỗi case, có `Bash`, không nhánh đối chứng:
+
+  | Case | Trước | Sau |
+  |---|---|---|
+  | `go-api` | 0,80 | 1,00 |
+  | `python-api` | 0,87 | 1,00 |
+  | `keeps-profile` | 0,75 | 1,00 |
+  | `java-api` | 0,60 | 0,73 |
+  | `expo` | 1,00 | 0,87 |
+  | `nuxt` | 0,93 | 0,80 |
+
+  `expo` và `nuxt` mỗi case mất một lần trong ba do judge (trong dao động ở n=3). `java-api` còn dưới 90%: fixture là khung rỗng (`mvnw` giả, `ApiIT.java` chỉ có comment) như fixture Go cũ; chưa sửa. Bản sửa đến người dùng ở bản plugin `cc` kế tiếp (chưa tăng version).
 - Lệch nhỏ của `detect`: bảng mặc định không hiện dòng `workflow.unit` (có trong `--json`); chưa kiểm với dự án không phải Go.
