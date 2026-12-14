@@ -76,6 +76,13 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
+      # The Maven wrapper downloads Maven from Maven Central on every run, and that download fails now and then.
+      # Cache the distribution; it changes only when the wrapper pins another Maven version.
+      - if: startsWith(matrix.preset, 'spring')
+        uses: actions/cache@v6
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('cli/assets/stacks/java-spring/overlay/_mvn/wrapper/maven-wrapper.properties') }}
       # Keep in step with "go" in cli/assets/stacks/versions.json. No cache: the project is generated in a temporary directory.
       - if: startsWith(matrix.preset, 'gin')
         uses: actions/setup-go@v6
@@ -161,6 +168,13 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
+      # The Maven wrapper downloads Maven from Maven Central on every run, and that download fails now and then.
+      # Cache the distribution; it changes only when the wrapper pins another Maven version.
+      - if: startsWith(matrix.preset, 'spring')
+        uses: actions/cache@v6
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('cli/assets/stacks/java-spring/overlay/_mvn/wrapper/maven-wrapper.properties') }}
       # Keep in step with "go" in cli/assets/stacks/versions.json. No cache: the project is generated in a temporary directory.
       - if: startsWith(matrix.preset, 'gin')
         uses: actions/setup-go@v6
@@ -309,6 +323,13 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
+      # The Maven wrapper downloads Maven from Maven Central on every run, and that download fails now and then.
+      # Cache the distribution; it changes only when the wrapper pins another Maven version.
+      - if: startsWith(matrix.preset, 'spring')
+        uses: actions/cache@v6
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('cli/assets/stacks/java-spring/overlay/_mvn/wrapper/maven-wrapper.properties') }}
       # Keep in step with "go" in cli/assets/stacks/versions.json. No cache: the project is generated in a temporary directory.
       - if: startsWith(matrix.preset, 'gin')
         uses: actions/setup-go@v6
