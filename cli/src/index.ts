@@ -154,7 +154,7 @@ async function main(argv: string[]): Promise<number> {
   }
 
   const file = join(resolve(values.dir ?? '.'), MANIFEST_PATH);
-  const report = await runDoctor({ manifest: existsSync(file) ? loadManifest(file) : undefined, statusline: statuslineState().installed });
+  const report = await runDoctor({ manifest: existsSync(file) ? loadManifest(file) : undefined, statusline: statuslineState().installed || statuslineState({ project: true, dir: values.dir }).installed });
   console.log(formatReport(report, detectLang(values.lang, process.env) ?? 'en'));
   return report.ok ? 0 : 1;
 }

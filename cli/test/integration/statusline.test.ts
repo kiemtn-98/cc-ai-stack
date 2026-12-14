@@ -273,4 +273,15 @@ describe('the binary', () => {
     expect((await cli('statusline', 'uninstall', '--lang', 'en')).exitCode).toBe(0);
     expect((await cli('statusline', 'bogus')).exitCode).toBe(1);
   });
+
+  it('doctor sees a status line installed for the project only', async () => {
+    const env = { HOME: home, PATH: process.env.PATH ?? '' };
+    const project = tempDir();
+    mkdirSync(join(project, '.git'));
+    const cli = (...args: string[]) => execa(process.execPath, [bin, ...args], { env, extendEnv: false, reject: false, cwd: project });
+    expect((await cli('doctor')).stdout).toMatch(/! statusline\s+optional/);
+    expect((await cli('statusline', 'install', '--project', '--yes', '--lang', 'en')).exitCode).toBe(0);
+    expect(existsSync(join(project, '.claude/settings.local.json'))).toBe(true);
+    expect((await cli('doctor')).stdout).toMatch(/✔ statusline\s+installed/);
+  });
 });

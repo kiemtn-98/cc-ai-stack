@@ -22,7 +22,32 @@ const STATUS_CLASSES = [
   ['approved', /^(approved|đã duyệt)/i],
 ];
 
-const clip = (text, max) => (max <= 0 ? '' : text.length > max ? `${text.slice(0, Math.max(0, max - 1))}…` : text);
+const WIDE = [[0x1100, 0x115f], [0x2e80, 0xa4cf], [0xac00, 0xd7a3], [0xf900, 0xfaff], [0xfe30, 0xfe6f], [0xff00, 0xff60], [0xffe0, 0xffe6], [0x1f300, 0x1faff], [0x20000, 0x3fffd]];
+
+/** Terminal columns of one character: 0 for a combining mark, 2 for CJK and emoji, else 1. */
+const cells = (char) => {
+  const code = char.codePointAt(0);
+  if (/^\p{M}$/u.test(char) || code === 0x200d || (code >= 0xfe00 && code <= 0xfe0f)) return 0;
+  return WIDE.some(([from, to]) => code >= from && code <= to) ? 2 : 1;
+};
+
+/** Width in terminal columns, not in UTF-16 code units. */
+export const widthOf = (text) => Array.from(text).reduce((sum, char) => sum + cells(char), 0);
+
+/** Cut to at most `max` columns, ending with an ellipsis when something was cut. */
+export const clip = (text, max) => {
+  if (max <= 0) return '';
+  if (widthOf(text) <= max) return text;
+  let out = '';
+  let used = 0;
+  for (const char of Array.from(text)) {
+    const w = cells(char);
+    if (used + w > max - 1) break;
+    out += char;
+    used += w;
+  }
+  return `${out}…`;
+};
 
 export const statusClass = (status) => STATUS_CLASSES.find(([, pattern]) => pattern.test(status))?.[0] ?? 'draft';
 
@@ -65,7 +90,7 @@ function projectLine(root, lang, input, branch, width) {
 
   for (const [limit, withBranch] of [[60, true], [60, false], [30, false], [12, false]]) {
     const line = build(limit, withBranch);
-    if (line.length <= width) return line;
+    if (widthOf(line) <= width) return line;
   }
   return clip(`cc · → ${next}${warning}`, width);
 }
@@ -98,7 +123,8 @@ const isEntry = () => {
 if (isEntry()) {
   let input = {};
   try {
-    input = JSON.parse(readFileSync(0, 'utf8'));
+    // Run by hand in a terminal there is no input and reading stdin would wait for ever.
+    if (!process.stdin.isTTY) input = JSON.parse(readFileSync(0, 'utf8'));
   } catch {
     // Empty or broken input: show what can be shown without it.
   }
