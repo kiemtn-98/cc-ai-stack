@@ -1,6 +1,6 @@
 # Plan: Giai đoạn 6d — Hỗ trợ sâu hơn cho Codex, Cursor, Copilot, Gemini CLI, Windsurf
 
-- **Trạng thái:** Đã duyệt 2026-12-14 (Q theo đề xuất, xem mục 7). Chưa triển khai
+- **Trạng thái:** Đã duyệt 2026-12-14 (Q theo đề xuất, xem mục 7). Đang triển khai trên nhánh `feat/6d-other-agents`: bước 1 (xác minh định dạng) xong, xem mục 2.1 và 8
 - **Ngày tạo:** 2026-12-14
 - **Plan tổng:** [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md) (mục 4b "AI agent", mục 7 giai đoạn 6)
 - **Plan trước:** [`plan-phase-4b.md`](plan-phase-4b.md) (`add agent <id>`, `tracked`/`seed`)
@@ -34,6 +34,24 @@ Người dùng Codex/Cursor/Copilot/Gemini CLI/Windsurf nhận được **cùng 
 **Khoảng trống chính:** agent khác chỉ nhận 5 quy tắc chung, không có cách làm từng bước (ma trận, plan, implement, bugfix, deploy), không có "bước tiếp theo".
 
 **Chưa xác minh (kiểm ở bước 1):** định dạng hiện hành của từng agent tại thời điểm làm — Codex (`AGENTS.md`, có hỗ trợ skill hay không), Cursor (`.cursor/rules/*.mdc` với frontmatter `description`/`globs`/`alwaysApply`), Copilot (`.github/copilot-instructions.md`, `.github/instructions/*.instructions.md`), Gemini CLI (`GEMINI.md`, có đọc `AGENTS.md` qua cấu hình), Windsurf (`.windsurf/rules/*.md`). Các định dạng này đổi nhanh, phải đọc tài liệu chính chủ trước khi viết.
+
+### 2.1 Kết quả xác minh định dạng (bước 1, 2026-12-14)
+
+Nguồn: kết quả tìm kiếm web tới trang chính chủ; **chưa tải và đọc trọn từng trang**, nên mọi tên trường phải được khẳng định lại bằng fixture/test khi viết `render/agents.ts` và bằng kiểm tay (C-AG-09/10).
+
+| Agent | Điều đã thấy | Nguồn |
+|---|---|---|
+| Codex | `AGENTS.md`, ghép từ gốc dự án xuống thư mục hiện tại (mỗi thư mục một file: `AGENTS.override.md`, `AGENTS.md`, `TEAM_GUIDE.md`, `.agents.md`), tổng tối đa 32 KiB (`project_doc_max_bytes`). **Không** tự đọc `docs/ai-rules/` → `AGENTS.md` phải dặn agent đọc file đó. Có hỗ trợ skill hay không: chưa xác minh | developers.openai.com/codex/guides/agents-md |
+| Cursor | `.cursor/rules/*.mdc`, frontmatter `description`, `globs`, `alwaysApply`; `alwaysApply: true` luôn nạp; chỉ có `description` thì agent tự chọn; file `.md` không có frontmatter bị bỏ qua; khuyên dưới 500 dòng; **cũng đọc `AGENTS.md`** | cursor.com/docs/rules |
+| Copilot | `.github/copilot-instructions.md` (cả repo); `.github/instructions/*.instructions.md` có `applyTo` (glob đường dẫn) nên **chỉ nạp khi file đang làm khớp glob**; **cũng đọc `AGENTS.md`** (file gần nhất thắng) | docs.github.com/copilot (add repository instructions) |
+| Gemini CLI | `GEMINI.md`, hỗ trợ nhập `@đường/dẫn.md`; đổi tên file đọc qua `settings.json` (`context.fileName`; bản cũ ghi `contextFileName`, chưa rõ bản nào áp dụng cho phiên bản người dùng) | geminicli.com/docs/cli/gemini-md |
+| Windsurf | `.windsurf/rules/*.md`, frontmatter `trigger: always_on \| model_decision \| glob \| manual`, `model_decision` cần `description`; giới hạn khoảng 12.000 ký tự mỗi file (nguồn lệch nhau: 6.000/12.000) | docs.windsurf.com/windsurf/cascade/memories |
+
+**Điều chỉnh thiết kế 3.2 theo kết quả (cần chốt khi triển khai):**
+- Copilot: bỏ `.github/instructions/cc-*.instructions.md` (bắt buộc `applyTo`, chỉ hợp quy tắc theo loại file, không hợp quy trình). Chỉ sinh `.github/copilot-instructions.md` ngắn trỏ tới `docs/ai-rules/`; Copilot vẫn đọc `AGENTS.md`.
+- Cursor, Copilot, Gemini (qua `@AGENTS.md`) đều đọc được `AGENTS.md`, nên mục lục trong `AGENTS.md` là nền chung; file riêng của từng agent chỉ để bật đúng chế độ nạp (Cursor `alwaysApply`/`description`, Windsurf `trigger`).
+- Gemini: `GEMINI.md` chứa dòng `@AGENTS.md`; không tự sửa `settings.json` của người dùng.
+- Mỗi file quy trình ≤ 40 dòng, phù hợp mọi giới hạn trên.
 
 ## 3. Thiết kế
 
@@ -121,4 +139,10 @@ Còn mở: không.
 
 ## 8. Kết quả triển khai
 
-_Chưa triển khai._
+**Tiến độ (2026-12-14)**
+- [x] Bước 1: xác minh định dạng 5 agent (mục 2.1).
+- [ ] Bước 2: `agent-rules` en/vi + test đối chiếu.
+- [ ] Bước 3: `render/agents.ts`, `init`/`add`/`adopt`/`update`/`remove`, ownership, snapshot.
+- [ ] Bước 4: kiểm tay Codex CLI + Cursor, README, CHANGELOG, review độc lập.
+
+Chưa có thay đổi code.
