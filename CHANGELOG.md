@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+## 0.13.1
+
+### Changed
+- npm README: lists the backends (NestJS, FastAPI, Spring Boot, Gin) with their language, database access and migration tool, the web apps, the optional parts (Expo, Sentry, VPS or AWS deploy, dependency bot), the presets and the tools each backend needs. The out-of-date status and roadmap are gone.
+
+### Fixed
+- Expo: the generated `apps/mobile/jest.config.js` sets `testTimeout: 20000`. The first test of the item screen compiles React Native cold and could exceed Jest's default 5 s on a slow machine, which failed `pnpm test` at random. Existing projects keep their own `jest.config.js`; add the line by hand if you see this.
+- `cc` plugin, `dev-project-setup`: the reply now contains the exact profile block written to `CLAUDE.md` and lists the commands it could not run under Unverified. When `CLAUDE.md` already has a project profile, the skill leaves its lines word for word, lists the changes it proposes and asks before editing, instead of rewriting it.
+
 ## 0.13.0
 
 ### Added
