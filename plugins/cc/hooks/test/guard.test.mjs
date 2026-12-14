@@ -138,6 +138,8 @@ describe('deleting volumes', () => {
     'docker run -v data:/data alpine ls', 'docker volume ls', 'docker volume inspect app_db-data', 'docker system prune -f', 'docker image prune',
     'docker --context prod compose down', 'docker -H ssh://u@prod volume ls', 'docker --context prod compose up -d',
     'docker compose logs -f', 'echo "docker compose down -v"', 'git commit -m "docker volume prune"',
+    // [TC-08] The cleanup the rules recommend removes a container, not a volume.
+    'docker compose --profile test rm -sf db-test',
   ]) {
     it(`allows ${JSON.stringify(command)}`, () => assert.equal(run(command), 'allow'));
   }

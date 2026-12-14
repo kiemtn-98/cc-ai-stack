@@ -34,6 +34,7 @@ Stop, summarise the problem and propose a direction when:
 - Before starting a dev server, check ports and running processes. Do not start a second server sharing the user's build directory.
 - Install packages with the package manager in the profile.
 - Use fake data with a recognisable prefix, clean it up and verify the cleanup.
+- Never delete a Docker volume or reset a database unless the user agreed to that exact command. To clean up after tests remove only the test container (see "Local data" in `dev-workflow`).
 - No real accounts. Never print secrets.
 
 ## Exploratory browser testing

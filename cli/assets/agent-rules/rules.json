@@ -7,7 +7,10 @@
         { "id": "approval-gate", "source": "Stop at every \\*\\*Approves\\*\\*", "en": "Stop at every \\*\\*Approves\\*\\*", "vi": "Dừng ở mọi điểm \\*\\*Duyệt\\*\\*" },
         { "id": "approve-is-not-implement", "source": "approving a plan is not asking to build it", "en": "approving a plan is not asking to build it", "vi": "duyệt plan không có nghĩa là yêu cầu làm" },
         { "id": "risk-items", "source": "permissions, payments, migrations, data deletion, personal data or deploy", "en": "permissions, payments, migrations, data deletion, personal data or deploy", "vi": "quyền, thanh toán, migration, xoá dữ liệu, dữ liệu cá nhân hoặc deploy" },
-        { "id": "project-profile", "source": "Project profile", "en": "Project profile", "vi": "Hồ sơ dự án" }
+        { "id": "project-profile", "source": "Project profile", "en": "Project profile", "vi": "Hồ sơ dự án" },
+        { "id": "no-volume-delete", "source": "Never delete a Docker volume.*or reset a database unless the user agreed to that exact command", "en": "Never delete a Docker volume.*or reset a database unless the user agreed to that exact command", "vi": "Không bao giờ xoá volume Docker.*hay reset database nếu người dùng chưa đồng ý cho đúng lệnh đó" },
+        { "id": "profile-not-scope", "source": "`--profile` does not limit what `down -v` deletes", "en": "`--profile` does not limit what `down -v` deletes", "vi": "`--profile` không giới hạn những gì `down -v` xoá" },
+        { "id": "safe-test-cleanup", "source": "docker compose --profile test rm -sf db-test", "en": "docker compose --profile test rm -sf db-test", "vi": "docker compose --profile test rm -sf db-test" }
       ]
     },
     "test-matrix": {
@@ -40,7 +43,8 @@
         { "id": "three-attempts", "source": "Three fix attempts still fail", "en": "Three fix attempts still fail", "vi": "Sửa ba lần vẫn fail" },
         { "id": "no-real-data", "source": "Never write to a database with real data", "en": "Never write to a database with real data", "vi": "Không bao giờ ghi vào database có dữ liệu thật" },
         { "id": "no-secrets", "source": "Never print secrets", "en": "Never print secrets", "vi": "Không in secret" },
-        { "id": "report-untested", "source": "\\*\\*what is untested\\*\\*", "en": "\\*\\*what is untested\\*\\*", "vi": "\\*\\*phần chưa test\\*\\*" }
+        { "id": "report-untested", "source": "\\*\\*what is untested\\*\\*", "en": "\\*\\*what is untested\\*\\*", "vi": "\\*\\*phần chưa test\\*\\*" },
+        { "id": "no-volume-delete", "source": "Never delete a Docker volume or reset a database unless the user agreed to that exact command", "en": "Never delete a Docker volume or reset a database unless the user agreed to that exact command", "vi": "Không xoá volume Docker hay reset database khi người dùng chưa đồng ý cho đúng lệnh đó" }
       ]
     },
     "bugfix": {
@@ -51,7 +55,8 @@
         { "id": "root-cause", "source": "root cause\\*\\*, not the symptom", "en": "root cause\\*\\*, not the symptom", "vi": "nguyên nhân gốc\\*\\*, không sửa triệu chứng" },
         { "id": "checklist", "source": "\\.claude/test-checklist\\.md", "en": "\\.claude/test-checklist\\.md", "vi": "\\.claude/test-checklist\\.md" },
         { "id": "never-loosen", "source": "Never loosen a test to pass", "en": "Never loosen, delete or skip a test", "vi": "Không bao giờ nới lỏng, xoá hay skip test" },
-        { "id": "production-confirm", "source": "No production action without confirmation", "en": "No production action without the user's confirmation", "vi": "Không thao tác trên production khi chưa được người dùng xác nhận" }
+        { "id": "production-confirm", "source": "No production action without confirmation", "en": "No production action without the user's confirmation", "vi": "Không thao tác trên production khi chưa được người dùng xác nhận" },
+        { "id": "no-volume-delete", "source": "Never delete a Docker volume or reset a database unless the user agreed to that exact command", "en": "Never delete a Docker volume or reset a database unless the user agreed to that exact command", "vi": "Không xoá volume Docker hay reset database khi người dùng chưa đồng ý cho đúng lệnh đó" }
       ]
     },
     "review": {

@@ -15,5 +15,6 @@ Mỗi bug cho thấy một loại lỗi mà quy trình đã bỏ sót. Sửa mà
 ## Quy tắc
 
 - Không bao giờ nới lỏng, xoá hay skip test để cho pass.
+- Không xoá volume Docker hay reset database khi người dùng chưa đồng ý cho đúng lệnh đó. Dọn sau test thì chỉ gỡ container test (xem `workflow.md`).
 - Sau ba lần thử không được, dừng, tóm tắt đã thử gì, biết gì, chưa biết gì và đề xuất hướng đi.
 - Bug trên production: báo tình hình và các phương án khôi phục trước. Không thao tác trên production khi chưa được người dùng xác nhận.

@@ -8,6 +8,10 @@ Dùng cho mọi task, feature, change request hoặc bug. Công sức tỉ lệ 
 2. Đọc `.claude/test-checklist.md` nếu có.
 3. Khảo sát code và đánh giá mức độ ảnh hưởng trước khi đề xuất gì.
 
+## Dữ liệu local
+
+Database local cũng chứa dữ liệu của người dùng. Không bao giờ xoá volume Docker (`docker compose down -v`, `docker volume rm`, `docker volume prune`, `docker system prune --volumes`) hay reset database nếu người dùng chưa đồng ý cho đúng lệnh đó. `--profile` không giới hạn những gì `down -v` xoá. Dọn sau khi test thì chỉ gỡ container test: `docker compose --profile test rm -sf db-test` (`db-test` là service của dự án do `scaffold` sinh; dự án `adopt` thì dùng tên trong compose của họ). Volume khác thì để nguyên và báo lại.
+
 ## Chọn cỡ task và nói rõ đã chọn cỡ nào
 
 | Cỡ | Dấu hiệu | Làm |
