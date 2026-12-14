@@ -171,12 +171,21 @@ plan đã rõ. **`/clear` khi kết quả của bước đã lưu trong `docs/`*
 .claude-stack/project.yaml     # manifest stack — nguồn sự thật cho mọi skill
 .claude-stack/managed.json     # file/khối do cc-ai-stack quản lý (cho update/remove)
 CLAUDE.md                      # quy tắc dự án + "Hồ sơ dự án" (khối cc-ai-stack có đánh dấu)
-AGENTS.md                      # quy tắc chung cho Codex, Cursor, Gemini CLI, Copilot…
+AGENTS.md                      # quy tắc chung cho Codex, Cursor, Gemini CLI, Copilot… (chỉ khi dùng agent khác)
+docs/ai-rules/                 # quy trình cho các agent đó: workflow, test-matrix, plan, implement, bugfix, review, deploy, next-step
+.cursor/rules/cc-*.mdc         # Cursor: trỏ tới docs/ai-rules/ (workflow luôn bật, còn lại chọn theo mô tả)
+.windsurf/rules/cc-*.md        # Windsurf: tương tự, với trigger always_on / model_decision
+.github/copilot-instructions.md  # Copilot: trỏ tới AGENTS.md và docs/ai-rules/
+GEMINI.md                      # Gemini CLI: nhập AGENTS.md
 .claude/settings.json          # bật plugin ở phạm vi project (xem mục Hook bên dưới)
 .claude/test-checklist.md      # các loại case từng bị bỏ sót
 .github/                       # PR template, issue form (task, bug), cấu hình Dependabot/Renovate (dự án GitHub)
 docs/                          # prd.md, adr/, architecture.md, plan-*.md, test-matrix-*.md, runbook.md
 ```
+
+### Agent khác
+
+Khi có Codex, Cursor, Copilot, Gemini CLI hoặc Windsurf trong danh sách agent, quy trình cốt lõi (cổng duyệt, test trước, ma trận case, test tái hiện trước khi sửa bug, cổng xác nhận khi deploy) được viết một lần trong `docs/ai-rules/`, và mỗi agent nhận một file nhỏ để đọc các quy tắc đó. Chỉ Claude Code có skill `cc` và hook an toàn; agent khác làm theo quy tắc bằng ngôn ngữ tự nhiên ("lên plan cho X" sẽ viết `docs/plan-x.md` và ma trận rồi chờ duyệt). `add agent <id>` thêm các file vào dự án đã có, `update` giữ chúng mới (sửa đổi của bạn được ghép), và với dự án adopt thì file quy tắc của bạn không bị đổi (`GEMINI.md` và `.github/copilot-instructions.md` chỉ được thêm một khối đánh dấu). Các định dạng này đổi nhanh; chúng được đối chiếu với tài liệu của từng hãng ngày 2026-12-14.
 
 ## Hook
 

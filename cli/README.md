@@ -72,7 +72,7 @@ npx cc-ai-stack@latest doctor                                   # check the tool
 | `--force` | Add missing files to a non-empty directory; nothing is overwritten |
 | `--lang <en\|vi>` | Language of the questions and documents (default: from the locale) |
 
-`init` creates `.claude-stack/project.yaml`, `CLAUDE.md` (plus `AGENTS.md` for other agents),
+`init` creates `.claude-stack/project.yaml`, `CLAUDE.md` (plus, for other agents, `AGENTS.md`, `docs/ai-rules/` and the small file each agent reads),
 `.claude/`, `docs/` templates, `.gitignore`, `.editorconfig` and a first commit.
 
 `scaffold` needs Node.js 22.22.3+, 24.15+ or 26+, and network access.

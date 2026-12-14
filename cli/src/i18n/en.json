@@ -86,6 +86,7 @@
   "adopt.commitFailed": "The changes are written but the commit failed: {reason}",
   "adopt.ignored": "Ignored by git, so not committed: {files}",
   "adopt.symlink": "{path} is a symlink; it was left untouched.",
+  "adopt.kept": "{path} already exists and is yours; the version of cc-ai-stack was not written.",
   "adopt.edited": "The cc-ai-stack block in {path} was edited; it was left as it is.",
   "adopt.conflict": "{path}: \"{key}\" already has another value; it was not changed.",
   "onboard.ask": "Run onboarding now? (uses tokens)",

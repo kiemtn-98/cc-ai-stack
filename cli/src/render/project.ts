@@ -3,6 +3,7 @@ import { readAsset } from '../assets-dir';
 import type { OutputFile } from '../fs/writer';
 import { MANIFEST_PATH, serializeManifest } from '../manifest/io';
 import type { Manifest } from '../manifest/schema';
+import { agentFiles } from './agents';
 import { dependencyBotFiles, githubTemplates } from './github';
 import { render } from './render';
 
@@ -23,7 +24,7 @@ export function projectFiles(manifest: Manifest): OutputFile[] {
   return [
     { path: MANIFEST_PATH, content: serializeManifest(manifest) },
     localized('CLAUDE.md'),
-    ...(agents.some((a) => a !== 'claude-code') ? [localized('AGENTS.md')] : []),
+    ...agentFiles(manifest),
     ...(usesClaude ? [common('claude/settings.json', '.claude/settings.json')] : []),
     common('claude/test-checklist.md', '.claude/test-checklist.md'),
     localized('docs/prd.md'),

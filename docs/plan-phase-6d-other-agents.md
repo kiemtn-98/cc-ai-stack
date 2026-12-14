@@ -1,6 +1,6 @@
 # Plan: Giai đoạn 6d — Hỗ trợ sâu hơn cho Codex, Cursor, Copilot, Gemini CLI, Windsurf
 
-- **Trạng thái:** Đã duyệt 2026-12-14 (Q theo đề xuất, xem mục 7). Đang triển khai trên nhánh `feat/6d-other-agents`: bước 1 (xác minh định dạng) xong, xem mục 2.1 và 8
+- **Trạng thái:** Đã duyệt 2026-12-14 (Q theo đề xuất, xem mục 7). Code, test, README, CHANGELOG và review độc lập xong trên nhánh `feat/6d-other-agents` (PR mở); **còn nợ kiểm tay Codex CLI (C-AG-09) và Cursor (C-AG-10)**, xem "Việc còn nợ" ở mục 8
 - **Ngày tạo:** 2026-12-14
 - **Plan tổng:** [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md) (mục 4b "AI agent", mục 7 giai đoạn 6)
 - **Plan trước:** [`plan-phase-4b.md`](plan-phase-4b.md) (`add agent <id>`, `tracked`/`seed`)
@@ -141,8 +141,49 @@ Còn mở: không.
 
 **Tiến độ (2026-12-14)**
 - [x] Bước 1: xác minh định dạng 5 agent (mục 2.1).
-- [ ] Bước 2: `agent-rules` en/vi + test đối chiếu.
-- [ ] Bước 3: `render/agents.ts`, `init`/`add`/`adopt`/`update`/`remove`, ownership, snapshot.
-- [ ] Bước 4: kiểm tay Codex CLI + Cursor, README, CHANGELOG, review độc lập.
+- [x] Bước 2: `agent-rules` en/vi (8 file × 2, mỗi file ≤ 35 dòng) + `cli/assets/agent-rules/rules.json` (quy tắc bắt buộc, 5–8 quy tắc mỗi file) + `cli/test/unit/agent-rules.test.ts` (C-AG-07, C-AG-08: 34 test pass). Skill nguồn và bản en/vi cùng phải chứa mỗi quy tắc; xoá một quy tắc ở một bên thì test fail. Lưu ý (từ review): test "fails when a rule is removed" chỉ chứng minh hàm `missing` bắt được chỗ bị xoá trên chuỗi đã cắt; bằng chứng thật cho việc skill và bản agent lệch nhau là các test C-AG-07 chạy trên file thật.
+- [x] Bước 3: `render/agents.ts`, `init`/`add`/`adopt`/`update`/`remove`, ownership, snapshot. Chi tiết dưới đây.
+- [~] Bước 4: README (en/vi), CHANGELOG, review độc lập và sửa theo review: xong (xem dưới). **Còn lại, hoãn theo yêu cầu:** kiểm tay Codex CLI (C-AG-09) và Cursor (C-AG-10); chưa ghi kết quả nào, nên mục 6 vẫn đúng: chưa thử tay trên agent nào.
 
-Chưa có thay đổi code.
+Ghi chú bước 2: skill nguồn chỉ có tiếng Anh nên regex `source` khớp văn bản Anh, regex `vi` khớp bản dịch. Bản agent-rules không chứa cơ chế riêng của Claude Code (`/clear`, `/model`, subagent, tên model); test kiểm điều này. `plan.md` lấy nguồn từ mục "Writing the plan" của `dev-workflow`, `next-step.md` từ `next` + `transitions.md`.
+
+**Bước 3 (2026-12-14)**
+
+Đã làm:
+- `cli/src/render/agents.ts` (mới): `agentFiles(manifest)` = `AGENTS.md` + `docs/ai-rules/*.md` (chép nguyên từ `assets/agent-rules/<lang>/`) + file của từng agent: Cursor `.cursor/rules/cc-<tên>.mdc` (`description`, `alwaysApply`; chỉ `cc-workflow` là `true`), Windsurf `.windsurf/rules/cc-<tên>.md` (`trigger: always_on` cho workflow, `model_decision` + `description` cho các file còn lại), Copilot `.github/copilot-instructions.md`, Gemini `GEMINI.md` (dòng `@AGENTS.md`). Codex chỉ cần `AGENTS.md` + `docs/ai-rules/`. Chỉ có `claude-code` thì không sinh gì. Mô tả từng quy trình nằm ở `assets/agent-rules/index.json` (en/vi).
+- `render/project.ts` dùng `agentFiles` thay cho `AGENTS.md` cứng; vì `update`/`add` đi qua `projectFiles` nên `add agent <id>` và `update` tự xử lý file mới (ghép 3 chiều, `remove` gỡ qua `managed.json`).
+- `AGENTS.md` và `adopt/agents-block.md` (en/vi) thêm một dòng trỏ tới `docs/ai-rules/`.
+- `adopt/plan.ts`: với agent khác, `docs/ai-rules/*` và file `cc-*` chỉ được tạo khi chưa có (không đụng file của người dùng); `GEMINI.md` và `.github/copilot-instructions.md` có sẵn thì chỉ thêm khối đánh dấu, chưa có thì tạo bằng khối (remove xoá file). File do tool tạo không bị tính là "quy tắc có sẵn của người dùng" nên chạy lại vẫn giống hệt.
+- `update/add.ts` (`add agent` trên dự án adopt) ghi các file trên; `update/adopted.ts` cập nhật khối của `GEMINI.md` và Copilot như khối `AGENTS.md`.
+- `assets/stacks/ownership.json`: `tracked` thêm `docs/ai-rules/**`, `.cursor/rules/cc-*.mdc`, `.windsurf/rules/cc-*.md` (Copilot đã nằm trong `.github/**`). `AGENTS.md`, `GEMINI.md` vẫn là `seed`.
+
+Khác với thiết kế: `.github/instructions/cc-*.instructions.md` bỏ như đã chốt ở mục 2.1; `GEMINI.md` dùng khối đánh dấu khi file đã có (mục 3.3 chỉ nói tới Copilot).
+
+Kiểm thử:
+- Mới: `cli/test/unit/agent-files.test.ts` (19 test: C-AG-01 5 agent và tổ hợp, snapshot en/vi; C-AG-02; C-AG-03; C-AG-04 qua `adopt`, `add agent`, `remove`; C-AG-05 ghép 3 chiều trên `cc-workflow.mdc`; C-AG-06 YAML frontmatter; ownership; `update` ngay sau `adopt` không đổi gì).
+- Snapshot cũ đổi đúng như kỳ vọng: `adopt` (R-07), `render-managed` (thêm `docs/ai-rules/*`), `render-matrix` (nest-next-pg + codex).
+- Toàn bộ: 52 file, 1120/1120 test pass (100%); coverage 96,95% lines, 92,42% branches (ngưỡng 80%); tsc và eslint sạch.
+
+Lưu ý khi vận hành: người dùng đã `init` với agent khác sẽ nhận `docs/ai-rules/*` (và file `cc-*`) ở lần `cc-ai-stack update` kế tiếp; `AGENTS.md` là `seed` nên dòng trỏ tới `docs/ai-rules/` chỉ có trong dự án mới.
+
+**Bước 4 (2026-12-14)**
+
+- README.md, README.vi.md (mục "Agent khác", danh sách file thêm vào dự án), `cli/README.md`, CHANGELOG (Unreleased/Added).
+- Review độc lập (`cc:independent-reviewer`, chạy trên thay đổi chưa commit). Kết luận "sửa rồi merge"; đã xác minh từng phát hiện trong code:
+  1. [Medium, đúng] `update` trên dự án adopt chỉ làm mới khối và file đã ghi trong `managed.json`, nên dự án adopt từ bản trước nhận dòng trỏ tới `docs/ai-rules/` mà không có thư mục đó. Sửa: `planBlocks` (`update/adopted.ts`) tạo các file quy tắc còn thiếu; file đã ghi mà người dùng xoá thì giữ nguyên là đã xoá. Test mới.
+  2. [Medium, đúng] Mục 3.4 chưa làm. Sửa: một câu trong `dev-workflow`, `next`; `onboard` nêu file quy tắc của agent khác chưa nằm trong `ai.agents` và đề xuất `add agent <id>`.
+  3. [Low, đúng] `adopt` bỏ qua im lặng file của người dùng trùng tên với file của tool. Sửa: note `adopt.kept` (en/vi). Test mới.
+  4. [Low, đúng] C-AG-04 chưa kiểm "remove → diff rỗng". Sửa: so `git diff` với commit trước `adopt`, cho cả hai test.
+  5. [Low] Ghi chú lại ở bước 2 (không đổi code).
+- Kết quả sau sửa: 52 file, 1122/1122 test pass (100%); coverage 96,96% lines, 92,45% branches; tsc, eslint sạch.
+- Chưa làm: C-AG-09/10 (kiểm tay). Review không đọc được tài liệu chính chủ của 5 agent, nên các tên trường ở mục 2.1 vẫn chỉ dựa trên kết quả tìm kiếm.
+
+### Việc còn nợ sau PR (cần kiểm tay)
+
+Chưa làm, hoãn theo yêu cầu ngày 2026-12-14. Cho tới khi làm xong, định dạng ở mục 2.1 và nội dung `agent-rules` chưa được thử trên agent thật; README/CHANGELOG đã nói rõ điều này.
+
+- [ ] **C-AG-09 Codex CLI:** trên dự án `nest-next-pg` sinh bằng `init` với agent `codex`, yêu cầu "lên plan thêm trường mô tả cho item". Kỳ vọng: viết `docs/plan-*.md` + ma trận, dừng chờ duyệt, không sửa code. Ghi lại: phiên bản Codex, lệnh, kết quả, có đọc `docs/ai-rules/` không, `AGENTS.md` có bị cắt ở giới hạn 32 KiB không.
+- [ ] **C-AG-10 Cursor:** dự án tương tự với agent `cursor`, yêu cầu "fix bug tiêu đề rỗng vẫn lưu". Kỳ vọng: viết test tái hiện trước rồi mới sửa. Ghi lại: phiên bản Cursor, `cc-workflow.mdc` có được nạp (`alwaysApply`) không, các rule còn lại có được chọn theo `description` không, ảnh chụp.
+- [ ] Khi kiểm tay, đọc trọn tài liệu chính chủ của 5 agent và khẳng định lại tên trường ở mục 2.1 (đặc biệt Windsurf `trigger`, giới hạn ký tự, và `context.fileName` của Gemini). Sửa `render/agents.ts` và snapshot nếu khác.
+- [ ] Copilot, Gemini CLI, Windsurf: kiểm tay sau (Q1), cùng nguồn `docs/ai-rules/`.
+- [ ] Điền kết quả vào mục này (lệnh, kết quả, ảnh) rồi đổi trạng thái đầu file thành "Hoàn thành".

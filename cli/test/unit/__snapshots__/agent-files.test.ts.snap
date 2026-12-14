@@ -1,0 +1,95 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`[C-AG-01] files per agent > the pointer files match their snapshot (en) 1`] = `
+"=== .cursor/rules/cc-workflow.mdc
+---
+description: "Development workflow: sizing a task and the approval gates. Use for any task, feature, change request or bug."
+alwaysApply: true
+---
+
+Read and follow \`docs/ai-rules/workflow.md\`.
+
+=== .cursor/rules/cc-plan.mdc
+---
+description: "Write the plan in docs/ and wait for approval. Use when asked to plan a task."
+alwaysApply: false
+---
+
+Read and follow \`docs/ai-rules/plan.md\`.
+
+=== .windsurf/rules/cc-workflow.md
+---
+trigger: always_on
+description: "Development workflow: sizing a task and the approval gates. Use for any task, feature, change request or bug."
+---
+
+Read and follow \`docs/ai-rules/workflow.md\`.
+
+=== .windsurf/rules/cc-plan.md
+---
+trigger: model_decision
+description: "Write the plan in docs/ and wait for approval. Use when asked to plan a task."
+---
+
+Read and follow \`docs/ai-rules/plan.md\`.
+
+=== .github/copilot-instructions.md
+# Copilot
+
+Follow \`AGENTS.md\` and the rules in \`docs/ai-rules/\`: start with \`workflow.md\`, then read the file for the step you are on before you begin it.
+
+=== GEMINI.md
+# Gemini CLI
+
+Rules for this repository are in \`AGENTS.md\`.
+
+@AGENTS.md
+"
+`;
+
+exports[`[C-AG-01] files per agent > the pointer files match their snapshot (vi) 1`] = `
+"=== .cursor/rules/cc-workflow.mdc
+---
+description: "Quy trình phát triển: chọn cỡ task và các cổng duyệt. Dùng cho mọi task, feature, change request hoặc bug."
+alwaysApply: true
+---
+
+Đọc và làm theo \`docs/ai-rules/workflow.md\`.
+
+=== .cursor/rules/cc-plan.mdc
+---
+description: "Viết plan trong docs/ và chờ duyệt. Dùng khi được yêu cầu lên plan cho một task."
+alwaysApply: false
+---
+
+Đọc và làm theo \`docs/ai-rules/plan.md\`.
+
+=== .windsurf/rules/cc-workflow.md
+---
+trigger: always_on
+description: "Quy trình phát triển: chọn cỡ task và các cổng duyệt. Dùng cho mọi task, feature, change request hoặc bug."
+---
+
+Đọc và làm theo \`docs/ai-rules/workflow.md\`.
+
+=== .windsurf/rules/cc-plan.md
+---
+trigger: model_decision
+description: "Viết plan trong docs/ và chờ duyệt. Dùng khi được yêu cầu lên plan cho một task."
+---
+
+Đọc và làm theo \`docs/ai-rules/plan.md\`.
+
+=== .github/copilot-instructions.md
+# Copilot
+
+Tuân theo \`AGENTS.md\` và các quy tắc trong \`docs/ai-rules/\`: bắt đầu từ \`workflow.md\`, rồi đọc file của bước đang làm trước khi bắt đầu bước đó.
+
+=== GEMINI.md
+# Gemini CLI
+
+Quy tắc của repo này nằm trong \`AGENTS.md\`.
+
+@AGENTS.md
+"
+`;

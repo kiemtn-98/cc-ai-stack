@@ -20,6 +20,9 @@
     "infra/terraform/modules/**",
     "infra/terraform/bootstrap/**",
     "infra/terraform/.tflint.hcl",
-    ".claude/settings.json"
+    ".claude/settings.json",
+    "docs/ai-rules/**",
+    ".cursor/rules/cc-*.mdc",
+    ".windsurf/rules/cc-*.md"
   ]
 }

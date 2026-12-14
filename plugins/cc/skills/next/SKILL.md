@@ -19,6 +19,10 @@ Read-only. Do not edit files, run tests or start the next step yourself.
 
 If the user's status line (`cc-ai-stack statusline install`) shows a different step, say that it is only a quick hint from document headers and this answer, which also reads git and the PR, is the full one.
 
+## Other agents
+
+When the project also uses another coding agent, its equivalent of this skill is `docs/ai-rules/next-step.md`; if that folder is missing, `cc-ai-stack update` brings it.
+
 ## Wrap up
 
 The block itself is the whole answer.
