@@ -83,6 +83,15 @@ jobs:
         with:
           path: ~/.m2/wrapper
           key: maven-wrapper-${{ hashFiles('cli/assets/stacks/java-spring/overlay/_mvn/wrapper/maven-wrapper.properties') }}
+      # The parent POM and the dependencies also come from Maven Central, which answers 429 now and then.
+      # Cache the repository; the key follows the pom template, so another Spring Boot or dependency starts a new cache.
+      # A cache is saved only by a green run, so a partial download is never kept.
+      - if: startsWith(matrix.preset, 'spring')
+        uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository
+          key: maven-repository-${{ hashFiles('cli/assets/stacks/java-spring/overlay/pom.xml', 'cli/assets/stacks/java-spring/pack.json', 'cli/assets/stacks/sentry-spring/**') }}
+          restore-keys: maven-repository-
       # Keep in step with "go" in cli/assets/stacks/versions.json. No cache: the project is generated in a temporary directory.
       - if: startsWith(matrix.preset, 'gin')
         uses: actions/setup-go@v6
@@ -175,6 +184,15 @@ jobs:
         with:
           path: ~/.m2/wrapper
           key: maven-wrapper-${{ hashFiles('cli/assets/stacks/java-spring/overlay/_mvn/wrapper/maven-wrapper.properties') }}
+      # The parent POM and the dependencies also come from Maven Central, which answers 429 now and then.
+      # Cache the repository; the key follows the pom template, so another Spring Boot or dependency starts a new cache.
+      # A cache is saved only by a green run, so a partial download is never kept.
+      - if: startsWith(matrix.preset, 'spring')
+        uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository
+          key: maven-repository-${{ hashFiles('cli/assets/stacks/java-spring/overlay/pom.xml', 'cli/assets/stacks/java-spring/pack.json', 'cli/assets/stacks/sentry-spring/**') }}
+          restore-keys: maven-repository-
       # Keep in step with "go" in cli/assets/stacks/versions.json. No cache: the project is generated in a temporary directory.
       - if: startsWith(matrix.preset, 'gin')
         uses: actions/setup-go@v6
@@ -330,6 +348,15 @@ jobs:
         with:
           path: ~/.m2/wrapper
           key: maven-wrapper-${{ hashFiles('cli/assets/stacks/java-spring/overlay/_mvn/wrapper/maven-wrapper.properties') }}
+      # The parent POM and the dependencies also come from Maven Central, which answers 429 now and then.
+      # Cache the repository; the key follows the pom template, so another Spring Boot or dependency starts a new cache.
+      # A cache is saved only by a green run, so a partial download is never kept.
+      - if: startsWith(matrix.preset, 'spring')
+        uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository
+          key: maven-repository-${{ hashFiles('cli/assets/stacks/java-spring/overlay/pom.xml', 'cli/assets/stacks/java-spring/pack.json', 'cli/assets/stacks/sentry-spring/**') }}
+          restore-keys: maven-repository-
       # Keep in step with "go" in cli/assets/stacks/versions.json. No cache: the project is generated in a temporary directory.
       - if: startsWith(matrix.preset, 'gin')
         uses: actions/setup-go@v6

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { documentKind, render, shortStatus } from '../../statusline/statusline.mjs';
+import { clip, documentKind, render, shortStatus, widthOf } from '../../statusline/statusline.mjs';
 import { openDocuments, readBranch } from '../scripts/lib/project.mjs';
 
 const temp = [];
@@ -146,6 +146,32 @@ describe('statusline: width', () => {
     assert.ok(!mid.includes('feat/x'));
     assert.ok(mid.includes('⚠'));
     assert.ok(run(root, 'claude-opus-5-5', { COLUMNS: '200' }).endsWith('feat/x'));
+  });
+});
+
+describe('statusline: width in terminal columns', () => {
+  it('counts CJK and emoji as two columns and combining marks as none', () => {
+    assert.equal(widthOf('abc'), 3);
+    assert.equal(widthOf('日本語'), 6);
+    assert.equal(widthOf('🚀'), 2);
+    assert.equal(widthOf('e\u0301'), 1);
+    assert.equal(widthOf('đang thực hiện'), 14);
+  });
+
+  it('clips by columns and never splits a wide character', () => {
+    assert.equal(clip('abcdef', 4), 'abc…');
+    assert.equal(clip('日本語日本語', 7), '日本語…');
+    assert.equal(clip('日本語日本語', 6), '日本…');
+    assert.equal(clip('abc', 0), '');
+    assert.equal(clip('日本', 4), '日本');
+  });
+
+  it('[C-SL-10] a CJK document name does not push the line past COLUMNS', () => {
+    const root = project({ 'docs/plan-日本語日本語日本語日本語日本語日本語.md': doc('Approved') });
+    for (const columns of [40, 60, 80, 200]) {
+      const line = run(root, 'claude-opus-5-5', { COLUMNS: String(columns) });
+      assert.ok(widthOf(line) <= columns, `${columns}: ${widthOf(line)} ${line}`);
+    }
   });
 });
 

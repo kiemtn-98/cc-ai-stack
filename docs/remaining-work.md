@@ -37,7 +37,7 @@ Ký hiệu: **P0** nên làm ngay, **P1** làm tiếp theo, **P2** làm khi có 
 | 12 | **6e — Số liệu** (`cc-ai-stack metrics`) | **P3** | 2,5 | 8–12 | Không | Plan nói làm sau A7 để có dữ liệu thật mà chốt chỉ số |
 | 13 | Tag `v1.0` | **P3** | 0,1 | 0,2 | Có | Điều kiện: #4 thành công, không phải sửa tay skill giữa chừng |
 | 14 | Windows: `core.autocrlf=true`, thêm `.gitattributes` (CRLF của `mvnw.cmd`), regex `\/` ở `documentFiles` của `session-start` | **P3** | 1 | 3–5 | Có (máy Windows) | Hiện README chỉ ghi "chưa hỗ trợ" |
-| 15 | Việc nhỏ: CI `scaffold-e2e` hay lỗi do Maven Central (theo dõi sau PR #79); Expo cũ giữ `jest.config.js` 5 s (ghi ở CHANGELOG, tự sửa tay); 6b mức thấp (`doctor` chỉ kiểm phạm vi user, độ rộng emoji/CJK, `readFileSync(0)` không timeout) | **P3** | 0,5–1 | 1–3 | Không | Gộp thành một PR dọn dẹp |
+| 15 | ✅ **Xong 2026-12-14** (xem mục 7; còn lại: Expo cũ tự sửa tay, 3 mục 6b chưa làm). Việc nhỏ: CI `scaffold-e2e` hay lỗi do Maven Central (theo dõi sau PR #79); Expo cũ giữ `jest.config.js` 5 s (ghi ở CHANGELOG, tự sửa tay); 6b mức thấp (`doctor` chỉ kiểm phạm vi user, độ rộng emoji/CJK, `readFileSync(0)` không timeout) | **P3** | 0,5–1 | 1–3 | Không | Gộp thành một PR dọn dẹp |
 
 ## 3. Đề xuất thứ tự thực hiện
 
@@ -96,3 +96,21 @@ Chi phí chạy eval riêng (không tính trong cột token): khoảng 1,5–2,5
 **Chưa kiểm:** biểu thức `concurrency` chưa chạy trên GitHub Actions thật (máy này không có `actionlint`); hàng đợi theo môi trường chỉ kiểm được khi có pilot A7 (#4).
 
 **Lưu ý vận hành:** dự án đã sinh trước đó giữ `deploy.yml` cũ; `update` sẽ đề xuất bản mới. Chạy Node 26 khi chạy toàn bộ test (Node 24.12 làm 10 test `add mobile expo` fail vì generator đòi ≥ 24.15).
+
+### #15 — Dọn dẹp (2026-12-14, nhánh `ci/cache-maven-repository`)
+
+**Nguyên nhân Maven:** PR #79 chỉ cache `~/.m2/wrapper` (bản phân phối Maven). Parent POM `spring-boot-starter-parent` và các dependency vẫn tải từ Maven Central mỗi lần; run của PR #87 fail vì Central trả `429 Too Many Requests` ở bước này.
+
+**Đã làm:**
+
+- `scaffold-e2e.yml` (3 chỗ có `setup-java`): thêm `actions/cache` cho `~/.m2/repository`, khoá theo `pom.xml` của `java-spring`, `pack.json` của nó và pack `sentry-spring`, có `restore-keys` để đổi phiên bản vẫn dùng lại phần đã tải. Cache chỉ được lưu khi run xanh.
+- Thanh trạng thái: tính độ rộng theo cột terminal (`widthOf`, `clip`): CJK và emoji 2 cột, ký tự kết hợp 0. Trước đó đo theo code unit.
+- Thanh trạng thái: bỏ đọc stdin khi chạy tay trong terminal (`isTTY`), không còn treo.
+- `doctor`: tính cả status line cài ở phạm vi project (`--project`).
+- Test: 3 test độ rộng ở `statusline.test.mjs` (đột biến: dùng `line.length` thì test CJK fail), 1 test tích hợp `doctor` phạm vi project (đột biến: bỏ nhánh project thì fail).
+
+**Không làm:** Expo cũ giữ `jest.config.js` 5 s (cần sửa tay ở dự án đã sinh, đã ghi ở CHANGELOG 0.13.1); lệnh tự viết bọc script của tool bị coi là của tool; repo reftable hiện nhánh `.invalid`; regex `\/` của `documentFiles` trên Windows (cần máy Windows, xem #14).
+
+**Kiểm thử:** `cli/` 1124/1124 pass (100%), coverage statements 96,96%, branches 92,45%, functions 98,46%, lines 98,38%; hook 327/327; `tsc` và `eslint` sạch. Chạy thử thật trong pty: `statusline.mjs` thoát ngay và in nhánh. Round 2–3 không chạy (không có giao diện web).
+
+**Chưa kiểm:** cache Maven chỉ thấy hiệu quả trên GitHub Actions thật (lần đầu miss, từ lần sau hit); 429 không có cách tái hiện ở local.
