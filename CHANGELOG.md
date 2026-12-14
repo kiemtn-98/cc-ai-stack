@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+- VPS deploy: `.github/workflows/deploy.yml` now queues the whole run (build and deploy) per environment. Before, only the `deploy` job had a `concurrency` group, so two pushes in a row could deploy the older commit last when its build finished after the newer one. A run that is still waiting is replaced by a newer one; a run that is already deploying is never cancelled. Operation note: existing projects keep their own `deploy.yml` (it is a managed file, so `update` offers the change); the AWS workflow was already safe because build and deploy are one job.
+- Sentry with Next.js: the generated project has a test for `global-error.tsx` (render errors are reported once, the visitor sees a fixed message).
+
 ## 0.14.0
 
 ### Added

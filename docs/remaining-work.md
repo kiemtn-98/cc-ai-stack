@@ -28,7 +28,7 @@ Ký hiệu: **P0** nên làm ngay, **P1** làm tiếp theo, **P2** làm khi có 
 | 3 | Kiểm tay C-AG-09 (Codex CLI) và C-AG-10 (Cursor), đọc tài liệu chính chủ 5 agent và xác nhận lại tên trường ở `render/agents.ts` | **P0** | 0,5 | 1–2 | Có (máy có Codex và Cursor) | Có thể phát hành `0.14.0` trước, ghi rõ "chưa thử trên agent thật" như CHANGELOG hiện tại |
 | 4 | Pilot A7: dựng một dự án thật bằng preset T1 từ repo trống đến deploy đầu tiên, ghi mọi chỗ hỏng và chuyển thành test | **P1** | 1–2 | 3–6 | Có (VPS, domain, GitHub) | Gồm luôn việc deploy VPS thật của 3b (C-VPS-01, GHCR, DNS/TLS, `deploy.yml`). Chặn 6e và tag `v1.0` |
 | 5 | **6a — Auth `self-jwt`** (pack cho 4 backend, web React/Vue, Expo, `add auth`) | **P1** | 14 | 40–70 | Ít (chỉ duyệt PR) | Lấp khoảng trống lớn nhất: cả bốn backend khai báo `auth: self-jwt` nhưng `scaffold` in "declared but not generated". Chia 4 mốc, mỗi mốc một PR. Có thể làm M1 (NestJS + React) trước rồi dừng |
-| 6 | Sửa `deploy.yml`: `concurrency` để hai lần push liên tiếp không deploy bản cũ sau cùng, kèm test `global-error.tsx` | **P1** | 0,25 | 0,5 | Không | Lỗi có sẵn từ 0.6.0. Nên làm cùng #4 |
+| 6 | ✅ **Xong 2026-12-14** (chưa commit, nằm ở Unreleased; xem mục 7). Sửa `deploy.yml`: `concurrency` để hai lần push liên tiếp không deploy bản cũ sau cùng, kèm test `global-error.tsx` | **P1** | 0,25 | 0,5 | Không | Lỗi có sẵn từ 0.6.0. Nên làm cùng #4 |
 | 7 | Chạy thật trên AWS sandbox theo `docs/aws-sandbox-checklist.md` (5a), sửa lỗi ở `0.11.x` | **P2** | 1–1,5 | 3–5 | Có (tài khoản AWS, budget ≈ 20 USD) | 3 điểm chưa kiểm: quyền IAM `CreateDBSnapshot`, `id` của `aws_ecs_service`, `ecs wait`. RAM JVM trên Fargate chưa đo |
 | 8 | Build thử trên EAS cho Expo (3c) | **P2** | 0,5 | 1–2 | Có (`EXPO_TOKEN`, thiết bị) | Cần đặt bundle id và `EXPO_PUBLIC_API_URL` thật |
 | 9 | Nâng các eval yếu lên ≥ 90% (mục tiêu A6): `dev-project-setup-keeps-profile` (0,58), `-python-api` (0,60), `-java-api` (0,73), `dev-workflow-medium-task`, `next-after-approved-plan` | **P2** | 1 | 4–8 (+≈10 USD chạy eval) | Không | `-java-api`: sửa fixture `setup.sh` rỗng như fixture Go ở PR #75. Mỗi vòng chạy lại tốn token |
@@ -73,3 +73,26 @@ Chi phí chạy eval riêng (không tính trong cột token): khoảng 1,5–2,5
 2. Có VPS và domain thử nghiệm để làm pilot A7 không, và dự án pilot là gì?
 3. Auth (#5) làm trước hay sau `v1.0`? Có muốn làm M1 (NestJS + React) trước để có kết quả sớm không?
 4. Có tài khoản AWS sandbox, `EXPO_TOKEN`, Codex CLI và Cursor để làm #3, #7, #8 không?
+
+## 7. Nhật ký thực hiện
+
+### #6 — `deploy.yml` concurrency và test `global-error.tsx` (2026-12-14)
+
+**Nguyên nhân:** `concurrency` đặt ở job `deploy`, còn job `build` chạy tự do. Hai push liên tiếp build song song; nếu build của push cũ xong sau thì vào hàng đợi `deploy` sau cùng và đặt bản cũ lên server. Bản AWS không bị vì build và deploy là một job.
+
+**Đã làm:**
+
+- `deploy-github-vps/.../deploy.yml`: chuyển `concurrency` lên cấp workflow, nhóm `deploy-<môi trường>` (dispatch: môi trường được chọn; tag `v*`: prod; còn lại: dev), `cancel-in-progress: false`. Bỏ nhóm ở job `deploy`, vì cùng nhóm ở hai cấp trong một run sẽ tự chờ chính nó. Hệ quả: run đang chờ bị run mới hơn thay thế, run đang deploy không bị huỷ.
+- Test mới ở `deploy-pack.test.ts`: nhóm ở cấp workflow, không job nào có `concurrency`, biểu thức nhóm đủ ba nhánh.
+- `sentry-nextjs/overlay/src/app/global-error.test.tsx`: báo lỗi đúng một lần với đúng đối tượng lỗi, hiện thông báo cố định không lộ nội dung lỗi, không báo lại khi render lại cùng lỗi, báo lỗi mới khi lỗi đổi.
+- Snapshot đổi có chủ đích: hash `deploy.yml` và file test mới ở các tổ hợp Next + Sentry.
+
+**Kiểm thử:**
+
+- Round 1: `cli/` 1123/1123 pass (100%, 52 file). Coverage statements 96,96%, branches 92,45%, functions 98,46%, lines 98,38%. `typecheck`, `lint` sạch.
+- Dự án `nest-next-pg` + Sentry sinh thật (`init` rồi `scaffold`, `pnpm install`): test web 11/11, `lint` và `typecheck` sạch. Đột biến: bỏ `Sentry.captureException(error)` thì cả 2 test mới fail.
+- Round 2 và 3 (Chrome, Playwright): **không chạy**, vì không có thay đổi giao diện hay luồng người dùng; thay đổi là workflow CI và một test.
+
+**Chưa kiểm:** biểu thức `concurrency` chưa chạy trên GitHub Actions thật (máy này không có `actionlint`); hàng đợi theo môi trường chỉ kiểm được khi có pilot A7 (#4).
+
+**Lưu ý vận hành:** dự án đã sinh trước đó giữ `deploy.yml` cũ; `update` sẽ đề xuất bản mới. Chạy Node 26 khi chạy toàn bộ test (Node 24.12 làm 10 test `add mobile expo` fail vì generator đòi ≥ 24.15).

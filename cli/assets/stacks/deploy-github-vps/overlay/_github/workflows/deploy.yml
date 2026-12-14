@@ -23,6 +23,13 @@ on:
 permissions:
   contents: read
 
+# The whole run (build and deploy) queues per environment, in the order the runs started. A job-level group on
+# deploy alone lets a slow build of an older push reach the server last and put the older version back.
+# A run still waiting is replaced by a newer one; the run that is already deploying is never cancelled.
+concurrency:
+  group: deploy-${{ github.event_name == 'workflow_dispatch' && inputs.environment || (startsWith(github.ref, 'refs/tags/v') && 'prod' || 'dev') }}
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -86,9 +93,6 @@ jobs:
     if: needs.build.outputs.environment != ''
     runs-on: ubuntu-latest
     environment: ${{ needs.build.outputs.environment }}
-    concurrency:
-      group: deploy-${{ needs.build.outputs.environment }}
-      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v7
         with:
