@@ -169,6 +169,38 @@ describe('steps.json follows transitions.md', () => {
   });
 });
 
+describe('incidents', () => {
+  it('[C-HOOK-01] an open incident is an open document, a closed one is not', () => {
+    const root = project({ 'docs/incidents/2026-12-14-login.md': doc('Đang xử lý', 'Trạng thái'), 'docs/incidents/old.md': doc('Closed') });
+    utimesSync(join(root, 'docs/incidents/old.md'), new Date(2020, 1, 1), new Date(2020, 1, 1));
+    assert.deepEqual(openDocuments(root).map((d) => d.name), ['docs/incidents/2026-12-14-login.md']);
+    assert.match(run(root), /→ contain and restore · opus/);
+  });
+
+  it('a stable incident points at the postmortem and stays open', () => {
+    const root = project({ 'docs/incidents/x.md': doc('Stable') });
+    assert.equal(openDocuments(root).length, 1);
+    assert.match(run(root, 'claude-opus-5-5'), /→ postmortem · opus/);
+    assert.match(run(project({ 'docs/incidents/x.md': doc('Đã đóng', 'Trạng thái') })), /→ \/cc:next/);
+  });
+});
+
+describe('incidents and postmortems stay visible', () => {
+  it('an open incident wins over a document edited later', () => {
+    const root = project({ 'docs/incidents/x.md': doc('In progress'), 'docs/plan-x.md': doc('Draft') });
+    utimesSync(join(root, 'docs/incidents/x.md'), new Date(2020, 1, 1), new Date(2020, 1, 1));
+    assert.match(run(root, 'claude-opus-5-5'), /^cc · x \(In progress\) → contain and restore · opus/);
+    writeFileSync(join(root, 'docs/incidents/x.md'), doc('Closed'));
+    utimesSync(join(root, 'docs/incidents/x.md'), new Date(2020, 1, 1), new Date(2020, 1, 1));
+    assert.match(run(root, 'claude-opus-5-5'), /^cc · plan-x/);
+  });
+
+  it('a postmortem is open until approved', () => {
+    const root = project({ 'docs/postmortems/a.md': doc('Draft'), 'docs/postmortems/b.md': doc('Đã duyệt', 'Trạng thái') });
+    assert.deepEqual(openDocuments(root).map((d) => d.name), ['docs/postmortems/a.md']);
+  });
+});
+
 describe('session-start still sees open documents', () => {
   it('[C-SLI-10] skips finished documents and templates, newest first', () => {
     const root = project({ 'docs/plan-a.md': doc('Draft'), 'docs/plan-b.md': doc('Approved'), 'docs/plan-c.md': doc('A | B'), 'docs/infra.md': doc('Draft') });

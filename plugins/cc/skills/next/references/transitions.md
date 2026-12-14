@@ -53,6 +53,9 @@ The optional status line (`plugins/cc/statusline/steps.json`) repeats the comman
 | PR merged | Deploy | sonnet | Yes | `/cc:dev-deploy dev` |
 | Deploy done | Next task | opus | Yes | `/cc:next` or `/cc:dev-workflow #<issue>` |
 | Bug fixed and green | Back to the interrupted step, or PR | sonnet | No | — |
+| Production incident (users affected now) | Contain and restore, log it | opus | No | `/cc:incident` |
+| Incident stable | Write the postmortem | opus | Yes | `/cc:postmortem` |
+| Postmortem approved | Put the actions in the backlog, or fix a bug with a reproducing test | opus | No | `/cc:backlog` or `/cc:dev-bugfix` |
 | Bug found at any time | Bugfix | sonnet (opus if cause unclear) | Depends | `/cc:dev-bugfix` |
 | Adoption report approved | Improvement backlog | opus | Yes | `/cc:backlog` |
 | `cc-ai-stack update` or `add` left conflicts or files in `.claude-stack/pending/` (takes precedence over the two rows below) | Resolve the markers, merge each pending file by hand and delete it, run lint, tests and build, then PR | sonnet | No | — |

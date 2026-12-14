@@ -1,6 +1,6 @@
 ---
 name: dev-bugfix
-description: Fix a bug by writing a failing reproducing test, finding the root cause, fixing it, then recording the missed case type in the project's checklist so it does not recur. Use for bug reports, customer errors, failing tests, or bugs found in testing or production, even if the user only says "it's broken", "not working", "bị lỗi", "không hoạt động", "bị tràn", "fix giúp".
+description: Fix a bug by writing a failing reproducing test, finding the root cause, fixing it, then recording the missed case type in the project's checklist so it does not recur. Use for bug reports, customer errors, failing tests, or bugs found in testing or production, even if the user only says "it's broken", "not working", "bị lỗi", "không hoạt động", "bị tràn", "fix giúp". Not for an outage hurting users right now (use incident first).
 ---
 
 # Fix a bug
@@ -26,7 +26,7 @@ Write a general rule, not a story about one fix. Keep the file short and merge d
 
 Three attempts without success: stop, summarise what was tried, known and unknown, and propose. Never loosen a test to pass.
 
-Production bug: report the situation and recovery options first. No production action without confirmation.
+Production bug: report the situation and recovery options first. No production action without confirmation. If users are affected right now (SEV1 or SEV2), use `incident` to contain it first, then come back here for the permanent fix with a reproducing test.
 
 ## Wrap up
 

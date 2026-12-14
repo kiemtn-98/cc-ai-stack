@@ -290,6 +290,13 @@ Template: copy to \`docs/plan-<task>.md\`.
 ## Backup and restore
 
 ## Variables and secrets (names only, never values)
+
+## When something breaks in production
+
+- How to read the logs (command):
+- How to roll back (see Roll back above):
+- Who to tell, and how:
+- Then run \`/cc:incident\`; afterwards \`/cc:postmortem\`.
 ",
   "docs/test-matrix.md": "# Test matrix: <task>
 
@@ -594,6 +601,13 @@ File mẫu: chép thành \`docs/plan-<task>.md\`.
 ## Backup và khôi phục
 
 ## Biến môi trường và secret (chỉ ghi tên, không ghi giá trị)
+
+## Khi có sự cố trên production
+
+- Cách xem log (lệnh):
+- Cách rollback (xem mục Rollback ở trên):
+- Cần báo cho ai, báo bằng cách nào:
+- Sau đó chạy \`/cc:incident\`; khi đã ổn định thì \`/cc:postmortem\`.
 ",
   "docs/test-matrix.md": "# Ma trận test: <task>
 
@@ -898,6 +912,13 @@ Template: copy to \`docs/plan-<task>.md\`.
 ## Backup and restore
 
 ## Variables and secrets (names only, never values)
+
+## When something breaks in production
+
+- How to read the logs (command):
+- How to roll back (see Roll back above):
+- Who to tell, and how:
+- Then run \`/cc:incident\`; afterwards \`/cc:postmortem\`.
 ",
   "docs/test-matrix.md": "# Test matrix: <task>
 
@@ -1202,6 +1223,13 @@ File mẫu: chép thành \`docs/plan-<task>.md\`.
 ## Backup và khôi phục
 
 ## Biến môi trường và secret (chỉ ghi tên, không ghi giá trị)
+
+## Khi có sự cố trên production
+
+- Cách xem log (lệnh):
+- Cách rollback (xem mục Rollback ở trên):
+- Cần báo cho ai, báo bằng cách nào:
+- Sau đó chạy \`/cc:incident\`; khi đã ổn định thì \`/cc:postmortem\`.
 ",
   "docs/test-matrix.md": "# Ma trận test: <task>
 

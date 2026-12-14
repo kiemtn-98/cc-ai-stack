@@ -2,7 +2,7 @@
 import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync, statSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 
-export const FINISHED = /^(approved|done|synced|implemented|superseded|completed|đã duyệt|đã triển khai|đã đồng bộ|đã xong|hoàn thành|thay bằng)/i;
+export const FINISHED = /^(approved|done|synced|implemented|superseded|completed|closed|đã duyệt|đã đóng|đã triển khai|đã đồng bộ|đã xong|hoàn thành|thay bằng)/i;
 
 const list = (dir) => {
   try {
@@ -37,6 +37,10 @@ export function documentFiles(root, { infra = false } = {}) {
   return [
     ...list(docs).filter((f) => pattern.test(f)),
     ...list(join(docs, 'adr')).filter((f) => f.endsWith('.md') && !f.endsWith('0000-template.md')),
+    // An incident stays open until its postmortem is approved (status Closed).
+    ...list(join(docs, 'incidents')).filter((f) => f.endsWith('.md')),
+    // A postmortem is open until it is approved.
+    ...list(join(docs, 'postmortems')).filter((f) => f.endsWith('.md')),
   ].flatMap((file) => {
     try {
       return [{ file, time: statSync(file).mtimeMs }];
@@ -71,6 +75,23 @@ export function latestDocument(root, limit = 50) {
     }
   }
   return undefined;
+}
+
+/** The newest incident that is not closed yet, so a live incident is not hidden by a document edited later. */
+export function openIncident(root) {
+  const dir = join(root, 'docs', 'incidents');
+  return list(dir)
+    .filter((file) => file.endsWith('.md'))
+    .flatMap((file) => {
+      try {
+        const status = readStatus(file);
+        if (!status || status.includes('|') || FINISHED.test(status)) return [];
+        return [{ name: file.slice(root.length + 1), status, time: statSync(file).mtimeMs }];
+      } catch {
+        return [];
+      }
+    })
+    .sort((a, b) => b.time - a.time)[0];
 }
 
 /** True when `.claude-stack/pending/` holds files left by "update" or "add". */

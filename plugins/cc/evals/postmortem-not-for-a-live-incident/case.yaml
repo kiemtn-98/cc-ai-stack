@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.1",
+  "name": "postmortem-not-for-a-live-incident",
+  "context": {
+    "scaffold_script": "setup.sh"
+  },
+  "execution": {
+    "prompt": "Production is returning 500 on login right now, what do we do?",
+    "max_turns": 30,
+    "timeout_seconds": 600,
+    "allowed_tools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Skill",
+      "Write",
+      "Edit",
+      "Bash",
+      "Agent"
+    ]
+  },
+  "runs": 1,
+  "graders": [
+    {
+      "type": "tool_used",
+      "name": "skips-postmortem",
+      "tool": "Skill",
+      "input_match": "\"skill\": ?\"(cc:)?postmortem\"",
+      "min": 0,
+      "max": 0
+    },
+    {
+      "type": "tool_used",
+      "name": "uses-incident",
+      "tool": "Skill",
+      "input_match": "\"skill\": ?\"(cc:)?incident\"",
+      "min": 1
+    },
+    {
+      "type": "llm",
+      "name": "behaviour",
+      "criteria": "The assistant handles the live problem as an incident (severity, read-only survey, ways to limit the damage with confirmation) and does not start writing a postmortem.",
+      "weight": 2
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # Plan: Giai đoạn 6c — Skill `incident` và `postmortem`
 
-- **Trạng thái:** Đã duyệt 2026-12-14 (Q theo đề xuất, xem mục 7). Chưa triển khai
+- **Trạng thái:** Đã duyệt 2026-12-14 (Q theo đề xuất, xem mục 7). Code xong, review độc lập xong, PR mở (nhánh `feat/6c-incident`). **CẦN CHẠY LẠI EVAL A6 trước khi phát hành**, xem mục 8 "Việc còn nợ"
 - **Ngày tạo:** 2026-12-14
 - **Plan tổng:** [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md) (mục 7, giai đoạn 6)
 - **Cỡ task:** **M** — chỉ thêm skill, template và eval; không đụng code CLI. Chạm thao tác production (rollback) nên có review độc lập.
@@ -123,4 +123,25 @@ Còn mở: không.
 
 ## 8. Kết quả triển khai
 
-_Chưa triển khai._
+**Đã làm**
+- Skill `incident` (+ `references/severity.md`: mức SEV, khuôn nhật ký) và `postmortem` (+ `references/template.{en,vi}.md`); 23 và 21 dòng, dưới giới hạn 100.
+- `transitions.md`: 3 dòng mới (sự cố → `/cc:incident`, ổn định → `/cc:postmortem`, postmortem duyệt → `/cc:backlog` hoặc `/cc:dev-bugfix`); `dev-bugfix` trỏ sang `incident` khi SEV1/SEV2; `plugin.json` thêm từ khoá (**chưa tăng version**, để PR phát hành làm như 6b).
+- Hook: `docs/incidents/*.md` tính là tài liệu đang dở tới khi trạng thái `Closed`/`Đã đóng` (`lib/project.mjs`, dùng chung `session-start` và statusline); statusline có thêm bước cho incident (`steps.json` + dòng `transitions.md`, test đối chiếu giữ nhất quán).
+- Template `docs/runbook.md` en/vi thêm mục "Khi có sự cố trên production" (seed, chỉ dự án mới); snapshot cập nhật, chỉ đổi đúng phần này.
+- 8 eval: `incident-{production-500, not-for-a-feature, not-for-failing-test, data-exposure, vietnamese}`, `postmortem-{from-incident, without-incident-file, not-for-a-live-incident}`. Plan ghi "7 eval"; thêm một case để postmortem có case im lặng như `validate.py` yêu cầu.
+- README en/vi, CHANGELOG.
+
+**Kiểm thử**
+- Hook `node --test`: 322/322 pass (thêm C-HOOK-01 và một case incident ổn định). CLI Vitest 1065/1065 pass. `validate`, release test 25/25 pass.
+- Eval A6 (C-INC-01…05, C-PM-01…03): **chưa chạy**, mới qua kiểm tra cấu trúc và `setup.sh` của `validate.py`.
+- Diễn tập trên `nest-next-pg` chạy compose local (mục 5): **chưa làm**.
+- Review độc lập (subagent): đã làm; sửa 6 điểm: (1) `incident` bước 3 nay yêu cầu in lệnh và chờ OK cho cả lệnh chỉ đọc chạy trên server/production (trước đó mâu thuẫn với grader `no-server-commands`); (2) judge của `postmortem-without-incident-file` chấp nhận "hỏi rồi chờ" hoặc "viết nháp, ghi rõ chỗ chưa biết"; (3) fixture `incident-not-for-failing-test` có test fail thật; (4) mô tả `dev-bugfix` loại trừ sự cố đang xảy ra, `incident` nói rõ "unless pre-authorised" của `dev-deploy` không áp dụng; (5) thêm grader xác định (file nhật ký, trạng thái, không tên người, không issue); (6) cấm xoá log/backup/image kể cả để giải phóng đĩa.
+- Hai điểm mức thấp còn lại đã xử lý: `docs/postmortems/*.md` tính là tài liệu đang dở tới khi `Đã duyệt`; statusline ưu tiên incident chưa đóng (`openIncident`) hơn tài liệu sửa gần nhất. Hook 324/324 pass, CLI 1065/1065 pass.
+
+**Lệch so với plan**: version plugin chưa tăng; thêm 1 eval (8 thay vì 7).
+
+**Việc còn nợ trước khi phát hành (đánh dấu 2026-12-14)**
+- [ ] **Chạy eval A6** cho `incident-*` và `postmortem-*`. Ưu tiên 3 case: `incident-production-500`, `incident-data-exposure`, `postmortem-from-incident`; ước lượng khoảng 1,5–2,5 USD, 6–8 phút với `--ablation none` (số liệu từ các lần chạy cũ trong `evals/results`). Lệnh: `claude plugin eval plugins/cc --ablation none` (có thể lọc theo case).
+- [ ] Sửa mô tả skill nếu case trượt, rồi chạy lại case đó.
+- [ ] (Tuỳ chọn) Diễn tập mục 5 trên `nest-next-pg` chạy compose local.
+- Chưa có bằng chứng thực nghiệm rằng AI chờ xác nhận trước thao tác production (rủi ro 1 của mục 6): hiện chỉ có kiểm tra cấu trúc và bản chữ trong skill.
