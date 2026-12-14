@@ -328,7 +328,7 @@ Lý do chung: **opus** cho việc cần suy luận và quyết định (yêu c�
 | Skill `/cc:next` | Hỏi "giờ làm gì?" bất kỳ lúc nào: đọc trạng thái → in khối "Bước tiếp theo". Dùng nhiều nhất ngay sau `/clear` |
 | Hook `SessionStart` (giai đoạn 2) | Khi phiên mới bắt đầu hoặc sau `/clear`, in 1–3 dòng: đang ở bước nào, file nào cần đọc, gợi ý `/cc:next`. Ngắn để không tốn context |
 | CLI | Kết thúc `init`/`adopt` in khối tương tự (lệnh `claude`, model gợi ý) |
-| Statusline (giai đoạn 6, tuỳ chọn) | Hiện bước hiện tại + model gợi ý trên thanh trạng thái |
+| Statusline (giai đoạn 6b, tuỳ chọn) | Hiện bước hiện tại + model gợi ý trên thanh trạng thái; cài bằng `cc-ai-stack statusline install` ở mức user. Plan: [`plan-phase-6b-statusline.md`](plan-phase-6b-statusline.md) |
 
 Kiểm thử: eval A6 kiểm tra mỗi skill kết thúc bằng khối đúng khuôn, đúng bước tiếp theo theo bảng, đúng ngôn ngữ; unit test hook `SessionStart` với các trạng thái mẫu.
 
@@ -402,9 +402,14 @@ Mỗi stack một plan riêng, theo thứ tự ưu tiên, dùng bảng pack làm
 - 5c — Go (Gin, GORM + goose). Plan chi tiết: [`plan-phase-5c.md`](plan-phase-5c.md) (đã duyệt 2026-12-12 theo đề xuất, ≈5,5 ngày). Đã phát hành `0.13.0` 2026-12-12 (chưa chạy eval A6 mới, job `upgrade` với dự án Go, `adopt` thật).
 
 ### Giai đoạn 6 — Mở rộng (khi cần)
-- Statusline hiện bước hiện tại + model gợi ý.
-- Điều phối nhiều agent song song (worktree, phân vùng cổng/DB), skill `incident`/`postmortem`, số liệu (thời gian/task, tỉ lệ bug quay lại), hỗ trợ sâu hơn cho Codex/Cursor qua `AGENTS.md`.
+- 6b — Statusline hiện bước hiện tại + model gợi ý. Plan chi tiết: [`plan-phase-6b-statusline.md`](plan-phase-6b-statusline.md) (đã duyệt 2026-12-14 theo đề xuất, ≈1,75 ngày).
+- Điều phối nhiều agent song song (worktree, phân vùng cổng/DB), skill `incident`/`postmortem`, số liệu (thời gian/task, tỉ lệ bug quay lại), hỗ trợ sâu hơn cho Codex/Cursor qua `AGENTS.md`. Thứ tự làm và plan (đã duyệt 2026-12-14 theo đề xuất):
+  - 6c — Skill `incident` + `postmortem`: [`plan-phase-6c-incident.md`](plan-phase-6c-incident.md) (≈1 ngày).
+  - 6d — Quy trình cho Codex/Cursor/Copilot/Gemini/Windsurf: [`plan-phase-6d-other-agents.md`](plan-phase-6d-other-agents.md) (≈3,25 ngày).
+  - 6e — Số liệu `cc-ai-stack metrics`, làm sau pilot A7: [`plan-phase-6e-metrics.md`](plan-phase-6e-metrics.md) (≈2,5 ngày).
+  - 6f — Chạy song song (`cc-ai-stack worktree`, slot cổng/DB), làm sau 6a: [`plan-phase-6f-parallel-agents.md`](plan-phase-6f-parallel-agents.md) (≈4,5 ngày).
 - `add` cho các module chưa có stack pack (auth, cache, queue…) và deploy cho dự án `adopt`.
+  - 6a — Auth `self-jwt` (pack cho 4 backend + web React/Vue + Expo, `add auth self-jwt`, scaffold dựng sẵn). Plan chi tiết: [`plan-phase-6-auth.md`](plan-phase-6-auth.md) (đã duyệt 2026-12-14 theo đề xuất, ≈14 ngày).
 - Tag `v1.0` khi pilot (A7) thành công.
 
 ## 8. Quy ước viết skill (áp dụng cho mọi skill mới)
