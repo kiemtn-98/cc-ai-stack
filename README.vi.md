@@ -106,6 +106,7 @@ Target AWS (0.11.0) chưa chạy trên tài khoản AWS thật: hãy thử trên
 | `doctor` | Kiểm tra công cụ và đăng nhập cần thiết |
 | `add [module] [id]` | Thêm Sentry, app Expo, agent khác hoặc dependency bot vào dự án đã có; không có module thì liệt kê. Cờ: `--dir`, `--dry-run`, `--yes`, `--no-branch` |
 | `update [dir]` | Đưa file do tool quản lý lên version này, giữ chỗ bạn đã sửa. Cờ: `--dry-run`, `--yes`, `--no-branch` |
+| `statusline <install\|uninstall\|status>` | Hiện bước hiện tại và model gợi ý trên thanh trạng thái Claude Code (xem [Statusline](#statusline)). Cờ: `--project`, `--force`, `--dry-run`, `--yes` |
 | `remove` | Gỡ mọi thứ cc-ai-stack đã thêm (hỏi với file bạn đã sửa) |
 
 Preset: `nest-next-pg` (NestJS + Next.js + PostgreSQL/Prisma), `nest-react-pg` (NestJS + React/Vite + PostgreSQL/Prisma), `nest-nuxt-pg` và `nest-vue-pg` (`nest-react-pg` dùng Nuxt hoặc Vue + Vite), `fastapi-next-pg` (FastAPI + Next.js + PostgreSQL/SQLAlchemy), `spring-next-pg` (Spring Boot + Next.js + PostgreSQL/JPA + Flyway, cần JDK 25), `gin-next-pg` (Gin + Next.js + PostgreSQL/GORM + goose, cần Go 1.27.5), `nest-next-expo-pg` (`nest-next-pg` thêm app Expo ở `apps/mobile`), `nest-next-aws` (`nest-next-pg` deploy lên AWS ECS Fargate bằng Terraform).
@@ -189,6 +190,19 @@ Plugin `cc` có ba hook (cần Node ≥ 20). Hook dùng `node` trong `PATH`, n�
 
 Guard chỉ là lớp nhắc nhở best-effort, **không phải ranh giới bảo mật**. Tắt bằng `"env": { "CC_AI_STACK_GUARD": "off" }`
 trong `.claude/settings.local.json`.
+
+## Statusline
+
+```bash
+npx cc-ai-stack@latest statusline install     # cho mọi dự án của bạn (~/.claude/settings.json)
+npx cc-ai-stack@latest statusline uninstall   # gỡ; statusline bạn có trước đó được trả lại
+```
+
+```
+cc · plan-phase-6-auth (Đã duyệt) → triển khai · sonnet ⚠ đang opus · feat/6a-auth
+```
+
+Hiện tài liệu mới nhất trong `docs/` kèm trạng thái, bước tiếp theo, model phù hợp, cảnh báo khi bạn đang dùng model khác, và nhánh git. Đây chỉ là gợi ý nhanh đọc từ header tài liệu; `/cc:next` vẫn là câu trả lời đầy đủ. Ngoài dự án cc-ai-stack chỉ hiện `model · nhánh`. `install` từ chối đè statusline bạn đang có (`--force` thì đè, sau khi sao lưu), `--project` chỉ áp dụng cho một dự án (`.claude/settings.local.json`), `statusline status` kiểm tra nó chạy được. Đây là cấu hình cá nhân nên `update` không đụng tới: sau khi nâng CLI hãy chạy lại `install` để cập nhật script. Trên Windows cần `node` trong PATH của Claude Code.
 
 ## Stack hỗ trợ
 

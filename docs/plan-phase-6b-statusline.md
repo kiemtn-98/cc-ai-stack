@@ -1,6 +1,6 @@
 # Plan: Giai đoạn 6b — Statusline hiện bước hiện tại + model gợi ý
 
-- **Trạng thái:** Đã duyệt 2026-12-14 (Q1–Q6 theo đề xuất, xem mục 8). Chưa triển khai
+- **Trạng thái:** Đã triển khai 2026-12-14 (chờ PR), xem mục 9
 - **Ngày tạo:** 2026-12-14
 - **Plan tổng:** [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md) (mục 6b "Cơ chế", dòng Statusline; mục 7 giai đoạn 6)
 - **Liên quan:** hook `SessionStart` (`plugins/cc/hooks/scripts/session-start.mjs`), bảng `plugins/cc/skills/next/references/transitions.md`
@@ -193,4 +193,27 @@ Còn mở: không.
 
 ## 9. Kết quả triển khai
 
-_Chưa triển khai._
+Nhánh `feat/6b-statusline`, chưa commit/PR.
+
+**Đã làm**
+- `plugins/cc/hooks/scripts/lib/project.mjs` (tách từ `session-start.mjs`: đọc header, danh sách tài liệu, nhánh git đọc thẳng `.git/HEAD`, `pending`); `session-start` dùng lại, hành vi không đổi.
+- `plugins/cc/statusline/statusline.mjs` + `steps.json` (mỗi dòng có `from` trỏ tới một dòng của `transitions.md`, test đối chiếu lệnh + model).
+- CLI `statusline install|uninstall|status` (`cli/src/commands/statusline.ts`): `--project`, `--force`, `--dry-run`, `--yes`; sao lưu, ghi nguyên tử, giữ symlink và mode, từ chối JSON hỏng/comment, trả lại statusline cũ (đúng byte nếu file chưa bị sửa sau đó). `doctor` thêm dòng tuỳ chọn; `init`/`adopt` in gợi ý `Tip`.
+- Build: `tsup` chép script vào `cli/assets/statusline/` (gitignore, test so byte với plugin).
+- Skill `next`, chú thích `transitions.md`, README en/vi, CHANGELOG, 2 eval (`next-statusline-enable`, `next-statusline-wrong-step`).
+- Review độc lập (subagent): sửa 5 điểm (symlink, mất bản ghi bản cũ, restore đúng byte, copy script nguyên tử, `--project` ở thư mục con) và siết C-SL-12.
+
+**Lệch so với thiết kế**
+- Script cài theo bố cục giống plugin: `~/.claude/cc-ai-stack/statusline/{statusline,hooks/scripts}/…`, lệnh `sh …/hooks/scripts/run.sh ../../statusline/statusline.mjs`. Lý do: không phải sửa file khi chép, test so byte được.
+- Thêm file `~/.claude/cc-ai-stack/statusline-state.json` lưu statusline cũ để `uninstall` trả lại.
+- Bước 1 (cwd, `CLAUDE_PROJECT_DIR`, hành vi khi script lỗi): chỉ kiểm chứng gián tiếp qua lần thử thật ở Round 2, không ghi riêng từng điểm; script lấy thư mục từ `workspace.project_dir` → `current_dir` → `cwd` → `process.cwd()` nên không phụ thuộc.
+
+**Kiểm thử**
+- Round 1: CLI Vitest 1065/1065 pass (100%), coverage lines 98,31%, branches 92,21% (ngưỡng 80/80); `statusline.ts` ~97% lines. Hook `node --test` 320/320 pass; release 25/25; `validate` pass; typecheck + lint sạch.
+- Ma trận: C-SL-01…14 và C-SLI-01…10 có test (C-SLI-04b thêm byte-exact). C-SLI-11 (eval) mới viết, **chưa chạy**.
+- Round 2 (chạy trong Claude Code thật, không có web nên thay cho Claude in Chrome): người dùng tự thử trên dự án mẫu với `install --project` và xác nhận thanh trạng thái hiện đúng (model, cảnh báo `⚠`, trạng thái tài liệu, nhánh, bề rộng). Chưa có bản ghi chi tiết từng bước.
+- Round 3 (đo hiệu năng, 200 lần, dự án 50 file `docs/`): spawn `node` trực tiếp p50 24 ms / p95 26 ms; qua `sh run.sh` p50 29 ms / p95 32 ms (< 100 ms).
+
+**Chưa test / chưa xử lý (từ review, mức thấp)**: `doctor` chỉ kiểm phạm vi user; lệnh tự viết bọc script của tool bị coi là của tool; độ rộng tính theo code unit (emoji, CJK); repo reftable hiện nhánh `.invalid`; trên Windows regex `\/` ở `documentFiles` không khớp (lỗi có sẵn của `session-start`), nên bản Windows chỉ hiện `cc · → /cc:next`; `readFileSync(0)` không có timeout khi chạy tay trên TTY.
+
+**Lưu ý vận hành**: cài là cấu hình cá nhân, `update` không đụng tới; sau khi nâng CLI chạy lại `statusline install`. Test CLI cần Node ≥ 24.15 hoặc 26 (shell mặc định ở đây là 24.12 nên một số test `add` fail nếu không đổi PATH).

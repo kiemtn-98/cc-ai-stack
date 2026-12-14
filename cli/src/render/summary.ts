@@ -63,6 +63,7 @@ export function nextStep(lang: Lang, options: { dir?: string; usesClaude: boolea
           stepRow('Model', '/model opus'),
           stepRow(t('next.command'), `${cd(options.dir)}claude  →  /cc:kickoff`),
           stepRow(t('next.note'), t('next.trust')),
+          stepRow('Tip', t('next.statusline')),
         ]
       : [stepRow(t('next.next'), t('next.other'), '→')]),
   ]);
@@ -78,6 +79,7 @@ export function adoptNextStep(lang: Lang, options: { dir?: string; level: number
     stepRow(t('next.command'), `${cd(options.dir)}claude  →  ${onboard ? '/cc:onboard' : '/cc:dev-project-setup'}`),
     ...(options.branch ? [stepRow('PR', `git push -u origin ${options.branch} && gh pr create`)] : []),
     stepRow(t('next.note'), t('next.trust')),
+    stepRow('Tip', t('next.statusline')),
   ]);
 }
 

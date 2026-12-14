@@ -12,3 +12,4 @@ evals/results/
 __pycache__/
 **/evals/results/
 .playwright-mcp/
+cli/assets/statusline/

@@ -1,0 +1,107 @@
+#!/usr/bin/env node
+// Claude Code status line: where the project stands, the model that suits the next step, the branch.
+// Reads files only: no child process, no network. Never fails: a status line must not break the screen.
+import { readFileSync, realpathSync } from 'node:fs';
+import { basename } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { findProjectRoot, readManifest } from '../hooks/scripts/lib/manifest.mjs';
+import { hasPending, latestDocument, readBranch } from '../hooks/scripts/lib/project.mjs';
+
+const STEPS = JSON.parse(readFileSync(new URL('./steps.json', import.meta.url), 'utf8'));
+const FAMILIES = ['opus', 'sonnet', 'haiku', 'fable'];
+const TEXT = {
+  en: { using: 'now', none: '/cc:next' },
+  vi: { using: 'đang', none: '/cc:next' },
+};
+const STATUS_CLASSES = [
+  ['superseded', /^(superseded|thay bằng)/i],
+  ['synced', /^(synced|đã đồng bộ)/i],
+  ['implemented', /^(implemented|done|completed|đã triển khai|đã xong|hoàn thành)/i],
+  ['approved', /^(approved|đã duyệt)/i],
+];
+
+const clip = (text, max) => (max <= 0 ? '' : text.length > max ? `${text.slice(0, Math.max(0, max - 1))}…` : text);
+
+export const statusClass = (status) => STATUS_CLASSES.find(([, pattern]) => pattern.test(status))?.[0] ?? 'draft';
+
+export function documentKind(name) {
+  const file = name.replaceAll('\\', '/');
+  if (file.startsWith('docs/adr/')) return 'adr';
+  return file.replace(/^docs\//, '').replace(/\.md$/, '').replace(/^(plan|test-matrix)-.*$/, '$1');
+}
+
+/** "Đã duyệt 2026-12-14 (Q1-Q6, ...)" -> "Đã duyệt" */
+export function shortStatus(status) {
+  return status
+    .replace(/\*\*|`/g, '')
+    .replace(/\d{4}-\d{2}-\d{2}/g, '')
+    .split(/\s*(?:\(|,|;|—|–| - |\.\s)/)[0]
+    .trim();
+}
+
+export const family = (model) => FAMILIES.find((name) => model?.toLowerCase().includes(name));
+
+function nextStep(root, document) {
+  if (hasPending(root)) return STEPS.pending;
+  if (!document) return undefined;
+  const kind = documentKind(document.name);
+  const klass = statusClass(document.status);
+  return STEPS.documents[kind]?.[klass];
+}
+
+function projectLine(root, lang, input, branch, width) {
+  const text = TEXT[lang];
+  const document = latestDocument(root);
+  const step = nextStep(root, document);
+  const current = family(input.model?.id) ?? family(input.model?.display_name);
+  const next = step ? `${step.label[lang]}${step.model ? ` · ${step.model}` : ''}` : text.none;
+  const warning = step?.model && current && current !== step.model ? ` ⚠ ${text.using} ${current}` : '';
+  const doc = (limit) => (document ? `${clip(basename(document.name, '.md'), limit)} (${clip(shortStatus(document.status), 24)}) ` : '');
+  const build = (docLimit, withBranch) =>
+    ['cc', `${doc(docLimit)}→ ${next}${warning}`, ...(withBranch && branch ? [branch] : [])].join(' · ');
+
+  for (const [limit, withBranch] of [[60, true], [60, false], [30, false], [12, false]]) {
+    const line = build(limit, withBranch);
+    if (line.length <= width) return line;
+  }
+  return clip(`cc · → ${next}${warning}`, width);
+}
+
+/** The status line text for the given input from Claude Code. */
+export function render(input = {}, env = process.env) {
+  const width = Number.parseInt(env.COLUMNS ?? '', 10) > 0 ? Number.parseInt(env.COLUMNS, 10) : 200;
+  const dirs = [input.workspace?.project_dir, input.workspace?.current_dir, input.cwd, process.cwd()].filter((d) => typeof d === 'string' && d);
+  let root;
+  let manifest;
+  for (const dir of dirs) {
+    root = findProjectRoot(dir);
+    manifest = root && readManifest(root);
+    if (manifest) break;
+  }
+  const branch = readBranch(dirs[0] ?? process.cwd());
+  if (manifest) return projectLine(root, manifest.lang, input, branch, width);
+  const model = input.model?.display_name ?? input.model?.id;
+  return clip([model, branch].filter(Boolean).join(' · ') || 'Claude', width);
+}
+
+const isEntry = () => {
+  try {
+    return realpathSync(process.argv[1]) === fileURLToPath(import.meta.url);
+  } catch {
+    return false;
+  }
+};
+
+if (isEntry()) {
+  let input = {};
+  try {
+    input = JSON.parse(readFileSync(0, 'utf8'));
+  } catch {
+    // Empty or broken input: show what can be shown without it.
+  }
+  try {
+    process.stdout.write(`${render(input && typeof input === 'object' ? input : {})}\n`);
+  } catch {
+    process.stdout.write('cc\n');
+  }
+}
