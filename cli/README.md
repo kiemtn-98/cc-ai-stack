@@ -5,8 +5,51 @@
 implementation, review and deployment, with human approval at the decisions that matter.
 
 > **Status: pre-alpha.** `init` writes the configuration; `scaffold` generates the application code for
-> the recommended stacks: NestJS or FastAPI + Next.js, React + Vite, Nuxt or Vue + Vite, PostgreSQL with Prisma or SQLAlchemy, a pnpm monorepo,
-> Docker Compose and GitHub Actions, optionally with an Expo (React Native) app.
+> the tested stacks listed below.
+
+## What `scaffold` can generate
+
+You pick one **backend** and one **web app**, and they can be combined freely. Everything lands in a pnpm + Turborepo
+monorepo with PostgreSQL, Docker Compose, GitHub Actions and Playwright end-to-end tests.
+
+| Backend (`apps/api`) | Language | Database access | Migrations | Unit tests |
+|---|---|---|---|---|
+| **NestJS** | TypeScript | Prisma | Prisma Migrate | Jest |
+| **FastAPI** | Python | SQLAlchemy | Alembic | pytest |
+| **Spring Boot** | Java (Maven) | JPA / Hibernate | Flyway | JUnit |
+| **Gin** | Go | GORM (pgx) | goose, embedded in the binary | `go test` |
+
+| Web app (`apps/web`) | Notes |
+|---|---|
+| **Next.js** | App Router, Tailwind, TanStack Query |
+| **React + Vite** | TanStack Query |
+| **Vue + Vite** | TanStack Query |
+| **Nuxt** | TanStack Query |
+
+Optional parts, on top of any combination:
+
+| Part | What you get |
+|---|---|
+| **Expo** (React Native) | `apps/mobile`, EAS build workflow; the API enables CORS for it |
+| **Sentry** | Error reporting in the API and the web app, private by default (no headers, bodies or user data); off while `SENTRY_DSN` is empty |
+| **Deploy: Docker Compose on a VPS** (default) | Production compose file, Caddy, deploy / backup / rollback scripts, a GitHub Actions deploy workflow, a runbook |
+| **Deploy: AWS** | ECS Fargate and Terraform, with a migration task that runs before each update |
+| **Dependency bot** | Renovate or Dependabot configuration for the stack |
+
+Every backend gives the same HTTP contract (`/api/health`, `/api/items`, OpenAPI docs at `/api/docs`, `400` for invalid
+input), so the web app and the Playwright tests work with any of them. Migrations run as their own step before the
+new version starts, never when the app boots in production.
+
+Ready-made presets: `nest-next-pg`, `nest-react-pg`, `nest-vue-pg`, `nest-nuxt-pg`, `fastapi-next-pg`,
+`spring-next-pg`, `gin-next-pg`, `nest-next-expo-pg` and `nest-next-aws`. Any other combination is available through
+the questions of `init`.
+
+**Tools each backend needs on your machine** (`doctor` checks them): Node.js and pnpm for everything; `uv` for FastAPI;
+a JDK 25 for Spring Boot; Go 1.27.5 or newer for Gin. Docker is needed to run the database and the containers.
+
+**Not generated yet:** authentication (the manifest records `self-jwt`, but no code is produced), databases other than
+PostgreSQL, and other frameworks. You can still choose them in `init`; `scaffold` then stops before writing anything,
+lists what it has no tested pack for, and points you to `/cc:scaffold` in Claude Code.
 
 ## Set up a project
 
@@ -150,12 +193,6 @@ A failing test reproduces the bug first, then the root cause is fixed.
   Command:  /cc:dev-implement docs/plan-forgot-password.md
 ───────────────────────────────────────────────
 ```
-
-## Roadmap
-
-The following are planned and **not available yet**:
-
-- Project-level skills: infrastructure, backlog
 
 ## Links
 

@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## 0.13.1
+
+### Changed
+- npm README: lists the backends (NestJS, FastAPI, Spring Boot, Gin) with their language, database access and migration tool, the web apps, the optional parts (Expo, Sentry, VPS or AWS deploy, dependency bot), the presets and the tools each backend needs. The out-of-date status and roadmap are gone.
+
+### Fixed
+- `cc` plugin, `dev-project-setup`: the reply now contains the exact profile block written to `CLAUDE.md` and lists the commands it could not run under Unverified. When `CLAUDE.md` already has a project profile, the skill leaves its lines word for word, lists the changes it proposes and asks before editing, instead of rewriting it.
+
 ## 0.13.0
 
 ### Added
