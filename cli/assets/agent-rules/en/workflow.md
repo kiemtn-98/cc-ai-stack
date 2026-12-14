@@ -8,6 +8,10 @@ Use this for any task, feature, change request or bug. Keep effort proportional 
 2. Read `.claude/test-checklist.md` if it exists.
 3. Survey the code and assess the impact before proposing anything.
 
+## Local data
+
+The local database holds the user's data too. Never delete a Docker volume (`docker compose down -v`, `docker volume rm`, `docker volume prune`, `docker system prune --volumes`) or reset a database unless the user agreed to that exact command. `--profile` does not limit what `down -v` deletes. To clean up after tests, remove only the test container: `docker compose --profile test rm -sf db-test` (`db-test` is the service of a project made by `scaffold`; in an adopted project use the name in its compose file). Leave any other volume and report it.
+
 ## Size the task and say which size you chose
 
 | Size | Signs | Do |

@@ -15,5 +15,6 @@ Every bug shows a kind of failure the process missed. A fix without a test can r
 ## Rules
 
 - Never loosen, delete or skip a test to make it pass.
+- Never delete a Docker volume or reset a database unless the user agreed to that exact command. To clean up after tests remove only the test container (see `workflow.md`).
 - After three attempts without success, stop, summarise what was tried, known and unknown, and propose a direction.
 - For a production bug, report the situation and the recovery options first. No production action without the user's confirmation.

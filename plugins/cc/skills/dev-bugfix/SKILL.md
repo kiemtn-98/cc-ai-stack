@@ -22,6 +22,10 @@ Every bug tells you about a kind of failure the process did not catch. A fix wit
 
 Write a general rule, not a story about one fix. Keep the file short and merge duplicates. `dev-test-matrix` reads it for later tasks.
 
+## Local data
+
+Never delete a Docker volume or reset a database unless the user agreed to that exact command. To clean up after tests remove only the test container (see "Local data" in `dev-workflow`).
+
 ## When stuck
 
 Three attempts without success: stop, summarise what was tried, known and unknown, and propose. Never loosen a test to pass.

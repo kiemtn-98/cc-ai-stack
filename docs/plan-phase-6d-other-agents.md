@@ -201,7 +201,7 @@ Lưu ý khi vận hành: `scaffold` không chạy `pnpm install` cho NestJS. Cur
 
 ### Việc theo dõi (chưa làm)
 
-- [ ] `agent-rules` và skill `dev-bugfix`: cấm `docker compose down -v` hoặc xoá volume khi người dùng chưa đồng ý (Cursor đã xoá volume database dev của dự án thử).
+- [ ] `agent-rules` và skill: cấm `docker compose down -v` hoặc xoá volume khi người dùng chưa đồng ý (Cursor đã xoá volume `db-data` của dự án thử, nhiều khả năng đang rỗng). Plan: [`plan-no-volume-delete.md`](plan-no-volume-delete.md).
 - [ ] Windsurf/Devin: đánh giá chuyển sang `.devin/rules/`.
 - [ ] Gemini CLI: đánh giá hỗ trợ Antigravity CLI.
 - [ ] Copilot, Gemini CLI, Windsurf: kiểm tay sau (Q1).

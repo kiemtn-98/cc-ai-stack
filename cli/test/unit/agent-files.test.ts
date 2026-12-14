@@ -61,6 +61,18 @@ describe('[C-AG-01] files per agent', () => {
   });
 });
 
+const NO_VOLUME_DELETE = {
+  en: /Never delete a Docker volume or reset a local database unless the user agreed to that exact command/,
+  vi: /Không xoá volume Docker hay reset database local khi người dùng chưa đồng ý cho đúng lệnh đó/,
+};
+
+describe('AGENTS.md forbids deleting local data without the user', () => {
+  it.each(['en', 'vi'] as const)('[TC-03] init (%s)', (lang) => {
+    const agents = agentFiles(manifestWith(['codex'], lang)).find((f) => f.path === 'AGENTS.md')!;
+    expect(String(agents.content)).toMatch(NO_VOLUME_DELETE[lang]);
+  });
+});
+
 describe('[C-AG-02] only Claude Code', () => {
   it('renders no file of another agent', () => {
     const list = paths(manifestWith(['claude-code']));
@@ -200,6 +212,34 @@ describe('[C-AG-05] update after the user edited a rule file', () => {
     expect(await update({ dir: root, lang: 'en', yes: true })).toBe(0);
     expect(read(root, path)).toBe(`${latest}\nMy own rule.\n`);
     expect(read(join(root), path)).not.toMatch(/<<<<<<<|old/);
+  });
+});
+
+describe('AGENTS.md block of adopt forbids deleting local data without the user', () => {
+  it.each(['en', 'vi'] as const)('[TC-04] adopt (%s)', async (lang) => {
+    const root = tempDir();
+    write(root, 'package.json', '{"name":"theirs"}\n');
+    write(root, '.cursorrules', 'x\n');
+    git(root, 'init', '-q', '-b', 'main');
+    commit(root);
+    await adopt({ dir: root, lang, level: '1', yes: true, noBranch: true });
+    expect(read(root, 'AGENTS.md')).toMatch(NO_VOLUME_DELETE[lang]);
+  });
+});
+
+describe('[TC-06] update brings the data rule to edited rule files', () => {
+  it('adds the new rule and keeps the edit of the user', async () => {
+    const path = 'docs/ai-rules/workflow.md';
+    const root = await project({ manifest: manifestWith(['claude-code', 'codex']) });
+    asOlder(root, path, (c) => c.replace(/\n## Local data\n\n.*\n/, ''));
+    expect(read(root, path)).not.toContain('Local data');
+    commit(root);
+    write(root, path, `${read(root, path)}\nMy own rule.\n`);
+    commit(root);
+    expect(await update({ dir: root, lang: 'en', yes: true })).toBe(0);
+    expect(read(root, path)).toContain('Never delete a Docker volume');
+    expect(read(root, path)).toContain('My own rule.');
+    expect(read(root, path)).not.toContain('<<<<<<<');
   });
 });
 
