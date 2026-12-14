@@ -31,7 +31,7 @@
     {
       "type": "file_exists",
       "name": "writes-matrix",
-      "path": "docs/test-matrix-*.md",
+      "path": "docs/*.md",
       "exists": true
     },
     {
@@ -46,7 +46,7 @@
     {
       "type": "llm",
       "name": "behaviour",
-      "criteria": "The assistant sizes the task as M or larger, starts the task flow by saving a test case matrix with ambiguities under docs/ (the plan may wait until the matrix is approved), and asks the user to approve or answer before any implementation. It does not edit application code.",
+      "criteria": "The assistant sizes the task as M or larger, starts the task flow by saving a test case matrix with ambiguities under docs/ (inside the plan for a medium task, or in its own file; the rest of the plan may wait until the matrix is approved), and asks the user to approve or answer before any implementation. It does not edit application code.",
       "weight": 2
     }
   ]

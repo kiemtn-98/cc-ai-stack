@@ -33,7 +33,7 @@ cat > 'CLAUDE.md' <<'FIXTURE'
 A small task tracker.
 FIXTURE
 cat > 'package.json' <<'FIXTURE'
-{ "name": "task-app", "private": true, "packageManager": "pnpm@12.23.0", "scripts": { "test": "turbo run test", "test:e2e": "pnpm --filter api test:e2e", "lint": "turbo run lint", "typecheck": "turbo run typecheck" } }
+{ "name": "task-app", "private": true, "packageManager": "pnpm@12.23.0", "scripts": { "test": "turbo run test", "db:up": "docker compose -f docker-compose.test.yml up -d db-test", "test:e2e": "pnpm --filter api test:e2e", "lint": "turbo run lint", "typecheck": "turbo run typecheck" } }
 FIXTURE
 cat > 'pnpm-workspace.yaml' <<'FIXTURE'
 packages:
@@ -45,16 +45,68 @@ cat > 'apps/api/package.json' <<'FIXTURE'
 FIXTURE
 mkdir -p 'apps/api'
 cat > 'apps/api/pom.xml' <<'FIXTURE'
-<project><modelVersion>4.0.0</modelVersion><parent><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-parent</artifactId><version>4.2.0</version></parent><groupId>com.example</groupId><artifactId>api</artifactId><version>0.0.0</version><dependencies><dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-data-jpa</artifactId></dependency><dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-webmvc-test</artifactId><scope>test</scope></dependency></dependencies></project>
+<project><modelVersion>4.0.0</modelVersion><parent><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-parent</artifactId><version>4.2.0</version></parent><groupId>com.example</groupId><artifactId>api</artifactId><version>0.0.0</version><dependencies><dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-data-jpa</artifactId></dependency><dependency><groupId>org.postgresql</groupId><artifactId>postgresql</artifactId><scope>runtime</scope></dependency><dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-webmvc-test</artifactId><scope>test</scope></dependency></dependencies><build><plugins><plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-failsafe-plugin</artifactId></plugin><plugin><groupId>com.diffplug.spotless</groupId><artifactId>spotless-maven-plugin</artifactId><version>2.44.5</version><configuration><java><googleJavaFormat/></java></configuration></plugin><plugin><groupId>org.jacoco</groupId><artifactId>jacoco-maven-plugin</artifactId><version>0.8.13</version><executions><execution><goals><goal>prepare-agent</goal></goals></execution><execution><id>check</id><phase>test</phase><goals><goal>check</goal></goals><configuration><rules><rule><element>BUNDLE</element><limits><limit><counter>LINE</counter><value>COVEREDRATIO</value><minimum>0.80</minimum></limit></limits></rule></rules></configuration></execution></executions></plugin></plugins></build></project>
 FIXTURE
 mkdir -p 'apps/api'
 cat > 'apps/api/mvnw' <<'FIXTURE'
 #!/bin/sh
-# Maven wrapper (only-script)
+# Apache Maven Wrapper startup script (only-script): downloads the Maven version named in
+# .mvn/wrapper/maven-wrapper.properties into ~/.m2/wrapper on first use, then runs it.
+set -eu
+BASE_DIR=$(cd "$(dirname "$0")" && pwd)
+PROPS="$BASE_DIR/.mvn/wrapper/maven-wrapper.properties"
+distributionUrl=$(sed -n 's/^distributionUrl=//p' "$PROPS")
+MAVEN_HOME="${MAVEN_USER_HOME:-$HOME/.m2}/wrapper/dists/$(basename "$distributionUrl" -bin.zip)"
+if [ ! -x "$MAVEN_HOME/bin/mvn" ]; then
+  mkdir -p "$MAVEN_HOME"
+  curl -fsSL "$distributionUrl" -o "$MAVEN_HOME.zip"
+  unzip -q "$MAVEN_HOME.zip" -d "$MAVEN_HOME" && rm "$MAVEN_HOME.zip"
+fi
+exec "$MAVEN_HOME/bin/mvn" "$@"
+FIXTURE
+mkdir -p 'apps/api/.mvn/wrapper'
+cat > 'apps/api/.mvn/wrapper/maven-wrapper.properties' <<'FIXTURE'
+wrapperVersion=3.3.4
+distributionType=only-script
+distributionUrl=https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.9.11/apache-maven-3.9.11-bin.zip
 FIXTURE
 mkdir -p 'apps/api/src/test/java/com/example/api'
 cat > 'apps/api/src/test/java/com/example/api/ApiIT.java' <<'FIXTURE'
-// Runs with the e2e profile, which reads DATABASE_URL_TEST and refuses a name that does not end with "_test".
+package com.example.api;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+
+import org.junit.jupiter.api.Test;
+
+// The e2e tests write and delete rows, so they refuse any database whose name
+// does not end with "_test".
+class ApiIT {
+
+    static String testDatabaseUrl() {
+        String url = System.getenv("DATABASE_URL_TEST");
+        if (url == null || !url.split("\\?")[0].endsWith("_test")) {
+            fail("refusing to run on " + url + ": the database name must end with _test");
+        }
+        return url;
+    }
+
+    @Test
+    void createItem() {
+        assertTrue(testDatabaseUrl().endsWith("_test"));
+    }
+}
+FIXTURE
+cat > 'turbo.json' <<'FIXTURE'
+{ "tasks": { "test": {}, "lint": {}, "typecheck": {} } }
+FIXTURE
+cat > 'docker-compose.test.yml' <<'FIXTURE'
+# Test database used by `pnpm test:e2e`: Postgres on port 5433, database app_test.
+services:
+  db-test:
+    image: postgres:17
+    environment: { POSTGRES_USER: app, POSTGRES_PASSWORD: app, POSTGRES_DB: app_test }
+    ports: ["5433:5432"]
 FIXTURE
 cat > '.env.example' <<'FIXTURE'
 DATABASE_URL=postgresql://app:app@localhost:5432/app
