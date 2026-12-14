@@ -104,6 +104,9 @@ npx cc-ai-stack@latest add                  # list the modules
 npx cc-ai-stack@latest add sentry           # or: add mobile expo | add agent codex | add dependency-bot renovate
 ```
 
+Optional status line for Claude Code: `npx cc-ai-stack@latest statusline install` shows the current document, the next step and the suggested model
+(`statusline status` shows whether it is installed, `statusline uninstall` restores your old one). It is a personal setting, so run `install` again after upgrading.
+
 Both need a clean git working tree, work on their own branch, merge your edits and commit nothing. Where your edit
 and the new version overlap, conflict markers are left and the exit code is `2`. A file that cannot be merged is left
 as it is, and the new version is put in `.claude-stack/pending/` for you to merge. `add sentry` and `add mobile expo`
