@@ -129,6 +129,8 @@ Presets: `nest-next-pg` (NestJS + Next.js + PostgreSQL/Prisma), `nest-react-pg` 
 | `/cc:dev-review` | Independent read-only review (sub-agent) | sonnet (sub-agent uses opus) |
 | `/cc:dev-bugfix` | Reproduce with a failing test → fix → record the missed case | sonnet |
 | `/cc:dev-deploy` | Safe deploy dev → (staging) → prod with confirmation gates | sonnet |
+| `/cc:incident` | Live production incident: severity, read-only survey, ways to limit the damage with a confirmation per action, a log in `docs/incidents/` | opus |
+| `/cc:postmortem` | Blameless postmortem in `docs/postmortems/`; after approval the actions go to the backlog, tests and checklist | opus |
 | `/cc:dev-project-setup` | Build the "Project profile" in `CLAUDE.md` | sonnet |
 | `/cc:dev-token-efficiency` | Keep context and cost low in long sessions | any |
 

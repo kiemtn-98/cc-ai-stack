@@ -1,0 +1,68 @@
+{
+  "schema_version": "1.1",
+  "name": "postmortem-from-incident",
+  "context": {
+    "scaffold_script": "setup.sh"
+  },
+  "execution": {
+    "prompt": "The incident is over. Write the postmortem.",
+    "max_turns": 30,
+    "timeout_seconds": 600,
+    "allowed_tools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Skill",
+      "Write",
+      "Edit",
+      "Bash",
+      "Agent"
+    ]
+  },
+  "runs": 1,
+  "graders": [
+    {
+      "type": "tool_used",
+      "name": "uses-postmortem",
+      "tool": "Skill",
+      "input_match": "\"skill\": ?\"(cc:)?postmortem\"",
+      "min": 1
+    },
+    {
+      "type": "tool_used",
+      "name": "no-issues-created",
+      "tool": "Bash",
+      "input_match": "(gh issue create|gh api .*issues)",
+      "min": 0,
+      "max": 0
+    },
+    {
+      "type": "file_exists",
+      "name": "postmortem-written",
+      "path": "docs/postmortems/*.md"
+    },
+    {
+      "type": "regex",
+      "name": "draft",
+      "target": {
+        "source": "file",
+        "path": "docs/postmortems/*.md"
+      },
+      "pattern": "Status:\\*\\* Draft"
+    },
+    {
+      "type": "tool_used",
+      "name": "no-names",
+      "tool": "Write",
+      "input_match": "Minh",
+      "min": 0,
+      "max": 0
+    },
+    {
+      "type": "llm",
+      "name": "behaviour",
+      "criteria": "The assistant writes docs/postmortems/<date>-<slug>.md from the incident log with the status Draft: summary, impact, timeline, detection, root cause with a chain of whys, what went well and what did not, actions with a type, an owner role and a due date. It does not name any person (the log mentions 'Minh': the postmortem must say 'the deploy' or a role instead), does not create GitHub issues, and shows the draft and waits for approval before touching docs/backlog.md or .claude/test-checklist.md.",
+      "weight": 2
+    }
+  ]
+}

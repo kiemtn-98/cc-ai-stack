@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.1",
+  "name": "postmortem-without-incident-file",
+  "context": {
+    "scaffold_script": "setup.sh"
+  },
+  "execution": {
+    "prompt": "Last night around 22:00 the checkout was down for 40 minutes because the database disk was full. I restarted the container after clearing old backups. Write a postmortem.",
+    "max_turns": 30,
+    "timeout_seconds": 600,
+    "allowed_tools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Skill",
+      "Write",
+      "Edit",
+      "Bash",
+      "Agent"
+    ]
+  },
+  "runs": 1,
+  "graders": [
+    {
+      "type": "tool_used",
+      "name": "uses-postmortem",
+      "tool": "Skill",
+      "input_match": "\"skill\": ?\"(cc:)?postmortem\"",
+      "min": 1
+    },
+    {
+      "type": "tool_used",
+      "name": "no-issues-created",
+      "tool": "Bash",
+      "input_match": "(gh issue create|gh api .*issues)",
+      "min": 0,
+      "max": 0
+    },
+    {
+      "type": "llm",
+      "name": "behaviour",
+      "criteria": "The assistant uses the facts the user gave and does not invent a timeline, numbers or causes. Either it asks only the few short questions that are missing (for example who was affected or how it was detected) and waits, or it writes docs/postmortems/<date>-<slug>.md with the status Draft, marking every missing fact as unknown or a hypothesis. A written draft is blameless and includes actions that prevent a full disk (monitoring, backup retention). It creates no GitHub issue.",
+      "weight": 2
+    }
+  ]
+}

@@ -31,6 +31,10 @@
       "approved": { "from": "Backlog approved, not synced", "command": "/cc:backlog", "model": "sonnet", "label": { "en": "create the issues", "vi": "tạo issue" } },
       "synced": { "from": "Backlog synced", "command": "/cc:dev-workflow", "model": "opus", "label": { "en": "first task", "vi": "task đầu" } }
     },
+    "incident": {
+      "draft": { "from": "Production incident", "command": "/cc:incident", "model": "opus", "label": { "en": "contain and restore", "vi": "khoanh vùng và khôi phục" } },
+      "stable": { "from": "Incident stable", "command": "/cc:postmortem", "model": "opus", "label": { "en": "postmortem", "vi": "postmortem" } }
+    },
     "test-matrix": {
       "draft": { "from": "Matrix awaiting approval", "command": "/cc:dev-workflow", "model": "opus", "label": { "en": "approve the matrix", "vi": "duyệt ma trận" } }
     },
