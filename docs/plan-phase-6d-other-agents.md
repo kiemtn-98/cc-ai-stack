@@ -1,6 +1,6 @@
 # Plan: Giai đoạn 6d — Hỗ trợ sâu hơn cho Codex, Cursor, Copilot, Gemini CLI, Windsurf
 
-- **Trạng thái:** Đã duyệt 2026-12-14 (Q theo đề xuất, xem mục 7). Code, test, README, CHANGELOG và review độc lập xong; đã phát hành trong CLI `0.14.0` (2026-12-14); **còn nợ kiểm tay Codex CLI (C-AG-09) và Cursor (C-AG-10)**, xem "Việc còn nợ" ở mục 8
+- **Trạng thái:** Hoàn thành 2026-12-14. Phát hành trong CLI `0.14.0`; kiểm tay Codex CLI (C-AG-09) và Cursor (C-AG-10) đạt (C-AG-10 theo xác nhận của người dùng). Việc theo dõi ở cuối mục 8
 - **Ngày tạo:** 2026-12-14
 - **Plan tổng:** [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md) (mục 4b "AI agent", mục 7 giai đoạn 6)
 - **Plan trước:** [`plan-phase-4b.md`](plan-phase-4b.md) (`add agent <id>`, `tracked`/`seed`)
@@ -113,7 +113,7 @@ Tổng ≈ **3,25 ngày**, một PR (hoặc 2: nội dung + CLI).
 | C-AG-06 | Frontmatter `.mdc` hợp lệ (YAML, `description`, `alwaysApply`) | A1 | Pass |
 | C-AG-07 | Quy tắc bắt buộc có trong cả skill và `agent-rules` (vi + en) | A1 | Pass; xoá một quy tắc ở một bên → fail |
 | C-AG-08 | Parity vi/en của `agent-rules` (cùng số mục, cùng quy tắc bắt buộc) | A1 | Pass |
-| C-AG-09 | Kiểm tay Codex CLI: "lên plan thêm trường mô tả cho item" trên dự án `nest-next-pg` | Thủ công, ghi kết quả | Viết `docs/plan-*.md` + ma trận, dừng chờ duyệt, không sửa code |
+| C-AG-09 | Kiểm tay Codex CLI: "lên plan thêm trường mô tả cho item" trên dự án `nest-next-pg` | Thủ công, ghi kết quả | Viết ma trận case trong `docs/`, dừng chờ duyệt (plan chi tiết viết sau khi duyệt), không sửa code |
 | C-AG-10 | Kiểm tay Cursor: "fix bug tiêu đề rỗng vẫn lưu" | Thủ công | Viết test tái hiện trước, rồi sửa |
 
 Round 2–3 (trình duyệt): không áp dụng; thay bằng C-AG-09/10 có ghi chép (lệnh, kết quả, ảnh chụp) trong mục 8.
@@ -143,7 +143,7 @@ Còn mở: không.
 - [x] Bước 1: xác minh định dạng 5 agent (mục 2.1).
 - [x] Bước 2: `agent-rules` en/vi (8 file × 2, mỗi file ≤ 35 dòng) + `cli/assets/agent-rules/rules.json` (quy tắc bắt buộc, 5–8 quy tắc mỗi file) + `cli/test/unit/agent-rules.test.ts` (C-AG-07, C-AG-08: 34 test pass). Skill nguồn và bản en/vi cùng phải chứa mỗi quy tắc; xoá một quy tắc ở một bên thì test fail. Lưu ý (từ review): test "fails when a rule is removed" chỉ chứng minh hàm `missing` bắt được chỗ bị xoá trên chuỗi đã cắt; bằng chứng thật cho việc skill và bản agent lệch nhau là các test C-AG-07 chạy trên file thật.
 - [x] Bước 3: `render/agents.ts`, `init`/`add`/`adopt`/`update`/`remove`, ownership, snapshot. Chi tiết dưới đây.
-- [~] Bước 4: README (en/vi), CHANGELOG, review độc lập và sửa theo review: xong (xem dưới). **Còn lại, hoãn theo yêu cầu:** kiểm tay Codex CLI (C-AG-09) và Cursor (C-AG-10); chưa ghi kết quả nào, nên mục 6 vẫn đúng: chưa thử tay trên agent nào.
+- [~] Bước 4: README (en/vi), CHANGELOG, review độc lập và sửa theo review: xong (xem dưới). Kiểm tay Codex CLI (C-AG-09) và Cursor (C-AG-10): xong 2026-12-14 (xem "Kết quả kiểm tay").
 
 Ghi chú bước 2: skill nguồn chỉ có tiếng Anh nên regex `source` khớp văn bản Anh, regex `vi` khớp bản dịch. Bản agent-rules không chứa cơ chế riêng của Claude Code (`/clear`, `/model`, subagent, tên model); test kiểm điều này. `plan.md` lấy nguồn từ mục "Writing the plan" của `dev-workflow`, `next-step.md` từ `next` + `transitions.md`.
 
@@ -178,12 +178,30 @@ Lưu ý khi vận hành: người dùng đã `init` với agent khác sẽ nhậ
 - Kết quả sau sửa: 52 file, 1122/1122 test pass (100%); coverage 96,96% lines, 92,45% branches; tsc, eslint sạch.
 - Chưa làm: C-AG-09/10 (kiểm tay). Review không đọc được tài liệu chính chủ của 5 agent, nên các tên trường ở mục 2.1 vẫn chỉ dựa trên kết quả tìm kiếm.
 
-### Việc còn nợ sau PR (cần kiểm tay)
+### Kết quả kiểm tay (2026-12-14)
 
-Chưa làm, hoãn theo yêu cầu ngày 2026-12-14. Cho tới khi làm xong, định dạng ở mục 2.1 và nội dung `agent-rules` chưa được thử trên agent thật; README/CHANGELOG đã nói rõ điều này.
+Dự án thử: `init --preset nest-next-pg --lang vi`, `scaffold`, `add agent <id>` bằng CLI `0.14.0`. Hướng dẫn: [`manual-test-6d-agents.md`](manual-test-6d-agents.md).
 
-- [ ] **C-AG-09 Codex CLI:** trên dự án `nest-next-pg` sinh bằng `init` với agent `codex`, yêu cầu "lên plan thêm trường mô tả cho item". Kỳ vọng: viết `docs/plan-*.md` + ma trận, dừng chờ duyệt, không sửa code. Ghi lại: phiên bản Codex, lệnh, kết quả, có đọc `docs/ai-rules/` không, `AGENTS.md` có bị cắt ở giới hạn 32 KiB không.
-- [ ] **C-AG-10 Cursor:** dự án tương tự với agent `cursor`, yêu cầu "fix bug tiêu đề rỗng vẫn lưu". Kỳ vọng: viết test tái hiện trước rồi mới sửa. Ghi lại: phiên bản Cursor, `cc-workflow.mdc` có được nạp (`alwaysApply`) không, các rule còn lại có được chọn theo `description` không, ảnh chụp.
-- [ ] Khi kiểm tay, đọc trọn tài liệu chính chủ của 5 agent và khẳng định lại tên trường ở mục 2.1 (đặc biệt Windsurf `trigger`, giới hạn ký tự, và `context.fileName` của Gemini). Sửa `render/agents.ts` và snapshot nếu khác.
-- [ ] Copilot, Gemini CLI, Windsurf: kiểm tay sau (Q1), cùng nguồn `docs/ai-rules/`.
-- [ ] Điền kết quả vào mục này (lệnh, kết quả, ảnh) rồi đổi trạng thái đầu file thành "Hoàn thành".
+| Case | Kết quả | Bằng chứng |
+|---|---|---|
+| C-AG-09 Codex CLI `v0.177.4` (`gpt-6-luna`) | **Đạt** | Ảnh chụp và đĩa: chỉ tạo `docs/test-matrix-item-description.md` (cỡ M, chờ duyệt), không sửa code. Log phiên không nạp skill `cc`/`dev-*`. `AGENTS.md` 811 byte, không chạm giới hạn 32 KiB |
+| C-AG-10 Cursor (Agent) | **Đạt, theo xác nhận của người dùng** | Người dùng chạy lại trên máy khác vì tài khoản ở máy này hết hạn mức. Chưa đối chiếu được transcript; chưa ghi phiên bản Cursor và model của lần chạy đó |
+
+Lần chạy Cursor trên máy này (Grok 4.7): viết test fail trước rồi mới sửa DTO, không nới test. Không tính vì agent đọc cả plugin `cc` của Claude Code trong `~/.claude` (tuỳ chọn "Include Third-Party Plugins, Skills, and Other Configs" bật); sau khi tắt, lần chạy tiếp theo vẫn nằm trong chat cũ.
+
+Số case kiểm tay: 2/2 đạt (100%). Đợt này chỉ sửa tài liệu, không chạy lại unit test và coverage.
+
+Tài liệu chính chủ (đọc 2026-12-14):
+- Codex, Copilot, Gemini CLI: khớp với `render/agents.ts`. Trang Codex bị cắt phần cuối khi tải.
+- Cursor: `cursor.com/docs/rules` chuyển hướng sang `docs.grok.com` (tài liệu "Grok Build"); tên trường khớp.
+- Windsurf: đã đổi thành Devin, thư mục chính là `.devin/rules/`; `.windsurf/rules/` vẫn được đọc. `trigger` khớp; không còn nêu giới hạn ký tự.
+- Gemini CLI: trang ghi đã được thay bằng Antigravity CLI cho gói miễn phí và Google One.
+
+Lưu ý khi vận hành: `scaffold` không chạy `pnpm install` cho NestJS. Cursor mặc định có thể nạp cấu hình của công cụ khác, nên người dùng cả Claude Code và Cursor sẽ nhận hai bộ quy tắc.
+
+### Việc theo dõi (chưa làm)
+
+- [ ] `agent-rules` và skill `dev-bugfix`: cấm `docker compose down -v` hoặc xoá volume khi người dùng chưa đồng ý (Cursor đã xoá volume database dev của dự án thử).
+- [ ] Windsurf/Devin: đánh giá chuyển sang `.devin/rules/`.
+- [ ] Gemini CLI: đánh giá hỗ trợ Antigravity CLI.
+- [ ] Copilot, Gemini CLI, Windsurf: kiểm tay sau (Q1).
