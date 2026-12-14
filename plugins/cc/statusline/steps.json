@@ -1,0 +1,43 @@
+{
+  "_comment": "Quick lookup of the next step per document. Every entry must match a row of skills/next/references/transitions.md (checked by a test): keep both in step.",
+  "pending": {
+    "from": "`cc-ai-stack update` or `add` left conflicts",
+    "model": "sonnet",
+    "label": { "en": "resolve update/add conflicts", "vi": "giải xung đột update/add" }
+  },
+  "documents": {
+    "adoption-report": {
+      "draft": { "from": "Adoption report awaiting approval", "command": "/cc:onboard", "model": "opus", "label": { "en": "approve the report", "vi": "duyệt báo cáo" } },
+      "approved": { "from": "Adoption report approved", "command": "/cc:backlog", "model": "opus", "label": { "en": "backlog", "vi": "backlog" } }
+    },
+    "prd": {
+      "draft": { "from": "PRD awaiting approval", "command": "/cc:discovery", "model": "opus", "label": { "en": "approve the requirements", "vi": "duyệt yêu cầu" } },
+      "approved": { "from": "PRD approved", "command": "/cc:architecture", "model": "opus", "label": { "en": "architecture", "vi": "kiến trúc" } }
+    },
+    "adr": {
+      "draft": { "from": "ADR awaiting approval", "command": "/cc:architecture", "model": "opus", "label": { "en": "approve the decisions", "vi": "duyệt quyết định" } },
+      "approved": { "from": "Architecture approved", "command": "/cc:infra", "model": "opus", "label": { "en": "infrastructure", "vi": "hạ tầng" } }
+    },
+    "architecture": {
+      "draft": { "from": "ADR awaiting approval", "command": "/cc:architecture", "model": "opus", "label": { "en": "approve the decisions", "vi": "duyệt quyết định" } },
+      "approved": { "from": "Architecture approved", "command": "/cc:infra", "model": "opus", "label": { "en": "infrastructure", "vi": "hạ tầng" } }
+    },
+    "infra": {
+      "draft": { "from": "`docs/infra.md` awaiting approval", "command": "/cc:infra", "model": "opus", "label": { "en": "approve the infrastructure", "vi": "duyệt hạ tầng" } },
+      "approved": { "from": "Infrastructure approved", "command": "/cc:scaffold", "model": "sonnet", "label": { "en": "scaffold", "vi": "scaffold" } }
+    },
+    "backlog": {
+      "draft": { "from": "Backlog awaiting approval", "command": "/cc:backlog", "model": "opus", "label": { "en": "approve the backlog", "vi": "duyệt backlog" } },
+      "approved": { "from": "Backlog approved, not synced", "command": "/cc:backlog", "model": "sonnet", "label": { "en": "create the issues", "vi": "tạo issue" } },
+      "synced": { "from": "Backlog synced", "command": "/cc:dev-workflow", "model": "opus", "label": { "en": "first task", "vi": "task đầu" } }
+    },
+    "test-matrix": {
+      "draft": { "from": "Matrix awaiting approval", "command": "/cc:dev-workflow", "model": "opus", "label": { "en": "approve the matrix", "vi": "duyệt ma trận" } }
+    },
+    "plan": {
+      "draft": { "from": "Matrix awaiting approval", "command": "/cc:dev-workflow", "model": "opus", "label": { "en": "approve the plan", "vi": "duyệt plan" } },
+      "approved": { "from": "Matrix + plan approved", "command": "/cc:dev-implement", "model": "sonnet", "label": { "en": "implement", "vi": "triển khai" } },
+      "implemented": { "from": "Implementation green, size M/L or risky", "command": "/cc:dev-review", "model": "sonnet", "label": { "en": "review + PR", "vi": "review + PR" } }
+    }
+  }
+}

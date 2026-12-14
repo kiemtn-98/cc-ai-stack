@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Added
+- CLI: `statusline install | uninstall | status` puts a status line in Claude Code that shows the newest document in `docs/` with its status, the next step, the suggested model, a `⚠ now <model>` warning when you run another model, and the git branch (no `git` process, no network, about 25 ms). Outside a cc-ai-stack project it shows the model and branch. It is installed for you in `~/.claude/settings.json` (`--project`: `.claude/settings.local.json`). It never replaces a status line you already have unless you pass `--force`; settings are backed up to `~/.claude/cc-ai-stack/backup/` and `uninstall` puts the old one back. `doctor` shows whether it is installed, and `init`/`adopt` print a one-line tip. Operation note: this is a personal setting, so `update` does not touch it; run `statusline install` again after upgrading the CLI to refresh the scripts (`statusline status` tells you when they are older). Windows runs the script with `node` directly.
+- `cc` plugin: `next` mentions the status line; two new eval cases.
+
+### Changed
+- Hooks: the reading of document headers and of the branch moved to `hooks/scripts/lib/project.mjs`, shared by the session hint and the status line. The session hint behaves as before.
+
 ## 0.13.1
 
 ### Changed

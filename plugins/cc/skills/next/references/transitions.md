@@ -31,6 +31,8 @@ Rules:
 
 ## Transitions
 
+The optional status line (`plugins/cc/statusline/steps.json`) repeats the command and model of some rows below. Change a row's Model or Command here and in `steps.json` too; a test compares them.
+
 | Just finished | Next | Model | `/clear`? | Command |
 |---|---|---|---|---|
 | `cc-ai-stack init` | Kickoff | opus | new session | `/cc:kickoff` |

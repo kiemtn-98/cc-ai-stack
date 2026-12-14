@@ -42,8 +42,10 @@ export async function runDoctor(options: {
   manifest?: Manifest;
   nodeVersion?: string;
   platform?: NodeJS.Platform;
+  /** Whether the status line is installed; left out when unknown, so no line is shown. */
+  statusline?: boolean;
 }): Promise<{ ok: boolean; checks: Check[] }> {
-  const { runner = execRunner, manifest, nodeVersion = process.versions.node, platform = process.platform } = options;
+  const { runner = execRunner, manifest, nodeVersion = process.versions.node, platform = process.platform, statusline } = options;
 
   const probe = async (name: string, line: string, required: boolean, hint: string, showVersion = true) => {
     const [command, ...args] = line.split(' ') as [string, ...string[]];
@@ -132,6 +134,11 @@ export async function runDoctor(options: {
     await probe('docker', 'docker --version', needsDocker, dockerHint),
     await probe('docker compose', 'docker compose version', needsDocker, dockerHint),
   );
+
+  // Nice to have, never required.
+  if (statusline !== undefined) {
+    checks.push({ name: 'statusline', ok: statusline, required: false, detail: 'installed', hint: 'npx cc-ai-stack@latest statusline install' });
+  }
 
   return { ok: checks.every((c) => c.ok || !c.required), checks };
 }

@@ -11,6 +11,7 @@ import { detectCommand } from './commands/detect';
 import { init } from './commands/init';
 import { remove } from './commands/remove';
 import { scaffold } from './commands/scaffold';
+import { statusline, statuslineState } from './commands/statusline';
 import { update } from './commands/update';
 import { detectLang } from './i18n/i18n';
 import { loadManifest, MANIFEST_PATH } from './manifest/io';
@@ -49,6 +50,11 @@ Commands:
   backlog sync [dir]      Create GitHub issues from docs/backlog.md (dry run unless --apply)
     --apply                 Create labels, milestones and issues for real
     --repo <owner/name>     Repository (default: from the backlog or the git remote)
+  statusline <install|uninstall|status>
+                          Show the current step and suggested model in the Claude Code status bar
+    --project               Only for this project (.claude/settings.local.json), not for you everywhere
+    --force                 Replace a status line you already have (uninstall puts it back)
+    --yes, --dry-run        As for update
   doctor [--dir <path>]   Check the tools a project needs
 
 Options:
@@ -75,6 +81,7 @@ async function main(argv: string[]): Promise<number> {
       'no-branch': { type: 'boolean' },
       apply: { type: 'boolean' },
       repo: { type: 'string' },
+      project: { type: 'boolean' },
     },
   });
 
@@ -128,6 +135,17 @@ async function main(argv: string[]): Promise<number> {
   if (positionals[0] === 'backlog' && positionals[1] === 'sync' && positionals.length <= 3) {
     return backlogSync({ dir: positionals[2] ?? values.dir, lang: values.lang, repo: values.repo, apply: values.apply });
   }
+  if (positionals[0] === 'statusline' && positionals.length === 2) {
+    return statusline({
+      action: positionals[1],
+      dir: values.dir,
+      lang: values.lang,
+      project: values.project,
+      force: values.force,
+      dryRun: values['dry-run'],
+      yes: values.yes,
+    });
+  }
   if (positionals[0] === 'scaffold' && positionals.length === 1) {
     return scaffold({ dir: values.dir, dryRun: values['dry-run'], lang: values.lang });
   }
@@ -136,7 +154,7 @@ async function main(argv: string[]): Promise<number> {
   }
 
   const file = join(resolve(values.dir ?? '.'), MANIFEST_PATH);
-  const report = await runDoctor({ manifest: existsSync(file) ? loadManifest(file) : undefined });
+  const report = await runDoctor({ manifest: existsSync(file) ? loadManifest(file) : undefined, statusline: statuslineState().installed });
   console.log(formatReport(report, detectLang(values.lang, process.env) ?? 'en'));
   return report.ok ? 0 : 1;
 }

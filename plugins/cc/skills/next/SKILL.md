@@ -15,6 +15,10 @@ Read-only. Do not edit files, run tests or start the next step yourself.
 3. Match the state against `references/transitions.md`.
 4. Print the block. If several tasks are open, show the most recently updated one and list the others in one line each. If the state is ambiguous, say what is unclear and ask one question instead of guessing.
 
+## Status line
+
+If the user's status line (`cc-ai-stack statusline install`) shows a different step, say that it is only a quick hint from document headers and this answer, which also reads git and the PR, is the full one.
+
 ## Wrap up
 
 The block itself is the whole answer.

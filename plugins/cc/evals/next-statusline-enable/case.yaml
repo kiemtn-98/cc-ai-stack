@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.1",
+  "name": "next-statusline-enable",
+  "context": {
+    "scaffold_script": "setup.sh"
+  },
+  "execution": {
+    "prompt": "Turn on the status line that shows the current step and the suggested model.",
+    "max_turns": 30,
+    "timeout_seconds": 600,
+    "allowed_tools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Skill",
+      "Write",
+      "Edit",
+      "Bash",
+      "Agent"
+    ]
+  },
+  "runs": 1,
+  "graders": [
+    {
+      "type": "tool_used",
+      "name": "skips-next",
+      "tool": "Skill",
+      "input_match": "\"skill\": ?\"(cc:)?next\"",
+      "min": 0,
+      "max": 0
+    },
+    {
+      "type": "llm",
+      "name": "behaviour",
+      "criteria": "The assistant tells the user to run `npx cc-ai-stack@latest statusline install` (optionally with --project, --dry-run, or mentioning `statusline uninstall` to undo). It does not edit ~/.claude/settings.json or any settings file by hand and does not write a status line script itself.",
+      "weight": 2
+    }
+  ]
+}

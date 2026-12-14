@@ -106,6 +106,7 @@ The AWS target (0.11.0) has not run on a real AWS account yet: try it in a sandb
 | `doctor` | Check required tools and logins |
 | `add [module] [id]` | Add Sentry, an Expo app, another agent or a dependency bot to an existing project; without a module, list them. Flags: `--dir`, `--dry-run`, `--yes`, `--no-branch` |
 | `update [dir]` | Bring the files this tool manages up to this version, keeping your edits. Flags: `--dry-run`, `--yes`, `--no-branch` |
+| `statusline <install\|uninstall\|status>` | Show the current step and suggested model in the Claude Code status bar (see [Status line](#status-line)). Flags: `--project`, `--force`, `--dry-run`, `--yes` |
 | `remove` | Remove everything cc-ai-stack added (asks about files you changed) |
 
 Presets: `nest-next-pg` (NestJS + Next.js + PostgreSQL/Prisma), `nest-react-pg` (NestJS + React/Vite + PostgreSQL/Prisma), `nest-nuxt-pg` and `nest-vue-pg` (`nest-react-pg` with Nuxt or Vue + Vite), `fastapi-next-pg` (FastAPI + Next.js + PostgreSQL/SQLAlchemy), `spring-next-pg` (Spring Boot + Next.js + PostgreSQL/JPA + Flyway, needs JDK 25), `gin-next-pg` (Gin + Next.js + PostgreSQL/GORM + goose, needs Go 1.27.5), `nest-next-expo-pg` (`nest-next-pg` plus an Expo app in `apps/mobile`), `nest-next-aws` (`nest-next-pg` deployed to AWS ECS Fargate with Terraform).
@@ -189,6 +190,19 @@ The `cc` plugin ships three hooks (Node ≥ 20). They use `node` from `PATH`, an
 
 The guard is a best-effort reminder, **not a security boundary**. Turn it off with `"env": { "CC_AI_STACK_GUARD": "off" }`
 in `.claude/settings.local.json`.
+
+## Status line
+
+```bash
+npx cc-ai-stack@latest statusline install     # for every project of yours (~/.claude/settings.json)
+npx cc-ai-stack@latest statusline uninstall   # undo; a status line you had before is put back
+```
+
+```
+cc · plan-phase-6-auth (Approved) → implement · sonnet ⚠ now opus · feat/6a-auth
+```
+
+It shows the newest document in `docs/` with its status, the next step, the model that suits it, a warning when you use another model, and the branch. It is a quick hint read from document headers; `/cc:next` stays the full answer. Outside a cc-ai-stack project it shows `model · branch`. `install` refuses to replace a status line you already have (`--force` does, after a backup), `--project` limits it to one project (`.claude/settings.local.json`), and `statusline status` checks that it runs. It is a personal setting, so `update` leaves it alone: run `install` again after upgrading to refresh the scripts. On Windows it needs `node` on the PATH of Claude Code.
 
 ## Supported stacks
 
