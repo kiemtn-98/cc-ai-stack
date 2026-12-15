@@ -164,20 +164,32 @@ say "a redeploy of the same tag does not reuse the snapshot name"
 deploy dev t1 > /dev/null 2>&1 || fail "redeploy failed"
 [ "$(snapshot_ids | grep -c 'app-dev-predeploy-t1')" = 2 ] || fail "the second snapshot of t1 was not named apart"
 
+say "the variables of another environment are refused before any call to AWS"
+seed
+for script in aws-deploy.sh aws-rollback.sh; do
+  if bash "$project/scripts/$script" prod t1 > "$work/out.log" 2>&1; then fail "$script accepted the variables of dev for prod"; fi
+  grep -q "does not belong to 'prod'" "$work/out.log" || { cat "$work/out.log"; fail "$script: the wrong environment was not what stopped it"; }
+done
+[ ! -s "$FAKE_AWS_DIR/calls.log" ] || { calls; fail "a refused run called AWS"; }
+
 say "C-DEP-06 an environment the project does not declare is skipped"
 git -C "$work" init -q plan-repo && git -C "$work/plan-repo" -c user.name=e2e -c user.email=e2e@example.invalid commit -q --allow-empty -m init
 # The step of the workflow itself: from "declared=" to the last write of GITHUB_OUTPUT.
 awk '/declared=/ { on = 1 } on { print } on && /GITHUB_OUTPUT/ { exit }' "$project/.github/workflows/deploy.yml" | sed 's/^          //' > "$work/plan.sh"
 grep -q 'GITHUB_OUTPUT' "$work/plan.sh" || fail "could not find the plan step in deploy.yml"
-plan() { # <event> <ref> <input> -> the environment output
-  (cd "$work/plan-repo" && : > "$work/output" && GITHUB_EVENT_NAME=$1 GITHUB_REF=$2 INPUT_ENVIRONMENT=${3:-} GITHUB_OUTPUT=$work/output bash -c "set -euo pipefail; $(cat "$work/plan.sh")" > /dev/null \
+plan() { # <event> <ref> <input> <PROD_DEPLOY> -> the environment output
+  (cd "$work/plan-repo" && : > "$work/output" && GITHUB_EVENT_NAME=$1 GITHUB_REF=$2 INPUT_ENVIRONMENT=${3:-} PROD_DEPLOY=${4:-} GITHUB_OUTPUT=$work/output bash -c "set -euo pipefail; $(cat "$work/plan.sh")" > /dev/null \
     && sed -n 's/^environment=//p' "$work/output")
 }
 [ "$(plan push refs/heads/main)" = dev ] || fail "a push to main does not deploy dev"
 if [ -d "$project/infra/terraform/envs/prod" ]; then
-  [ "$(plan push refs/tags/v1.0.0)" = prod ] || fail "a v tag does not deploy prod"
+  [ "$(plan push refs/tags/v1.0.0 '' github)" = prod ] || fail "a v tag does not deploy prod with PROD_DEPLOY=github"
+  [ "$(plan workflow_dispatch refs/heads/main prod github)" = prod ] || fail "a manual run does not deploy prod with PROD_DEPLOY=github"
+  skipped=$(plan push refs/tags/v1.0.0) || fail "a v tag without PROD_DEPLOY fails instead of being skipped"
+  [ -z "$skipped" ] || fail "a v tag deployed prod without PROD_DEPLOY=github"
+  if plan workflow_dispatch refs/heads/main prod > /dev/null; then fail "a manual prod run was accepted without PROD_DEPLOY=github"; fi
 else
-  [ -z "$(plan push refs/tags/v1.0.0)" ] || fail "a v tag deployed an environment the project does not declare"
+  [ -z "$(plan push refs/tags/v1.0.0 '' github)" ] || fail "a v tag deployed an environment the project does not declare"
 fi
 [ -z "$(plan workflow_dispatch refs/heads/main nonexistent)" ] || fail "an undeclared environment was deployed"
 
