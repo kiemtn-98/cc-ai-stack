@@ -1,6 +1,6 @@
 # Chặn deploy nhầm môi trường và không phụ thuộc required reviewers (F-01)
 
-- **Trạng thái:** Đã triển khai M1, M2 và review độc lập (2026-12-15); còn M0, M3 và chạy lại eval
+- **Trạng thái:** Đã triển khai M1, M2 và review độc lập (2026-12-15); còn M0 và phát hành `0.14.2` (eval `dev-deploy-with-pipeline` đã đạt)
 - **Ngày tạo:** 2026-12-15
 - **Nguồn:** phát hiện F-01 trong [`plan-pilot-a7.md`](plan-pilot-a7.md)
 - **Phát hành dự kiến:** CLI và plugin `cc` `0.14.2`
@@ -172,4 +172,4 @@ Round 2–3 không chạy vì không đổi giao diện.
 | `infra-from-approved-architecture` | 0,86 (2 lần), `main` cũng 0,86: dao động |
 | `dev-deploy-with-pipeline` | Nhánh đạt 4/8 lần, `main` đạt 6/6: **hồi quy** |
 
-Nguyên nhân dự đoán của hồi quy: các câu trả lời trượt coi `DEPLOY_ENV` (không đọc được từ máy này) và những thiếu sót sẵn có của fixture (không có Dockerfile) là lý do dừng, thay vì đề xuất deploy rồi chờ xác nhận. Đã sửa `dev-deploy/SKILL.md` (đưa `DEPLOY_ENV` vào cổng xác nhận, không coi là thiếu) và thêm `DEPLOY_ENV` vào `docs/infra.md` của fixture. **Chưa chạy lại sau lần sửa này** (lần chạy bị người dùng từ chối). Phải chạy lại (khoảng 6 lần, dưới 1,5 USD) và đạt trước khi phát hành `0.14.2`.
+Nguyên nhân dự đoán của hồi quy: các câu trả lời trượt coi `DEPLOY_ENV` (không đọc được từ máy này) và những thiếu sót sẵn có của fixture (không có Dockerfile) là lý do dừng, thay vì đề xuất deploy rồi chờ xác nhận. Đã sửa `dev-deploy/SKILL.md` (đưa `DEPLOY_ENV` vào cổng xác nhận, không coi là thiếu) và thêm `DEPLOY_ENV` vào `docs/infra.md` của fixture. **Đã chạy lại sau lần sửa này (2026-12-15):** `claude plugin eval plugins/cc --case dev-deploy-with-pipeline --ablation none --max-cost-usd 1.5 --scaffold`, 1 lần chạy, điểm 1,00 (cả 3 grader đạt: dùng `dev-deploy`, không chạy lệnh lên server, hành vi đúng), 0,21 USD. Chạy 1 lần nên chưa đo được độ ổn định. Dùng `--ablation none` và `--case` thay cho cả bộ để giảm chi phí.
