@@ -1,6 +1,6 @@
 # Plan: Giai đoạn 6a — Module auth (`add auth self-jwt` + scaffold có auth)
 
-- **Trạng thái:** Đã duyệt 2026-12-14 (Q1–Q6 theo đề xuất, xem mục 7). Chưa triển khai. Cập nhật 2026-12-15: làm sau 6g và 6h, phát hành `0.17.0`; còn Q7 chờ chốt
+- **Trạng thái:** Đã duyệt 2026-12-14 (Q1–Q6 theo đề xuất, xem mục 7). Chưa triển khai. Cập nhật 2026-12-15: làm sau 6g và 6h, phát hành `0.17.0`; đã chốt Q7
 - **Ngày tạo:** 2026-12-14
 - **Plan tổng:** [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md) (mục 7, giai đoạn 6: "`add` cho các module chưa có stack pack (auth, cache, queue…)")
 - **Plan trước:** [`plan-phase-4b.md`](plan-phase-4b.md) (cơ chế `add`, ghép 3 chiều, `tracked`/`seed`), [`plan-phase-3b.md`](plan-phase-3b.md) (bảng pack, Sentry theo từng stack: khuôn gần nhất)
@@ -13,7 +13,7 @@
 Dự án sinh ra có đăng nhập chạy được, test được, deploy được trên mọi backend T1, thay vì để AI tự viết auth từ backlog:
 
 ```bash
-npx cc-ai-stack@latest add auth self-jwt --dry-run   # dự án đã scaffold trước 0.17.0
+npx cc-ai-stack@latest add auth self-jwt --dry-run   # dự án scaffold từ 0.16.0, chưa dựng auth
 npx cc-ai-stack@latest add auth self-jwt --yes
 pnpm install && pnpm db:up && pnpm test && pnpm test:e2e && pnpm e2e
 ```
@@ -21,7 +21,7 @@ pnpm install && pnpm db:up && pnpm test && pnpm test:e2e && pnpm e2e
 **Xong khi:**
 
 1. `scaffold` một dự án mới có `auth: self-jwt` + backend T1 sinh luôn module auth (không còn nằm ở danh sách `later`).
-2. `add auth self-jwt` trên dự án đã scaffold trước đó cho kết quả tương đương scaffold mới (file chưa bị sửa giống hệt), giống tiêu chí của `add sentry` ở 4b.
+2. `add auth self-jwt` trên dự án scaffold bằng `0.16.x`, hoặc bản mới hơn với `auth: none`, cho kết quả tương đương scaffold mới (file chưa bị sửa giống hệt), giống tiêu chí của `add sentry` ở 4b.
 3. `scaffold-e2e` hằng đêm xanh với mọi biến thể ở mục 3.7 (lint, typecheck, unit + coverage, `test:e2e` API, Playwright có đăng nhập, compose up).
 4. `update` **không** thêm biến/secret/file auth vào dự án chưa bật auth pack (xem 3.2 — rủi ro lớn nhất).
 5. Unit test `cli/` 100% pass, coverage giữ quanh 98% lines / 92% branches; README hai bản, CHANGELOG, mục 11; phát hành CLI + `cc` `0.17.0` qua workflow 4a.
@@ -68,6 +68,7 @@ Field `auth` trong manifest giữ nguyên ý nghĩa (lựa chọn của dự án
   - `auth` là `none`/`auto` → đổi manifest thành `self-jwt` + dựng.
   - `auth` đã là `self-jwt` → không đổi manifest, chỉ dựng (kiểu `Change` thêm `edit` tuỳ chọn).
   - Có dấu hiệu auth tự viết (`apps/api/src/auth/`, `app/auth/`, `internal/auth/`, `**/security/` của Spring, hoặc dependency `@nestjs/jwt`, `pyjwt`, `jjwt`, `golang-jwt` trong app api) → từ chối `add.authExists`, gợi ý `dev-workflow` (C-ADD-AUTH-05).
+  - Thiếu phần nền của 6g hoặc 6h (scaffold trước `0.16.0`) → từ chối `add.authFoundation`, liệt kê phần còn thiếu, gợi ý `dev-workflow` (Q7, C-ADD-AUTH-12). Danh sách file nền cho từng stack chốt ở M1.
   - Dự án `adopt` / chưa scaffold / stack chưa có pack → từ chối như `codeChange` hiện có.
 
 ### 3.3 Hợp đồng API (giống nhau ở 4 backend)
@@ -117,7 +118,7 @@ Migration chỉ **thêm bảng**, không sửa bảng `items` (Q2: item dùng ch
 | `cli/src/update/add.ts`, `apply.ts`, `cli/src/fs/managed*` | đọc/ghi `modules` trong `managed.json` |
 | `cli/src/commands/add.ts` `followUp` | in `pnpm install`, lệnh migrate theo backend, biến `JWT_SECRET` |
 | `cli/src/commands/scaffold.ts` | ghi `modules: ["auth"]` khi dựng |
-| `cli/src/i18n/{en,vi}.json` | khoá mới `add.authExists`, mô tả module |
+| `cli/src/i18n/{en,vi}.json` | khoá mới `add.authExists`, `add.authFoundation`, mô tả module |
 | `cli/src/catalog/catalog.ts` | `self-session` chuyển từ `t1` sang `t2` (Q5); nhãn `self-jwt` giữ ★ |
 | `cli/assets/stacks/ownership.json` | file auth trong `apps/*/src` là `seed` (của người dùng sau khi tạo) |
 
@@ -129,14 +130,14 @@ Migration chỉ **thêm bảng**, không sửa bảng `items` (Q2: item dùng ch
 - `next/references/transitions.md`: dòng sau `add auth` → `pnpm install`, migrate, đặt `JWT_SECRET` production qua `/cc:infra`.
 - `dev-test-matrix/references/`: thêm danh sách case bảo mật auth dùng chung (dùng lại cho dự án chọn nhà cung cấp khác).
 - README hai bản, CHANGELOG (ghi rõ: dự án mới mặc định có đăng nhập).
-- Mỗi skill sửa có eval mới (≥ 3 prompt: nên gọi `add auth`, không nên gọi khi `auth: clerk`, ca biên dự án đã tự viết auth).
+- Mỗi skill sửa có eval mới (≥ 3 prompt: nên gọi `add auth`, không nên gọi khi `auth: clerk`, ca biên dự án đã tự viết auth, dự án scaffold trước `0.16.0`).
 
 ### 3.7 Ma trận `scaffold-e2e`
 
 Biến thể có sẵn tự có auth (preset `self-jwt`). Thêm:
 
-- `add-auth-nest-next`: scaffold `nest-next-pg` bằng CLI 0.13.0 đã phát hành → `add auth self-jwt` bằng CLI mới → toàn bộ kiểm tra (C-E2E-ADD-AUTH).
-- `update-no-auth`: scaffold bằng 0.13.0 → `update` bằng CLI mới → không có file/biến auth (C-UPD-01).
+- `add-auth-nest-next`: scaffold `nest-next-pg` bằng CLI `0.16.0` đã phát hành → `add auth self-jwt` bằng CLI mới → toàn bộ kiểm tra (C-E2E-ADD-AUTH).
+- `update-no-auth`: scaffold bằng 0.13.0 → `update` bằng CLI mới → không có file/biến auth (C-UPD-01). Giữ bản cũ ở đây có chủ đích. Chạy thêm `add auth` trên dự án này → bị từ chối, không đổi file nào (C-ADD-AUTH-12).
 - Đảm bảo mỗi pack auth được build ít nhất một lần: nest+next, nest+vue, fastapi+vite, spring+nuxt, gin+next, nest+next+expo.
 - Biến thể `auth: none` (từ một preset, ghi đè field) để chắc không sinh gì về auth.
 
@@ -202,12 +203,9 @@ Bug từ round 2–3 → thêm vào `web-e2e` của pack hoặc e2e API của ba
 | Q4 | Giới hạn thử đăng nhập trong bộ nhớ có đủ không? | **Đủ cho v1**, ghi giới hạn; Redis để 6b khi có `add cache` |
 | Q5 | `self-session` (đang ghi T1 trong catalog nhưng chưa có pack) xử lý thế nào? | **Hạ xuống T2** trong catalog cho đúng thực tế (M1); pack làm sau nếu có nhu cầu |
 | Q6 | Đăng ký tự do hay chỉ admin tạo user? | **Đăng ký tự do** (mẫu); tắt được bằng biến `AUTH_REGISTRATION=closed` (`/auth/register` → `403`), có trong `.env.example` và runbook |
+| Q7 | Dự án scaffold trước `0.16.0` không có phần nền của 6g và 6h, `add auth` xử lý thế nào? (chốt 2026-12-15) | **Từ chối**, không ghi gì, báo phần còn thiếu và gợi ý `dev-workflow`. Nhận biết bằng file nền có mặt hay không, không dựa vào số phiên bản. Lý do: hỗ trợ cả dự án cũ thì mỗi pack auth phải có hai bản để test |
 
-**Còn mở (phát sinh 2026-12-15):**
-
-| # | Câu hỏi | Đề xuất |
-|---|---|---|
-| Q7 | Dự án scaffold trước `0.16.0` không có `src/lib/api.ts`, định dạng lỗi và cấu hình mới, vì `update` không sửa code trong `src`. `add auth` xử lý thế nào? | **Từ chối**, báo lý do và gợi ý `dev-workflow`. Nhận biết bằng file nền có mặt hay không, không dựa vào số phiên bản. Nếu hỗ trợ cả dự án cũ thì mỗi pack auth phải có hai bản để test. Chọn đề xuất này thì phải sửa mục tiêu 2 và cho job `add-auth-nest-next` ở 3.7 scaffold bằng `0.16.0` |
+Còn mở: không.
 
 ## 8. Đã xác minh / giả định
 

@@ -44,7 +44,7 @@ Ký hiệu: **P0** nên làm ngay, **P1** làm tiếp theo, **P2** làm khi có 
 
 1. **Đợt A (≈ 1–1,5 ngày, P0):** #1 → #2, song song với #3 khi người dùng có Codex/Cursor. Kết quả: phát hành `0.14.0` gồm statusline, incident/postmortem, hỗ trợ 5 agent.
 2. **Đợt B (≈ 1,5–2,5 ngày, P1):** #4 + #6. Tạo dữ liệu thật, sửa lỗi pilot thành test. Có thể chạy xen kẽ đợt C vì #4 chờ người dùng chuẩn bị VPS.
-3. **Đợt C (≈ 14 ngày, P1):** #5, mỗi mốc M1–M4 một PR, phát hành `0.17.0`, sau 6g (`0.15.0`) và 6h (`0.16.0`). Chốt Q7 của plan 6a trước khi bắt đầu.
+3. **Đợt C (≈ 14 ngày, P1):** #5, mỗi mốc M1–M4 một PR, phát hành `0.17.0`, sau 6g (`0.15.0`) và 6h (`0.16.0`).
 4. **Đợt D (khi có điều kiện, P2):** #7, #8 (cần tài khoản), #9, #10 (tự động hoá, làm được bất cứ lúc nào).
 5. **Đợt E (P3):** #12 sau đợt B, #11 sau đợt C, rồi #13, #14, #15.
 
