@@ -414,6 +414,7 @@ Mỗi stack một plan riêng, theo thứ tự ưu tiên, dùng bảng pack làm
 - 6h — Nền tảng backend (lỗi, log, phân trang, cấu hình, header): [`plan-phase-6h-backend-foundation.md`](plan-phase-6h-backend-foundation.md) (đã duyệt 2026-12-15 theo đề xuất, làm sau 6g và trước 6a, phát hành `0.16.0`).
 - 6i — Giao diện và form cho mobile, làm sau 6g (chưa có plan, xem [`remaining-work.md`](remaining-work.md)).
 - 6j — Khảo sát và quyết định nơi lưu file: [`plan-phase-6j-file-storage.md`](plan-phase-6j-file-storage.md) (đã duyệt 2026-12-15 theo đề xuất, chưa triển khai; không sinh code, pack storage để sau auth).
+- 6k — Đa ngôn ngữ cho app web và mobile: [`plan-phase-6k-i18n.md`](plan-phase-6k-i18n.md) (đã duyệt 2026-12-15 theo đề xuất, chưa triển khai; làm sau 6h, trước 6a, phát hành `0.17.0`).
 - Tag `v1.0` khi pilot (A7) thành công.
 
 ## 8. Quy ước viết skill (áp dụng cho mọi skill mới)
