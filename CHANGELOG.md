@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## 0.14.2
 
 ### Changed (action needed on existing projects)
 - **`vps-compose`: the server must say which environment it is.** Add `DEPLOY_ENV=dev` (or `staging`, `prod`) to `.env` on every server. `scripts/deploy.sh` refuses to deploy when it is missing or differs from the environment asked for, before anything changes. A project updated without this line stops at its next deployment.
