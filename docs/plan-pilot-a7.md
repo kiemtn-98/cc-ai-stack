@@ -1,0 +1,207 @@
+# Pilot A7 — dự án thật từ repo trống đến deploy đầu tiên
+
+- **Trạng thái:** Plan, chờ người dùng tạo dự án pilot
+- **Ngày tạo:** 2026-12-15
+- **Bản kiểm:** CLI và plugin `cc` `0.14.1`
+- **Nguồn:** mục A7 trong [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md), [`remaining-work.md`](remaining-work.md) #4, C-VPS-01 trong [`plan-phase-3b.md`](plan-phase-3b.md), [`guide-new-project.md`](guide-new-project.md)
+
+## 1. Mục tiêu và phạm vi
+
+Kiểm xem `cc-ai-stack` và plugin `cc` có dẫn được một dự án thật từ repo trống đến bản deploy đầu tiên mà không phải sửa tay skill. A7 là điều kiện để gắn tag `v1.0`.
+
+| | Nội dung |
+|---|---|
+| Trong phạm vi | `init`, `/cc:kickoff`, ít nhất 1 feature thật, CI, deploy VPS, rollback, backup |
+| Ngoài phạm vi | AWS, Expo/EAS, `adopt`, Windows, auth `self-jwt` sinh sẵn (6a chưa làm) |
+| Preset | T1: `nest-next-pg` (đề xuất) hoặc `nest-react-pg` |
+
+Cả hai backend khai báo `auth: self-jwt` nhưng `scaffold` chưa sinh phần auth. Nếu dự án cần đăng nhập thì auth là một feature làm trong pilot.
+
+## 2. Ảnh hưởng và rủi ro
+
+Plan này không sửa code trong repo. Lỗi tìm được sẽ tạo việc sửa riêng.
+
+| Rủi ro | Cách xử lý |
+|---|---|
+| Repo `cc-ai-stack` là PUBLIC | Không ghi vào đây tên dự án, domain, IP, nghiệp vụ, code hay log chưa lọc của dự án pilot |
+| Mỗi môi trường cần server riêng (proxy chiếm cổng 80/443) | Quyết định ở bước 0: 2 VPS cho `dev` và `prod`, hoặc 1 VPS và chỉ khai báo 1 môi trường |
+| GitHub có thể không cho bật required reviewers với repo private ở gói đang dùng | Kiểm ở bước 0. Nếu không bật được thì ghi nhận là phát hiện của pilot, vì runbook đang coi đó là bước bắt buộc cho `prod` |
+| Deploy thật `vps-compose` chưa từng chạy | Lần đầu làm trên server chưa có dữ liệu cần giữ |
+| Mất dữ liệu | Không chạy `docker compose down -v`, `docker volume rm`, `docker volume prune` |
+
+## 3. Quy ước khi chạy pilot
+
+1. Làm trong session Claude Code mở **tại thư mục dự án pilot**, không điều khiển từ repo `cc-ai-stack`.
+2. Dùng bản đã phát hành (`npx cc-ai-stack@latest`, plugin `cc` đã cập nhật).
+3. Không sửa tay file của plugin `cc` (skill, hook, agent) trong lúc pilot.
+4. Lỗi của `cc-ai-stack` thì sửa ở repo này, thêm test, phát hành bản vá, rồi `claude plugin update cc@cc-ai-stack` hoặc `npx cc-ai-stack@latest update` ở dự án pilot.
+5. Mọi can thiệp ngoài luồng đều ghi vào nhật ký, kể cả việc nhỏ.
+
+### Phân loại can thiệp
+
+| Mã | Nghĩa | Ảnh hưởng tới kết quả A7 |
+|---|---|---|
+| `OK` | Duyệt ở cổng duyệt, trả lời câu hỏi, đăng nhập, cấp secret, thao tác trên VPS/DNS theo runbook | Không |
+| `NHẮC` | Phải nhắc Claude làm đúng quy trình (bỏ bước, quên test, chọn sai skill) | Không trượt, nhưng phải thành eval (A6) |
+| `SỬA-CODE` | Code hoặc file do tool sinh ra bị lỗi, phải sửa tay | Không trượt nếu có test tái hiện (A1, A2, A4 hoặc A5) và bản vá |
+| `SỬA-SKILL` | Phải sửa skill, hook hoặc agent giữa chừng thì mới đi tiếp được | **Trượt**, chạy lại pilot từ bước bị ảnh hưởng sau khi có bản vá |
+
+Mức độ lỗi: `chặn` (không đi tiếp được), `lớn` (có đường vòng), `nhỏ` (khó chịu, không cản).
+
+## 4. Checklist
+
+### Bước 0 — Chuẩn bị
+
+- [ ] Chọn dự án thật, bắt đầu từ repo trống
+- [ ] `npx cc-ai-stack@latest doctor` đạt
+- [ ] Plugin `cc` đúng bản mới nhất (`claude plugin marketplace update cc-ai-stack`, `claude plugin update cc@cc-ai-stack`)
+- [ ] Quyết định số môi trường và số VPS (mục 2)
+- [ ] VPS: Ubuntu LTS, x86_64, Docker >= 24 có compose plugin, `curl`, `flock`; mở cổng 80, 443 (TCP) và 443 (UDP)
+- [ ] Có domain hoặc subdomain để trỏ về VPS
+- [ ] Kiểm gói GitHub có bật được required reviewers cho repo pilot không
+
+### Bước 1 — Khởi tạo
+
+- [ ] `npx cc-ai-stack@latest init <tên> --preset nest-next-pg --lang vi`, chọn môi trường theo bước 0
+- [ ] `.claude/project.yaml`, `CLAUDE.md`, `AGENTS.md` đúng với câu trả lời
+- [ ] Mở `claude`, tin cậy marketplace, các lệnh `/cc:*` có mặt
+- [ ] Tạo repo GitHub (`gh repo create ...`)
+
+### Bước 2 — Kickoff (`/cc:kickoff`)
+
+- [ ] `docs/prd.md` được duyệt
+- [ ] `docs/adr/`, `docs/architecture.md` được duyệt
+- [ ] `docs/infra.md` được duyệt, đúng số môi trường, secret chỉ ghi tên
+- [ ] Scaffold xong, không phải sửa tay để chạy được
+- [ ] `docs/backlog.md` được duyệt, issue được tạo trên GitHub
+- [ ] Sau mỗi bước có khối "Bước tiếp theo" đúng; `/clear` rồi `/cc:next` vẫn đúng chỗ
+
+### Bước 3 — Chạy local
+
+- [ ] `.env` tạo từ `.env.example`; `pnpm db:up`, `pnpm db:migrate`, `pnpm dev` chạy được
+- [ ] `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e`, `pnpm e2e`, `pnpm build` đạt
+- [ ] Ghi số test và coverage ban đầu vào nhật ký
+
+### Bước 4 — Feature đầu tiên
+
+- [ ] `/cc:dev-workflow #<issue>`: ma trận test case được duyệt trước plan
+- [ ] Không có code nào bị sửa trước khi plan được duyệt
+- [ ] `/cc:dev-implement`: test trước, code sau; có migration nếu feature cần
+- [ ] `/cc:dev-review` chạy và các phát hiện được xử lý
+- [ ] PR mở, `ci.yml` xanh trên GitHub Actions thật
+- [ ] Ít nhất 1 bug đi qua `/cc:dev-bugfix` (nếu trong pilot không phát sinh bug thì ghi "không phát sinh")
+
+### Bước 5 — Deploy đầu tiên (`/cc:dev-deploy`, theo `docs/runbook-deploy.md`)
+
+- [ ] User deploy, `DEPLOY_PATH`, `.env` trên server (đặt `POSTGRES_PASSWORD`)
+- [ ] Secret `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS`; variable `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_PATH` cho từng environment
+- [ ] Server pull được image từ GHCR
+- [ ] `deploy.yml` build và deploy thành công
+- [ ] DNS trỏ đúng, đặt `DOMAIN`, Caddy cấp được chứng chỉ TLS
+- [ ] `https://<host>/api/health` trả `ok`, trang chủ mở được, `.deploy/current` đúng tag
+- [ ] Skill hỏi xác nhận ở từng cổng, không tự chạy lệnh trên server khi chưa được duyệt
+
+### Bước 6 — Vận hành
+
+- [ ] Deploy lần 2 có migration: có bản dump trong `backups/` trước khi migrate
+- [ ] `bash scripts/rollback.sh` quay về bản trước, app vẫn healthy, sau đó deploy lại bản mới
+- [ ] Đọc được bản dump và khôi phục thử vào database tạm, ghi ngày vào `docs/infra.md`
+- [ ] Hai push liên tiếp lên `main`: run cũ không deploy đè run mới (kiểm `concurrency`, `remaining-work.md` #6)
+- [ ] Nếu có `prod`: tag `v*` deploy `prod` đúng cách duyệt đã chọn
+
+### Bước 7 — Đóng pilot
+
+- [ ] Mọi dòng `NHẮC` và `SỬA-CODE` đã có test hoặc eval, hoặc có việc theo dõi ghi rõ
+- [ ] Cập nhật mục 8 của file này
+- [ ] Đánh dấu #4 trong `remaining-work.md`
+- [ ] Quyết định gắn `v1.0`
+
+## 5. Tiêu chí đạt
+
+| # | Tiêu chí | Cách kiểm |
+|---|---|---|
+| 1 | Bắt đầu từ repo trống, dùng preset T1 | `git log` đầu tiên, `.claude/project.yaml` |
+| 2 | App chạy trên VPS qua HTTPS, do `deploy.yml` đưa lên | `/api/health`, run trên GitHub Actions |
+| 3 | Ít nhất 1 feature đi hết vòng ma trận → plan → code → review → PR → deploy | File trong `docs/` và PR |
+| 4 | Không có can thiệp `SỬA-SKILL` | Nhật ký |
+| 5 | Không có lỗi `chặn` còn mở | Nhật ký |
+| 6 | Mọi lỗi được chuyển thành test A1–A6 hoặc việc theo dõi | Bảng ở mục 8 |
+| 7 | Rollback và khôi phục thử thành công | Nhật ký bước 6 |
+| 8 | Không mất dữ liệu, không lộ secret trong git hay log | Nhật ký, kiểm `git log` |
+
+**Đạt:** đủ cả 8. **Đạt một phần:** đạt 1–3 và 8 nhưng còn mục khác chưa xong, chưa gắn `v1.0`. **Không đạt:** không tới được bước deploy hoặc vi phạm tiêu chí 8.
+
+## 6. Mẫu nhật ký
+
+Chép khối dưới đây vào `docs/pilot-a7-log.md` của dự án pilot. Ghi ngay khi gặp, không đợi cuối buổi.
+
+```markdown
+# Nhật ký pilot A7
+
+- Ngày bắt đầu:
+- CLI / plugin cc:
+- Preset:
+- Môi trường và số VPS:
+
+## Tiến độ
+
+| Bước | Trạng thái (chưa / đang / xong) | Ngày | Ghi chú |
+|---|---|---|---|
+| 0 Chuẩn bị | | | |
+| 1 Khởi tạo | | | |
+| 2 Kickoff | | | |
+| 3 Chạy local | | | |
+| 4 Feature đầu tiên | | | |
+| 5 Deploy đầu tiên | | | |
+| 6 Vận hành | | | |
+| 7 Đóng pilot | | | |
+
+## Phát hiện và can thiệp
+
+### P-01 — <tiêu đề ngắn>
+
+- Ngày / bước:
+- Phiên bản:
+- Loại: OK / NHẮC / SỬA-CODE / SỬA-SKILL
+- Mức độ: chặn / lớn / nhỏ
+- Đã làm gì (lệnh hoặc câu nói):
+- Mong đợi:
+- Thực tế:
+- Log rút gọn (đã xoá secret, domain, IP):
+- Đường vòng đã dùng:
+
+## Số liệu
+
+| Mốc | Test (pass/tổng) | Coverage | Ghi chú |
+|---|---|---|---|
+| Sau scaffold | | | |
+| Sau feature đầu | | | |
+| Lúc đóng pilot | | | |
+```
+
+## 7. Cách theo dõi từ repo này
+
+1. Trong session mở tại `cc-ai-stack`, chạy `/add-dir <đường dẫn dự án pilot>`.
+2. Bảo "cập nhật tiến độ A7". Claude đọc `docs/pilot-a7-log.md` và `git log` bên đó (không sửa gì ở dự án pilot), rồi cập nhật mục 8.
+3. Chỉ chép sang đây trạng thái bước và lỗi của `cc-ai-stack`, đã bỏ thông tin riêng của dự án.
+
+Không có theo dõi nền: tiến độ chỉ được cập nhật khi bạn yêu cầu.
+
+## 8. Tiến độ và kết quả
+
+| Bước | Trạng thái | Ngày |
+|---|---|---|
+| 0 Chuẩn bị | Chưa | |
+| 1 Khởi tạo | Chưa | |
+| 2 Kickoff | Chưa | |
+| 3 Chạy local | Chưa | |
+| 4 Feature đầu tiên | Chưa | |
+| 5 Deploy đầu tiên | Chưa | |
+| 6 Vận hành | Chưa | |
+| 7 Đóng pilot | Chưa | |
+
+| Phát hiện | Loại | Mức độ | Test / eval / việc theo dõi | Bản vá |
+|---|---|---|---|---|
+| Chưa có | | | | |
+
+Kết luận: chưa có.
