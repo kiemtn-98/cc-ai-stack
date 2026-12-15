@@ -17,10 +17,11 @@ Dự án web sinh ra có giao diện gọn, thông dụng và dùng được nga
 3. Form "items" validate bằng zod, báo lỗi cạnh ô nhập, đọc được bằng screen reader.
 4. Có sẵn icon, toast và một hàm gọi API dùng chung, có xử lý lỗi.
 5. Plugin `cc` có skill `ui`, được gọi khi task đụng tới màn hình.
-6. Chọn thêm "Realtime" lúc `init` không còn làm `scaffold` dừng.
-7. Lựa chọn nào gắn T1 trong catalog thì `scaffold` sinh được thật.
+6. Một màn bị lỗi thì hiện thông báo và nút thử lại, không trắng trang; Next.js và Nuxt có trang 404.
+7. Chọn thêm "Realtime" lúc `init` không còn làm `scaffold` dừng.
+8. Lựa chọn nào gắn T1 trong catalog thì `scaffold` sinh được thật.
 
-**Ngoài phạm vi:** MUI, Ant Design, Chakra; sinh TanStack Router và Zustand; shadcn-vue; giao diện mobile Expo; tự nâng cấp UI cho dự án đã sinh; sinh kiểu TypeScript từ OpenAPI (xem 3.5); pack realtime (xem 3.6).
+**Ngoài phạm vi:** MUI, Ant Design, Chakra; sinh TanStack Router và Zustand; shadcn-vue; giao diện mobile Expo (6i); tự nâng cấp UI cho dự án đã sinh; sinh kiểu TypeScript từ OpenAPI (xem 3.5); pack realtime (xem 3.6).
 
 ## 2. Hiện trạng (khảo sát 2026-12-15)
 
@@ -32,8 +33,9 @@ Dự án web sinh ra có giao diện gọn, thông dụng và dùng được nga
 | Màn "items" | Hai bản: `web-common` (React), `web-common-vue`. Một ô nhập, chống gửi đúp bằng cờ đồng bộ |
 | Hợp đồng e2e | `smoke.spec.ts` dùng chung cho 4 stack: nhãn `New item`, nút `Add`, không tràn ngang ở 320 px, bấm đúp chỉ thêm một lần |
 | Gọi API | `src/items/api.ts` (giống nhau ở React và Vue) có hàm `call()` riêng; lỗi chỉ là `Request failed (<mã>)`, bỏ nội dung server trả về |
+| Trang lỗi | Không stack nào có sẵn trang 404 hay trang lỗi; chỉ pack `sentry-nextjs` có `global-error.tsx`. React và Vue + Vite chưa có router |
 | Realtime | `init` đã có lựa chọn "Realtime (WebSocket/SSE)" ở câu "Kiểu API". Chọn kèm REST thì `scaffold` báo `backend.api = rest, realtime (tested: rest)` và dừng với mã 1, không sinh cả phần REST (đã chạy thử trên `0.14.1`) |
-| Pack Sentry | Không ghi đè file giao diện nào của màn chính, nên không xung đột |
+| Pack Sentry | Không ghi đè file giao diện nào của màn chính; trang lỗi mới phải báo được cho Sentry (xem 3.7) |
 | `update` | File trong `apps/web/src` là `seed`, không bị `update` đụng tới |
 
 **Đã thử trong thư mục tạm** (`create-vite` 9.4.0, Vite 8, Tailwind 4.3.5, `shadcn` 4.24.1):
@@ -154,12 +156,27 @@ Không cài sẵn thư viện và không thêm câu hỏi: phần lớn app khô
 
 ADR cho SSE hoặc WebSocket phải trả lời: xác thực kết nối, kết nối lại và dữ liệu bị lỡ, chạy nhiều bản API thì đồng bộ bằng gì, proxy có chuyển tiếp được không.
 
+### 3.7 Khung trang và trang lỗi
+
+**Khung trang:** header có tên dự án, vùng nội dung giới hạn chiều rộng, dùng tốt từ 320 px. Không làm sẵn sidebar hay menu, vì dự án mới chỉ có một màn.
+
+| Stack | Trang lỗi | Trang 404 |
+|---|---|---|
+| Next.js | `error.tsx` và `global-error.tsx` | `not-found.tsx` |
+| Nuxt | `error.vue` | Dùng chung `error.vue`, trả đúng mã 404 |
+| React + Vite | Error boundary quanh app | Chưa có, vì chưa có router. Skill `ui` nhắc thêm khi dự án cài router |
+| Vue + Vite | `onErrorCaptured` quanh app | Như trên |
+
+- Trang lỗi có nút thử lại và không hiện nội dung lỗi gốc.
+- Lỗi đã bị trang lỗi bắt vẫn phải tới Sentry, đúng một lần. `error.tsx` chặn lỗi trước `global-error.tsx`, nên phải tự báo.
+- `global-error.tsx` hiện do `sentry-nextjs` tạo; pack gốc thêm bản không có Sentry, pack Sentry ghi đè như hiện nay.
+
 ## 4. Các phần
 
 | Phần | Nội dung | Đầu ra |
 |---|---|---|
 | **P0 Thử** | `@tanstack/vue-form` + zod 4 trên Vue và Nuxt (SSR); Tailwind trên Nuxt; `vue-sonner` trên Vue + Vite và Nuxt; `components.json` chép sẵn vẫn chạy được `shadcn add` | Chốt 3.1, 3.3, 3.5, cập nhật plan |
-| **P1 UI** | Tailwind cho 3 stack, tách màn mẫu, khung trang, pack `ui-shadcn`, icon, toast, `src/lib/api.ts`, sửa catalog và preset, sửa lỗi `realtime` làm dừng scaffold, kiểm a11y trong e2e | PR 1 |
+| **P1 UI** | Tailwind cho 3 stack, tách màn mẫu, khung trang, trang lỗi và 404, pack `ui-shadcn`, icon, toast, `src/lib/api.ts`, sửa catalog và preset, sửa lỗi `realtime` làm dừng scaffold, kiểm a11y trong e2e | PR 1 |
 | **P2 Form** | Trường `frontend.forms`, pack `forms-react` và `forms-vue`, `detect`, i18n, preset | PR 2 |
 | **P3 Skill** | `cc:ui`, nối vào `dev-implement`, `dev-workflow`, `agent-rules`, bảng realtime trong `architecture`, eval, README hai bản | PR 3 |
 | **Phát hành** | CHANGELOG, `release-check`, RC lên `next` rồi bản chính | Cần bạn duyệt |
@@ -171,7 +188,7 @@ ADR cho SSE hoặc WebSocket phải trả lời: xác thực kết nối, kết 
 | Vùng | File |
 |---|---|
 | CLI | `catalog.ts`, `ids.ts`, `schema.ts`, `plan.ts`, `stacks.ts`, `detect/rules.ts`, i18n, 9 preset |
-| Pack | `ts-react-vite`, `ts-nextjs`, `ts-vue-vite`, `ts-nuxt`, `web-common`, `web-common-vue`, `web-e2e`; mới: `ui-shadcn`, `forms-react`, `forms-vue` |
+| Pack | `ts-react-vite`, `ts-nextjs`, `ts-vue-vite`, `ts-nuxt`, `web-common`, `web-common-vue`, `web-e2e`, `sentry-*` của web; mới: `ui-shadcn`, `forms-react`, `forms-vue` |
 | Plugin | Skill mới `ui`; `dev-implement`, `dev-workflow`, `scaffold`, `architecture` |
 | Test | Snapshot của mọi preset, `scaffold-e2e` |
 
@@ -201,6 +218,9 @@ ADR cho SSE hoặc WebSocket phải trả lời: xác thực kết nối, kết 
 | UI-10 | Thêm item thành công: hiện toast, screen reader đọc được (vùng `aria-live`) | P1 | Unit, e2e |
 | UI-11 | Tên item xuất hiện đúng một lần trên trang: toast không lặp lại tên, để `smoke.spec.ts` vẫn đạt | P0 | e2e |
 | UI-12 | Icon trang trí ẩn với screen reader; nút chỉ có icon phải có nhãn | P1 | e2e (axe), eval |
+| UI-13 | Màn bị lỗi lúc render: hiện trang lỗi, bấm thử lại thì chạy tiếp, không lộ nội dung lỗi gốc | P0 | Unit, 4 stack |
+| UI-14 | Next.js và Nuxt: đường dẫn lạ trả mã 404 và trang 404 có link về trang chủ | P0 | e2e |
+| UI-15 | Có Sentry: lỗi bị trang lỗi bắt được báo đúng một lần | P1 | Unit |
 | RT-01 | `[rest, realtime]`: scaffold đạt, `realtime` nằm trong danh sách "không sinh" | P0 | Unit |
 | RT-02 | Chỉ `[realtime]`, hoặc có `graphql`, `trpc`, `grpc`: vẫn báo chưa hỗ trợ | P0 | Unit |
 | RT-03 | Chỉ `[rest]`: không đổi gì so với hiện nay | P0 | Snapshot |
@@ -233,3 +253,4 @@ Round 1: test ở trên và coverage `cli/` không giảm. Round 2 (Chrome) và 
 4. **Pilot A7:** chạy tiếp với bản hiện có, không chờ phần này.
 5. **Thư viện đi kèm:** thêm icon và toast; loading và gọi API không thêm gói (mục 3.5).
 6. **Realtime:** sửa lỗi làm dừng scaffold và thêm bảng chọn cách làm; pack realtime để sau auth (mục 3.6).
+7. **Trang lỗi và khung trang:** thêm cho cả bốn stack, trang 404 chỉ cho Next.js và Nuxt (mục 3.7).
