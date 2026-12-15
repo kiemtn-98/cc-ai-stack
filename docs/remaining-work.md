@@ -9,7 +9,8 @@
 
 | Hạng mục | Trạng thái |
 |---|---|
-| Giai đoạn 0–5c | Xong và đã phát hành, bản mới nhất là `0.14.1` (CLI và plugin `cc`, phát hành 2026-12-15) |
+| Giai đoạn 0–5c | Xong và đã phát hành, bản mới nhất là `0.14.2` (CLI và plugin `cc`, phát hành 2026-12-15) |
+| Chặn deploy nhầm môi trường, không phụ thuộc required reviewers (F-01 của pilot A7) | Xong và **đã phát hành `0.14.2`** (PR #98; [`plan-deploy-prod-guard.md`](plan-deploy-prod-guard.md)). Còn M0: kiểm job có `environment:` trên repo private gói Free |
 | 6b statusline, 6c incident/postmortem, 6d agent khác | Xong và **đã phát hành `0.14.0`** ngày 2026-12-14 (PR #81–#84, release PR chore/release-0.14.0; npm `latest`, tag `cli--v0.14.0` và `cc--v0.14.0`) |
 | Cấm agent tự xoá volume Docker | Xong và **đã phát hành `0.14.1`** (PR #92, #93, #94; [`plan-no-volume-delete.md`](plan-no-volume-delete.md)) |
 | 6a auth, 6e metrics, 6f chạy song song | Plan đã duyệt, **chưa viết dòng code nào** |
@@ -136,4 +137,14 @@ Workflow `release` chạy đạt cả lượt `dry_run` và lượt thật. npm 
 | Pack realtime, bắt đầu bằng SSE | P3 | Làm sau auth (#5) vì kết nối cần xác thực. Cần plan riêng: 4 backend, kết nối lại, chạy nhiều bản API, chuyển tiếp WebSocket ở proxy của Vite và nginx. Lỗi `realtime` làm dừng scaffold được sửa trong 6g |
 | Kiểm `rm -sf db-test` trên Compose mới hơn | P3 | Trên v2.3.3 lần đầu chỉ dừng container |
 
-**Tiếp theo:** #4, pilot A7.
+### Phát hành `0.14.2` (2026-12-15)
+
+**Đã phát hành:** sửa F-01 của pilot A7 (PR #98): `scripts/deploy.sh` đòi `DEPLOY_ENV` trong `.env` của server; `check_target` cho AWS; `prod` chỉ deploy từ GitHub khi biến repository `PROD_DEPLOY` là `github`; bốn runbook, skill `infra` và `dev-deploy`, agent `infra-reviewer`. Hai script `ci/deploy-e2e.sh` và `ci/aws-deploy-e2e.sh` kiểm các chốt này. Kèm PR #100: sửa test `[C-UPD-10]` chập chờn khi có repo git bao quanh thư mục tạm (`GIT_CEILING_DIRECTORIES`).
+
+Workflow `release` chạy đạt cả lượt `dry_run` và lượt thật (commit `1c5f825`). npm `latest` là `0.14.2` (`cc-ai-stack`, `create-cc-ai-stack`), có GitHub Release `cli--v0.14.2` và tag `cc--v0.14.2`. Chữ ký và provenance trên npm chưa kiểm riêng.
+
+**Kiểm thử:** `cli/` 1164/1164 pass; CI của PR phát hành xanh (5 job `deploy`, 18 `scaffold`, 5 `terraform`, 2 `upgrade`); eval `dev-deploy-with-pipeline` 1,00 sau khi sửa (1 lần chạy, 0,21 USD, `--ablation none`), `infra-private-repo-prod` 1,00.
+
+**Ghi chú vận hành cho dự án đã sinh:** thêm `DEPLOY_ENV=dev|staging|prod` vào `.env` trên mỗi server, nếu không lần deploy tiếp theo dừng. Không đặt `PROD_DEPLOY` trừ khi `prod` có required reviewer. Lấy bản mới bằng `npx cc-ai-stack@latest update`.
+
+**Tiếp theo:** #4, pilot A7. Dự án pilot nhận bản `0.14.2` bằng `update`.

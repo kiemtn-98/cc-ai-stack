@@ -2,7 +2,7 @@
 
 - **Trạng thái:** Đang chạy (bắt đầu 2026-12-15)
 - **Ngày tạo:** 2026-12-15
-- **Bản kiểm:** CLI và plugin `cc` `0.14.1`
+- **Bản kiểm:** CLI và plugin `cc` `0.14.1` lúc bắt đầu; `0.14.2` (sửa F-01) đã phát hành, dùng `npx cc-ai-stack@latest update`
 - **Nguồn:** mục A7 trong [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md), [`remaining-work.md`](remaining-work.md) #4, C-VPS-01 trong [`plan-phase-3b.md`](plan-phase-3b.md), [`guide-new-project.md`](guide-new-project.md)
 
 ## 1. Mục tiêu và phạm vi
@@ -202,7 +202,7 @@ Không có theo dõi nền: tiến độ chỉ được cập nhật khi bạn y
 
 | Phát hiện | Loại | Mức độ | Test / eval / việc theo dõi | Bản vá |
 |---|---|---|---|---|
-| F-01: `deploy.yml`, skill `infra` và runbook giả định có environment secret và required reviewers. Với secret ở mức repository, chạy `prod` sẽ deploy vào server của `dev` | SỬA-CODE (dự kiến) | lớn | Đã sửa, có test: [`plan-deploy-prod-guard.md`](plan-deploy-prod-guard.md) | Chờ phát hành `0.14.2` |
+| F-01: `deploy.yml`, skill `infra` và runbook giả định có environment secret và required reviewers. Với secret ở mức repository, chạy `prod` sẽ deploy vào server của `dev` | SỬA-CODE (dự kiến) | lớn | Đã sửa, có test: [`plan-deploy-prod-guard.md`](plan-deploy-prod-guard.md) | Đã phát hành `0.14.2` (2026-12-15); cần `update` dự án pilot |
 | F-02: `docker-compose.prod.yml` cho API dùng chung tài khoản superuser với migration | SỬA-CODE (dự kiến) | lớn | Chưa làm: cân nhắc tách tài khoản trong pack `deploy-vps-compose` | Chưa |
 | F-03: `backup.sh` không mã hoá, không hẹn giờ, chỉ chép ra ngoài bằng `rsync` | Yêu cầu thêm | nhỏ | Chưa làm: việc theo dõi | Chưa |
 
