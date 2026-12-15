@@ -15,10 +15,11 @@ Dự án web sinh ra có giao diện gọn, thông dụng và dùng được nga
 1. Cả bốn stack web (Next.js, React + Vite, Vue + Vite, Nuxt) sinh ra có Tailwind, khung trang, sáng/tối, đủ trạng thái đang tải, rỗng, lỗi.
 2. Stack React có component shadcn/ui trong code của dự án và `components.json` để thêm component về sau.
 3. Form "items" validate bằng zod, báo lỗi cạnh ô nhập, đọc được bằng screen reader.
-4. Plugin `cc` có skill `ui`, được gọi khi task đụng tới màn hình.
-5. Lựa chọn nào gắn T1 trong catalog thì `scaffold` sinh được thật.
+4. Có sẵn icon, toast và một hàm gọi API dùng chung, có xử lý lỗi.
+5. Plugin `cc` có skill `ui`, được gọi khi task đụng tới màn hình.
+6. Lựa chọn nào gắn T1 trong catalog thì `scaffold` sinh được thật.
 
-**Ngoài phạm vi:** MUI, Ant Design, Chakra; sinh TanStack Router và Zustand; shadcn-vue; giao diện mobile Expo; tự nâng cấp UI cho dự án đã sinh.
+**Ngoài phạm vi:** MUI, Ant Design, Chakra; sinh TanStack Router và Zustand; shadcn-vue; giao diện mobile Expo; tự nâng cấp UI cho dự án đã sinh; sinh kiểu TypeScript từ OpenAPI (xem 3.5).
 
 ## 2. Hiện trạng (khảo sát 2026-12-15)
 
@@ -29,6 +30,7 @@ Dự án web sinh ra có giao diện gọn, thông dụng và dùng được nga
 | Catalog | `shadcn` và `zustand` gắn T1 nhưng không có pack |
 | Màn "items" | Hai bản: `web-common` (React), `web-common-vue`. Một ô nhập, chống gửi đúp bằng cờ đồng bộ |
 | Hợp đồng e2e | `smoke.spec.ts` dùng chung cho 4 stack: nhãn `New item`, nút `Add`, không tràn ngang ở 320 px, bấm đúp chỉ thêm một lần |
+| Gọi API | `src/items/api.ts` (giống nhau ở React và Vue) có hàm `call()` riêng; lỗi chỉ là `Request failed (<mã>)`, bỏ nội dung server trả về |
 | Pack Sentry | Không ghi đè file giao diện nào của màn chính, nên không xung đột |
 | `update` | File trong `apps/web/src` là `seed`, không bị `update` đụng tới |
 
@@ -46,6 +48,10 @@ Dự án web sinh ra có giao diện gọn, thông dụng và dùng được nga
 | `@vee-validate/zod` 4.15.1 | Chỉ nhận zod 3.24+, **không nhận zod 4** |
 | `nestjs-zod` 5.6.0 | Chỉ nhận NestJS 10, 11; repo sinh bằng CLI NestJS 12 |
 | `@tailwindcss/vite` 4.3.5 | Nhận Vite 5.2 đến 8 |
+| `lucide-react`, `@lucide/vue` 1.92.0 | Nhận React 19, Vue 3. `lucide-vue-next` đã deprecated, không dùng |
+| `sonner` 2.0.8 | Nhận React 18, 19 |
+| `vue-sonner` 2.1.0 | Khai báo peer là các gói Nuxt 4; phải thử trên Vue + Vite không có Nuxt |
+| `openapi-typescript` 7.13.0 | Chỉ nhận TypeScript 5; dự án sinh ra dùng TypeScript 6 |
 
 ## 3. Quyết định thiết kế
 
@@ -58,7 +64,7 @@ Dự án web sinh ra có giao diện gọn, thông dụng và dùng được nga
 | C. Dùng MUI hoặc Ant Design làm mặc định | Nhiều component sẵn | Nặng, khó đổi kiểu, chỉ cho React | Không |
 
 - Tailwind là nền cho cả bốn stack, như Next.js hiện nay. Vite và Vue dùng `@tailwindcss/vite`; Nuxt thêm cùng plugin qua `vite.plugins`.
-- Chỉ chép component màn mẫu dùng tới: button, input, label, field, card, table, alert, skeleton. Không chép dư.
+- Chỉ chép component màn mẫu dùng tới: button, input, label, field, card, table, alert, skeleton, spinner, toaster. Không chép dư.
 - Dùng font hệ thống, không thêm gói font. Bỏ gói nào mà bản chép không cần.
 - Sáng/tối theo `prefers-color-scheme` qua biến CSS; chưa có nút chuyển.
 - Giữ ghi chú nguồn và giấy phép của shadcn/ui trong pack (kiểm giấy phép khi làm).
@@ -106,17 +112,37 @@ Nội dung `cc:ui`:
 3. Mẫu cho màn hay gặp: danh sách có lọc và phân trang, form tạo/sửa, chi tiết, xác nhận xoá.
 4. Mỗi màn đủ trạng thái tải, rỗng, lỗi, không có quyền.
 5. Sàn chất lượng: nhãn cho ô nhập, thấy được focus, đi được bằng bàn phím, đủ tương phản, dùng được ở 320 px.
-6. Chụp màn ở hai cỡ và hai chế độ sáng/tối để tự kiểm, giới hạn số ảnh để tiết kiệm token.
-7. Ghi quyết định về màu, mật độ, bố cục vào `docs/ui.md`.
+6. Toast chỉ cho kết quả thao tác; icon lấy từ lucide; gọi API qua `src/lib/api.ts`.
+7. Chụp màn ở hai cỡ và hai chế độ sáng/tối để tự kiểm, giới hạn số ảnh để tiết kiệm token.
+8. Ghi quyết định về màu, mật độ, bố cục vào `docs/ui.md`.
 
 `dev-implement` và `dev-workflow` trỏ tới `ui` khi task có màn hình. Agent khác nhận cùng quy tắc qua `agent-rules`.
+
+### 3.5 Icon, toast, loading và gọi API
+
+Chỉ cài sẵn thứ gần như màn nào cũng dùng, vì mỗi gói phải ghim phiên bản, test và nâng cấp trên cả bốn stack.
+
+| Nhu cầu | Quyết định |
+|---|---|
+| Icon | `lucide-react` (React), `@lucide/vue` (Vue, Nuxt). Cùng bộ icon mà `shadcn init` chọn |
+| Toast | `sonner` (React), `vue-sonner` (Vue, Nuxt; chốt sau P0). Chỉ báo kết quả của một thao tác; lỗi nhập liệu luôn nằm cạnh ô nhập |
+| Loading | Không thêm gói: skeleton, spinner từ icon lucide, trạng thái "đang gửi" trên nút. TanStack Query cho biết lúc nào đang tải |
+| Gọi API | Không thêm axios hay ky: TanStack Query đã lo cache, tải lại và thử lại. Tách `call()` ra `src/lib/api.ts` |
+
+`src/lib/api.ts` gồm:
+
+- `ApiError` có mã trạng thái và thông báo từ server. Nội dung lỗi lạ (HTML của proxy, rỗng) thì dùng thông báo chung, không hiện nguyên văn.
+- Phản hồi không có nội dung (204) và timeout.
+- Một chỗ duy nhất để auth (6a) xử lý lỗi 401 về sau.
+
+Để sau, skill `ui` ghi sẵn gói nên chọn để agent không mỗi lần chọn một kiểu: `@tanstack/react-table` cho bảng nâng cao, `date-fns` cho ngày giờ. Sinh kiểu từ OpenAPI cần plan riêng, vì công cụ chưa nhận TypeScript 6.
 
 ## 4. Các phần
 
 | Phần | Nội dung | Đầu ra |
 |---|---|---|
-| **P0 Thử** | `@tanstack/vue-form` + zod 4 trên Vue và Nuxt (SSR); Tailwind trên Nuxt; `components.json` chép sẵn vẫn chạy được `shadcn add` | Chốt 3.1, 3.3, cập nhật plan |
-| **P1 UI** | Tailwind cho 3 stack, tách màn mẫu, khung trang, pack `ui-shadcn`, sửa catalog và preset, kiểm a11y trong e2e | PR 1 |
+| **P0 Thử** | `@tanstack/vue-form` + zod 4 trên Vue và Nuxt (SSR); Tailwind trên Nuxt; `vue-sonner` trên Vue + Vite và Nuxt; `components.json` chép sẵn vẫn chạy được `shadcn add` | Chốt 3.1, 3.3, 3.5, cập nhật plan |
+| **P1 UI** | Tailwind cho 3 stack, tách màn mẫu, khung trang, pack `ui-shadcn`, icon, toast, `src/lib/api.ts`, sửa catalog và preset, kiểm a11y trong e2e | PR 1 |
 | **P2 Form** | Trường `frontend.forms`, pack `forms-react` và `forms-vue`, `detect`, i18n, preset | PR 2 |
 | **P3 Skill** | `cc:ui`, nối vào `dev-implement`, `dev-workflow`, `agent-rules`, eval, README hai bản | PR 3 |
 | **Phát hành** | CHANGELOG, `release-check`, RC lên `next` rồi bản chính | Cần bạn duyệt |
@@ -138,7 +164,7 @@ Nội dung `cc:ui`:
 |---|---|
 | CLI cũ không đọc được manifest có `frontend.forms` (schema chặt) | Ghi ở CHANGELOG; hướng dẫn dùng `@latest` |
 | Bản chép shadcn lỗi thời | Ghi phiên bản nguồn; kiểm mỗi lần nâng `versions.json` |
-| Coverage của dự án sinh ra giảm | `coverage.include` giữ ở `src/items`; component chép không tính, nhưng phải qua lint và typecheck |
+| Coverage của dự án sinh ra giảm | `coverage.include` gồm `src/items` và `src/lib/api.ts`; component chép không tính, nhưng phải qua lint và typecheck |
 | Nuxt SSR lệch khi hydrate form | Giữ cờ `ready` và test SSR hiện có |
 | `ui` tranh lượt với `dev-workflow` | Eval cho cả trường hợp không được gọi |
 
@@ -154,6 +180,10 @@ Nội dung `cc:ui`:
 | UI-06 | Đủ trạng thái tải, rỗng, lỗi | P1 | Unit trong dự án sinh |
 | UI-07 | Mọi lựa chọn T1 của `frontend.*` đều được sinh | P0 | Unit, chống tái diễn |
 | UI-08 | `shadcn add` chạy được trên dự án sinh ra | P1 | CI hằng đêm |
+| UI-09 | `api.ts`: lỗi có thông báo từ server, nội dung lỗi không phải JSON, 204, timeout, mất mạng | P0 | Unit trong dự án sinh |
+| UI-10 | Thêm item thành công: hiện toast, screen reader đọc được (vùng `aria-live`) | P1 | Unit, e2e |
+| UI-11 | Tên item xuất hiện đúng một lần trên trang: toast không lặp lại tên, để `smoke.spec.ts` vẫn đạt | P0 | e2e |
+| UI-12 | Icon trang trí ẩn với screen reader; nút chỉ có icon phải có nhãn | P1 | e2e (axe), eval |
 | FM-01 | Để trống, chỉ khoảng trắng: hiện lỗi, không gọi API | P0 | Unit trong dự án sinh |
 | FM-02 | 200 ký tự được, 201 bị chặn, ký tự NUL bị chặn | P0 | Unit |
 | FM-03 | Lỗi nối với ô nhập (`aria-invalid`, `aria-describedby`), focus về ô lỗi | P1 | Unit |
@@ -180,3 +210,4 @@ Round 1: test ở trên và coverage `cli/` không giảm. Round 2 (Chrome) và 
 2. **shadcn/ui:** mặc định cho preset React; preset Vue chỉ có Tailwind.
 3. **Phiên bản:** phần này phát hành là `0.15.0`, auth (6a) dời sang `0.16.0`.
 4. **Pilot A7:** chạy tiếp với bản hiện có, không chờ phần này.
+5. **Thư viện đi kèm:** thêm icon và toast; loading và gọi API không thêm gói (mục 3.5).
