@@ -1,6 +1,6 @@
 # Plan: Giai đoạn 6d — Hỗ trợ sâu hơn cho Codex, Cursor, Copilot, Gemini CLI, Windsurf
 
-- **Trạng thái:** Hoàn thành 2026-12-14. Phát hành trong CLI `0.14.0`; kiểm tay Codex CLI (C-AG-09) và Cursor (C-AG-10) đạt (C-AG-10 theo xác nhận của người dùng). Việc theo dõi ở cuối mục 8
+- **Trạng thái:** Hoàn thành 2026-12-14. Phát hành trong CLI `0.14.0`; kiểm tay Codex CLI (C-AG-09) và Cursor (C-AG-10) đạt (C-AG-10 chạy lại và đối chiếu transcript 2026-12-15). Việc theo dõi ở cuối mục 8
 - **Ngày tạo:** 2026-12-14
 - **Plan tổng:** [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md) (mục 4b "AI agent", mục 7 giai đoạn 6)
 - **Plan trước:** [`plan-phase-4b.md`](plan-phase-4b.md) (`add agent <id>`, `tracked`/`seed`)
@@ -185,9 +185,9 @@ Dự án thử: `init --preset nest-next-pg --lang vi`, `scaffold`, `add agent <
 | Case | Kết quả | Bằng chứng |
 |---|---|---|
 | C-AG-09 Codex CLI `v0.177.4` (`gpt-6-luna`) | **Đạt** | Ảnh chụp và đĩa: chỉ tạo `docs/test-matrix-item-description.md` (cỡ M, chờ duyệt), không sửa code. Log phiên không nạp skill `cc`/`dev-*`. `AGENTS.md` 811 byte, không chạm giới hạn 32 KiB |
-| C-AG-10 Cursor (Agent) | **Đạt, theo xác nhận của người dùng** | Người dùng chạy lại trên máy khác vì tài khoản ở máy này hết hạn mức. Chưa đối chiếu được transcript; chưa ghi phiên bản Cursor và model của lần chạy đó |
+| C-AG-10 Cursor `3.34.14` (Agent) | **Đạt** | Chạy lại 2026-12-15 trên máy này: ảnh chụp, đĩa và transcript. Agent đọc `cc-bugfix.mdc`, `docs/ai-rules/workflow.md` và `bugfix.md`; thêm case tiêu đề rỗng vào e2e, thấy fail rồi mới thêm `@IsNotEmpty()`; e2e 8/8, unit 6/6, typecheck đạt; không nới test cũ; đề xuất dòng cho `test-checklist.md` và hỏi trước. Không đọc plugin `cc` trong `~/.claude`. Model `Auto` |
 
-Lần chạy Cursor trên máy này (Grok 4.7): viết test fail trước rồi mới sửa DTO, không nới test. Không tính vì agent đọc cả plugin `cc` của Claude Code trong `~/.claude` (tuỳ chọn "Include Third-Party Plugins, Skills, and Other Configs" bật); sau khi tắt, lần chạy tiếp theo vẫn nằm trong chat cũ.
+Lần chạy Cursor đầu tiên trên máy này ngày 2026-12-14 (Grok 4.7): viết test fail trước rồi mới sửa DTO, không nới test. Không tính vì agent đọc cả plugin `cc` của Claude Code trong `~/.claude` (tuỳ chọn "Include Third-Party Plugins, Skills, and Other Configs" bật); sau khi tắt, lần chạy tiếp theo vẫn nằm trong chat cũ.
 
 Số case kiểm tay: 2/2 đạt (100%). Đợt này chỉ sửa tài liệu, không chạy lại unit test và coverage.
 
@@ -201,7 +201,7 @@ Lưu ý khi vận hành: `scaffold` không chạy `pnpm install` cho NestJS. Cur
 
 ### Việc theo dõi (chưa làm)
 
-- [ ] `agent-rules` và skill: cấm `docker compose down -v` hoặc xoá volume khi người dùng chưa đồng ý (Cursor đã xoá volume `db-data` của dự án thử, nhiều khả năng đang rỗng). Plan: [`plan-no-volume-delete.md`](plan-no-volume-delete.md).
+- [x] `agent-rules` và skill: cấm `docker compose down -v` hoặc xoá volume khi người dùng chưa đồng ý (Cursor đã xoá volume `db-data` của dự án thử, nhiều khả năng đang rỗng). Plan: [`plan-no-volume-delete.md`](plan-no-volume-delete.md). Xong ở PR #92.
 - [ ] Windsurf/Devin: đánh giá chuyển sang `.devin/rules/`.
 - [ ] Gemini CLI: đánh giá hỗ trợ Antigravity CLI.
 - [ ] Copilot, Gemini CLI, Windsurf: kiểm tay sau (Q1).
