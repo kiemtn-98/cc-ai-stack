@@ -9,11 +9,12 @@
 
 | Hạng mục | Trạng thái |
 |---|---|
-| Giai đoạn 0–5c | Xong và đã phát hành, bản mới nhất là `0.14.0` (CLI và plugin `cc`) |
+| Giai đoạn 0–5c | Xong và đã phát hành, bản mới nhất là `0.14.1` (CLI và plugin `cc`, phát hành 2026-12-15) |
 | 6b statusline, 6c incident/postmortem, 6d agent khác | Xong và **đã phát hành `0.14.0`** ngày 2026-12-14 (PR #81–#84, release PR chore/release-0.14.0; npm `latest`, tag `cli--v0.14.0` và `cc--v0.14.0`) |
+| Cấm agent tự xoá volume Docker | Xong và **đã phát hành `0.14.1`** (PR #92, #93, #94; [`plan-no-volume-delete.md`](plan-no-volume-delete.md)) |
 | 6a auth, 6e metrics, 6f chạy song song | Plan đã duyệt, **chưa viết dòng code nào** |
 | Pilot A7 (dự án thật từ repo trống đến deploy) | Không thấy ghi nhận đã làm. Đây là điều kiện để gắn tag `v1.0` |
-| Kiểm trên môi trường thật (VPS, AWS, EAS, Windows, Codex/Cursor) | Chưa có lần nào |
+| Kiểm trên môi trường thật (VPS, AWS, EAS, Windows) | Chưa có lần nào. Codex CLI và Cursor đã kiểm tay (xem `plan-phase-6d-other-agents.md` mục 8) |
 
 Các số ngày dưới đây lấy từ plan gốc nếu đã có, còn lại là ước lượng mới. Các con số token chỉ là ước lượng thô, xem mục 5.
 
@@ -114,3 +115,21 @@ Chi phí chạy eval riêng (không tính trong cột token): khoảng 1,5–2,5
 **Kiểm thử:** `cli/` 1124/1124 pass (100%), coverage statements 96,96%, branches 92,45%, functions 98,46%, lines 98,38%; hook 327/327; `tsc` và `eslint` sạch. Chạy thử thật trong pty: `statusline.mjs` thoát ngay và in nhánh. Round 2–3 không chạy (không có giao diện web).
 
 **Chưa kiểm:** cache Maven chỉ thấy hiệu quả trên GitHub Actions thật (lần đầu miss, từ lần sau hit); 429 không có cách tái hiện ở local.
+
+### Phát hành `0.14.1` (2026-12-15)
+
+**Đã phát hành:** quy tắc cấm agent tự xoá volume Docker, cùng các mục đang ở Unreleased (#6 và #15: `deploy.yml`, test `global-error.tsx`, thanh trạng thái, `doctor`). Các ghi chú "chưa commit, nằm ở Unreleased" ở bảng mục 2 đã hết hiệu lực.
+
+Workflow `release` chạy đạt cả lượt `dry_run` và lượt thật. npm `latest` là `0.14.1` (`cc-ai-stack`, `create-cc-ai-stack`), có GitHub Release `cli--v0.14.1` và tag `cc--v0.14.1`.
+
+**Thêm ngoài bảng:** hướng dẫn tạo dự án mới [`guide-new-project.md`](guide-new-project.md) (PR #95).
+
+**Việc mới phát sinh, chưa làm:**
+
+| Việc | Ưu tiên đề xuất | Ghi chú |
+|---|---|---|
+| Sửa eval `dev-bugfix-failing-test-first` (0,40 trên cả `main`) | P2 | Sandbox eval trên máy chạy không chạy được Bash (`apply-seccomp ... Permission denied`); grader chỉ nhận `src/cart.test.mjs` |
+| Hook chặn xoá volume cho Cursor/Codex | P3 | Hiện chỉ Claude Code có hook; agent khác chỉ có quy tắc dạng văn bản. Cần plan riêng |
+| Kiểm `rm -sf db-test` trên Compose mới hơn | P3 | Trên v2.3.3 lần đầu chỉ dừng container |
+
+**Tiếp theo:** #4, pilot A7.
