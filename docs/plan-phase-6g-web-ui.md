@@ -249,7 +249,7 @@ Round 1: test ở trên và coverage `cli/` không giảm. Round 2 (Chrome) và 
 
 1. **Form:** bật sẵn trong mọi preset.
 2. **shadcn/ui:** mặc định cho preset React; preset Vue chỉ có Tailwind.
-3. **Phiên bản:** phần này phát hành là `0.15.0`, auth (6a) dời sang `0.16.0`.
+3. **Phiên bản:** phần này phát hành là `0.15.0`, tiếp theo là 6h (`0.16.0`) rồi auth 6a (`0.17.0`).
 4. **Pilot A7:** chạy tiếp với bản hiện có, không chờ phần này.
 5. **Thư viện đi kèm:** thêm icon và toast; loading và gọi API không thêm gói (mục 3.5).
 6. **Realtime:** sửa lỗi làm dừng scaffold và thêm bảng chọn cách làm; pack realtime để sau auth (mục 3.6).

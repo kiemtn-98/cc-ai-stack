@@ -1,9 +1,9 @@
 # Plan: Giai đoạn 6h — Nền tảng backend: log, lỗi, phân trang, cấu hình
 
-- **Trạng thái:** Đề xuất, chờ duyệt (chưa sửa code)
+- **Trạng thái:** Đã duyệt 2026-12-15 theo đề xuất, chưa triển khai
 - **Ngày tạo:** 2026-12-15
 - **Plan tổng:** [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md) (giai đoạn 6)
-- **Liên quan:** [`plan-phase-6g-web-ui.md`](plan-phase-6g-web-ui.md) (làm trước, có `ApiError` ở web), [`plan-phase-6-auth.md`](plan-phase-6-auth.md) (nên làm sau, dùng lại log và định dạng lỗi)
+- **Liên quan:** [`plan-phase-6g-web-ui.md`](plan-phase-6g-web-ui.md) (làm trước, có `ApiError` ở web), [`plan-phase-6-auth.md`](plan-phase-6-auth.md) (làm sau, dùng lại log và định dạng lỗi)
 - **Cỡ task:** **L** (4 backend, đổi hợp đồng API), chia 3 PR, mỗi PR có review độc lập
 
 ## 1. Mục tiêu
@@ -160,9 +160,9 @@ Sau khi code xong: Claude in Chrome và Playwright MCP trên một dự án Reac
 
 Mỗi phần một PR, hoàn lại được riêng. Nếu phân trang (P2) vướng, P1 và P3 vẫn phát hành được vì không phụ thuộc nó.
 
-## 8. Cần bạn quyết định
+## 8. Quyết định đã chốt (2026-12-15, theo đề xuất)
 
-1. **Thứ tự và phiên bản:** đề xuất làm 6h sau 6g, phát hành `0.16.0`, auth (6a) lùi sang `0.17.0`. Plan auth chỉ được sửa khi bạn duyệt mục này.
-2. **Kiểu phân trang:** đề xuất con trỏ (phương án A).
-3. **Cấm nhúng iframe mặc định** (`frame-ancestors 'none'`): đề xuất có. Dự án cần nhúng thì tự mở.
-4. **Pilot A7:** đề xuất chạy tiếp với bản hiện có, không chờ phần này.
+1. **Thứ tự và phiên bản:** làm sau 6g, phát hành `0.16.0`; auth (6a) lùi sang `0.17.0`.
+2. **Phân trang:** dùng con trỏ (phương án A).
+3. **Nhúng iframe:** chặn mặc định bằng `frame-ancestors 'none'`. Dự án cần nhúng thì tự mở; CHANGELOG ghi rõ cho dự án cũ chạy `update`.
+4. **Pilot A7:** chạy tiếp với bản hiện có, không chờ phần này.

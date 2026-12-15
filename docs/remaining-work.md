@@ -44,7 +44,7 @@ Ký hiệu: **P0** nên làm ngay, **P1** làm tiếp theo, **P2** làm khi có 
 
 1. **Đợt A (≈ 1–1,5 ngày, P0):** #1 → #2, song song với #3 khi người dùng có Codex/Cursor. Kết quả: phát hành `0.14.0` gồm statusline, incident/postmortem, hỗ trợ 5 agent.
 2. **Đợt B (≈ 1,5–2,5 ngày, P1):** #4 + #6. Tạo dữ liệu thật, sửa lỗi pilot thành test. Có thể chạy xen kẽ đợt C vì #4 chờ người dùng chuẩn bị VPS.
-3. **Đợt C (≈ 14 ngày, P1):** #5, mỗi mốc M1–M4 một PR, phát hành `0.16.0` (sau 6g, `0.15.0`).
+3. **Đợt C (≈ 14 ngày, P1):** #5, mỗi mốc M1–M4 một PR, phát hành `0.17.0`, sau 6g (`0.15.0`) và 6h (`0.16.0`). Chốt Q7 của plan 6a trước khi bắt đầu.
 4. **Đợt D (khi có điều kiện, P2):** #7, #8 (cần tài khoản), #9, #10 (tự động hoá, làm được bất cứ lúc nào).
 5. **Đợt E (P3):** #12 sau đợt B, #11 sau đợt C, rồi #13, #14, #15.
 
@@ -131,7 +131,7 @@ Workflow `release` chạy đạt cả lượt `dry_run` và lượt thật. npm 
 | Sửa eval `dev-bugfix-failing-test-first` (0,40 trên cả `main`) | P2 | Sandbox eval trên máy chạy không chạy được Bash (`apply-seccomp ... Permission denied`); grader chỉ nhận `src/cart.test.mjs` |
 | Hook chặn xoá volume cho Cursor/Codex | P3 | Hiện chỉ Claude Code có hook; agent khác chỉ có quy tắc dạng văn bản. Cần plan riêng |
 | 6g: UI, form và skill giao diện cho web | P1 | Plan [`plan-phase-6g-web-ui.md`](plan-phase-6g-web-ui.md), đã duyệt, chưa triển khai. Làm trước auth (#5), phát hành `0.15.0` |
-| 6h: nền tảng backend (định dạng lỗi, log và mã request, phân trang, biến môi trường, header) | P1 | Plan [`plan-phase-6h-backend-foundation.md`](plan-phase-6h-backend-foundation.md), chờ duyệt. Đề xuất làm sau 6g, trước auth (#5) |
+| 6h: nền tảng backend (định dạng lỗi, log và mã request, phân trang, biến môi trường, header) | P1 | Plan [`plan-phase-6h-backend-foundation.md`](plan-phase-6h-backend-foundation.md), đã duyệt, chưa triển khai. Làm sau 6g, trước auth (#5), phát hành `0.16.0` |
 | 6i: giao diện và form cho mobile (Expo) | P2 | Làm sau 6g để dùng lại quyết định về form. Cần plan riêng: `react-hook-form` + zod, `ApiError` và timeout cho hàm gọi API, file màu chung và chế độ tối (hiện màu viết cứng, nền luôn trắng), vài component cơ bản, báo mất mạng và tải lại khi có mạng. Push notification để sau vì cần tài khoản Apple và Firebase |
 | Pack realtime, bắt đầu bằng SSE | P3 | Làm sau auth (#5) vì kết nối cần xác thực. Cần plan riêng: 4 backend, kết nối lại, chạy nhiều bản API, chuyển tiếp WebSocket ở proxy của Vite và nginx. Lỗi `realtime` làm dừng scaffold được sửa trong 6g |
 | Kiểm `rm -sf db-test` trên Compose mới hơn | P3 | Trên v2.3.3 lần đầu chỉ dừng container |
