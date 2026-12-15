@@ -45,7 +45,7 @@ Ký hiệu: **P0** nên làm ngay, **P1** làm tiếp theo, **P2** làm khi có 
 
 1. **Đợt A (≈ 1–1,5 ngày, P0):** #1 → #2, song song với #3 khi người dùng có Codex/Cursor. Kết quả: phát hành `0.14.0` gồm statusline, incident/postmortem, hỗ trợ 5 agent.
 2. **Đợt B (≈ 1,5–2,5 ngày, P1):** #4 + #6. Tạo dữ liệu thật, sửa lỗi pilot thành test. Có thể chạy xen kẽ đợt C vì #4 chờ người dùng chuẩn bị VPS.
-3. **Đợt C (≈ 14 ngày, P1):** #5, mỗi mốc M1–M4 một PR, phát hành `0.17.0`, sau 6g (`0.15.0`) và 6h (`0.16.0`).
+3. **Đợt C (≈ 14 ngày, P1):** #5, mỗi mốc M1–M4 một PR, phát hành `0.18.0`, sau 6g (`0.15.0`), 6h (`0.16.0`) và 6k (`0.17.0`).
 4. **Đợt D (khi có điều kiện, P2):** #7, #8 (cần tài khoản), #9, #10 (tự động hoá, làm được bất cứ lúc nào).
 5. **Đợt E (P3):** #12 sau đợt B, #11 sau đợt C, rồi #13, #14, #15.
 
@@ -135,6 +135,7 @@ Workflow `release` chạy đạt cả lượt `dry_run` và lượt thật. npm 
 | 6h: nền tảng backend (định dạng lỗi, log và mã request, phân trang, biến môi trường, header) | P1 | Plan [`plan-phase-6h-backend-foundation.md`](plan-phase-6h-backend-foundation.md), đã duyệt, chưa triển khai. Làm sau 6g, trước auth (#5), phát hành `0.16.0` |
 | 6i: giao diện và form cho mobile (Expo) | P2 | Làm sau 6g để dùng lại quyết định về form. Cần plan riêng: `react-hook-form` + zod, `ApiError` và timeout cho hàm gọi API, file màu chung và chế độ tối (hiện màu viết cứng, nền luôn trắng), vài component cơ bản, báo mất mạng và tải lại khi có mạng. Push notification để sau vì cần tài khoản Apple và Firebase |
 | 6j: khảo sát và quyết định nơi lưu file (ảnh, PDF, văn bản) | P2 | Plan [`plan-phase-6j-file-storage.md`](plan-phase-6j-file-storage.md), đã duyệt 2026-12-15 theo đề xuất, chưa triển khai. Câu hỏi ở `discovery`, thêm `local-volume` và kho tự host, ẩn MinIO (đã ngừng bảo trì), sao lưu file ở `infra`. Không sinh code. Đề xuất đi cùng `0.15.0`, PR riêng |
+| 6k: đa ngôn ngữ cho app web và mobile (`vi`, `en`) | P2 | Plan [`plan-phase-6k-i18n.md`](plan-phase-6k-i18n.md), đã duyệt 2026-12-15 theo đề xuất, chưa triển khai. Làm sau 6h và trước auth (#5) để màn đăng nhập không phải viết lại, phát hành `0.17.0` |
 | Pack storage (upload, volume hoặc bucket, sao lưu file) | P3 | Làm sau auth (#5) vì file riêng tư cần xác thực. Cần plan riêng, xem 6j mục 8 |
 | Pack realtime, bắt đầu bằng SSE | P3 | Làm sau auth (#5) vì kết nối cần xác thực. Cần plan riêng: 4 backend, kết nối lại, chạy nhiều bản API, chuyển tiếp WebSocket ở proxy của Vite và nginx. Lỗi `realtime` làm dừng scaffold được sửa trong 6g |
 | Kiểm `rm -sf db-test` trên Compose mới hơn | P3 | Trên v2.3.3 lần đầu chỉ dừng container |

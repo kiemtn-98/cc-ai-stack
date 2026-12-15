@@ -1,0 +1,242 @@
+# Plan: Giai đoạn 6k — Đa ngôn ngữ cho app web và mobile
+
+- **Trạng thái:** Đã duyệt 2026-12-15 theo đề xuất (Q1–Q6, mục 8), chưa triển khai
+- **Ngày tạo:** 2026-12-15
+- **Plan tổng:** [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md) (giai đoạn 6)
+- **Liên quan:** [`plan-phase-6g-web-ui.md`](plan-phase-6g-web-ui.md) (phải xong trước), [`plan-phase-6h-backend-foundation.md`](plan-phase-6h-backend-foundation.md) (định dạng lỗi), [`plan-phase-6-auth.md`](plan-phase-6-auth.md) (màn đăng nhập), 6i (giao diện mobile, chưa có plan)
+- **Cỡ task:** **L**, 3 PR, mỗi PR có review độc lập
+
+## 1. Mục tiêu
+
+Lúc `init`, người dùng chọn được ngôn ngữ của giao diện app. Dự án sinh ra có sẵn bản dịch tiếng Việt và tiếng Anh, chạy được trên cả bốn stack web và Expo.
+
+**Xong khi:**
+
+1. Không chọn thì app vẫn chỉ có tiếng Anh, không cài thêm gói nào.
+2. Chọn `vi` và `en`: màn mẫu, trang lỗi và trang 404 hiện đúng ngôn ngữ, `<html lang>` đúng.
+3. Web có nút đổi ngôn ngữ. Mobile theo ngôn ngữ của máy.
+4. Thiếu khoá dịch ở một ngôn ngữ thì test của dự án fail.
+5. Agent có quy tắc để màn làm sau không viết chữ cứng trong code.
+
+**Ngoài phạm vi:**
+
+- Dịch nội dung trong database, email, thông báo đẩy.
+- Dịch thông báo lỗi ở backend (xem 3.6).
+- Ngôn ngữ viết từ phải sang trái; ngôn ngữ ngoài `vi` và `en` (skill hướng dẫn thêm tay).
+- Dịch vụ quản lý bản dịch (Crowdin, Lokalise).
+- `add i18n` cho dự án đã sinh (mục 9).
+
+## 2. Hiện trạng (đọc code 2026-12-15)
+
+| Chỗ | Hiện tại |
+|---|---|
+| `init` | Có "Ngôn ngữ chính" (ngôn ngữ lập trình) và "Ngôn ngữ trao đổi và tài liệu" (`ai.lang`). Không có câu nào về ngôn ngữ của app |
+| Schema (`cli/src/manifest/schema.ts`) | `strictObject`: CLI cũ từ chối manifest có trường lạ |
+| `discovery` | Đã hỏi "Languages?" ở dòng Platforms (`questions.md:13`), nhưng câu trả lời không dẫn tới đâu |
+| Màn "items" | Ba bản (`web-common`, `web-common-vue`, `ts-expo`), chữ tiếng Anh viết cứng |
+| `lang="en"` | Viết cứng ở 4 chỗ: `layout.tsx` (Next.js), `app.vue` (Nuxt), `index.html` (React, Vue) |
+| Test | `smoke.spec.ts` và unit test tìm theo chữ `New item`, `Add`, `Could not add the item.` |
+| Tiền lệ | `src/observability.ts` là file rỗng ở pack gốc, pack Sentry thay bằng bản thật. Plan này dùng lại cách đó |
+
+**Phiên bản đã tra bằng `npm view` (2026-12-15), chưa chạy thử:**
+
+| Gói | Phiên bản | Ghi chú |
+|---|---|---|
+| `next-intl` | 4.17.3 | Nhận Next 16; dựng trên `use-intl` ^4.16.2 |
+| `use-intl` | 4.16.2 | Nhận React 19; tài liệu ghi dùng được cho React thường và React Native |
+| `vue-i18n` | 11.5.1 | Nhận Vue 3 |
+| `@nuxtjs/i18n` | 10.8.0 | Dùng `vue-i18n` ^11.4.25, `@nuxt/kit` ^4.7.0 |
+| `expo-localization` | 58.0.5 | Cùng dòng với template Expo 58 |
+
+## 3. Quyết định thiết kế
+
+### 3.1 Manifest và câu hỏi
+
+```yaml
+i18n: { locales: [vi, en], defaultLocale: vi }
+```
+
+- Đặt ở **cấp cao nhất**, không nằm trong `frontend`, vì web và mobile dùng chung.
+- Trường không bắt buộc. Không chọn thì không ghi vào manifest, để CLI cũ vẫn đọc được các dự án không dùng.
+- Schema kiểm: không trùng ngôn ngữ, `defaultLocale` nằm trong `locales`.
+- Câu 1: "Ngôn ngữ giao diện app" (chọn nhiều, mặc định để trống, nghĩa là chỉ tiếng Anh như hiện nay). Chỉ hỏi khi có web hoặc mobile.
+- Câu 2: "Ngôn ngữ mặc định", chỉ hỏi khi chọn cả hai.
+- Nhãn phải khác rõ với hai câu về ngôn ngữ đang có.
+- Không preset nào bật sẵn.
+- Chọn riêng `vi` thì app chỉ có tiếng Việt, không có nút đổi.
+
+### 3.2 Thư viện
+
+| Stack | Chọn | Phương án khác |
+|---|---|---|
+| Next.js | `next-intl` | `next-i18next`: thiên về Pages Router |
+| React + Vite | `use-intl` | `react-i18next`: phổ biến hơn, nhưng khác API và cú pháp với `next-intl` |
+| Expo | `use-intl` + `expo-localization` | Như trên |
+| Vue + Vite | `vue-i18n` | — |
+| Nuxt | `@nuxtjs/i18n` | — |
+
+`use-intl` là phần lõi của `next-intl`, nên ba stack React dùng **chung một API và một cú pháp bản dịch** (ICU). Màn "items" của Next.js và React + Vite vẫn là một file như hiện nay. Đây là thay đổi so với gợi ý `react-i18next` trước khi khảo sát.
+
+### 3.3 Một điểm nối, tránh nhân tổ hợp
+
+Sau 6g, màn mẫu đã có các biến thể có/không shadcn và có/không form. Nếu pack i18n ghi đè màn hình thì số tổ hợp tăng gấp đôi.
+
+| Phương án | Nhận xét | Chọn |
+|---|---|---|
+| A. Pack i18n có bản riêng của từng màn | Phải bảo trì mọi tổ hợp, auth và 6i lại nhân tiếp | Không |
+| B. Thay chữ bằng placeholder lúc sinh | File trong pack không còn là code hợp lệ, khó đọc | Không |
+| **C. Mọi màn luôn lấy chữ qua `src/i18n`** | Dự án một ngôn ngữ có thêm một lớp mỏng | **Có** |
+
+- Pack gốc: `src/i18n/messages/en.json` và một hàm `useT()` ngắn, khoá có kiểu TypeScript, không cần thư viện.
+- Pack i18n: thay `src/i18n`, thêm `vi.json`, provider, định tuyến và nút đổi ngôn ngữ. **Không ghi đè màn hình.**
+- Mỗi app giữ bản dịch riêng. Chưa tạo package dùng chung, vì Vue dùng cú pháp khác ICU và mobile có chữ khác web.
+- Lợi ích kèm theo: dự án một ngôn ngữ muốn thêm về sau thì không phải đi gom chữ.
+
+### 3.4 Web: URL và cách chọn ngôn ngữ
+
+| Stack | URL | Chọn ngôn ngữ lần đầu |
+|---|---|---|
+| Next.js, Nuxt | Ngôn ngữ mặc định ở `/`, ngôn ngữ khác ở `/en/...` | Theo URL, **không** tự chuyển hướng theo trình duyệt |
+| React + Vite, Vue + Vite | Không đổi URL (chưa có router) | Lựa chọn đã lưu (`localStorage`), rồi ngôn ngữ trình duyệt, rồi mặc định |
+
+- Không tự chuyển hướng ở Next.js và Nuxt để cùng một URL luôn ra cùng nội dung: dễ cache, dễ chia sẻ link, tốt cho máy tìm kiếm. Cấu hình: `localePrefix: 'as-needed'` và `localeDetection: false`; Nuxt là `prefix_except_default` và `detectBrowserLanguage: false`.
+- Next.js: trang chuyển vào `app/[locale]/`; thêm `src/proxy.ts` (tên mới của `middleware.ts` từ Next 16). Matcher phải loại `/api`, nếu không các lời gọi API bị chen vào.
+- `global-error.tsx` nằm ngoài provider nên tự đọc bản dịch, không gọi hook.
+- `<html lang>` theo ngôn ngữ đang dùng; Next.js và Nuxt có thẻ `hreflang`.
+- Nút đổi ngôn ngữ nằm ở header của 6g, hiện tên bằng chính ngôn ngữ đó ("Tiếng Việt", "English"), không dùng cờ.
+- `localStorage` có thể bị chặn: khi đó vẫn chạy với ngôn ngữ trình duyệt.
+
+### 3.5 Mobile
+
+- Lấy ngôn ngữ từ `expo-localization`; máy dùng ngôn ngữ khác thì về mặc định.
+- Khai báo `supportedLocales` để người dùng đổi ngôn ngữ riêng cho app trong cài đặt của hệ điều hành.
+- **Không có nút đổi trong app** ở bản đầu: cần thêm gói lưu trữ. Đổi lại, máy Android cũ không có cài đặt theo app thì chỉ đổi được theo cả máy.
+- Theo tài liệu Expo, iOS khởi động lại app khi đổi ngôn ngữ, còn Android thì không, nên phải đọc lại khi app trở về foreground.
+- `supportedLocales` là cấu hình native: chỉ có tác dụng ở bản build, không có trong Expo Go.
+- **Chưa chắc:** tài liệu Expo nói Hermes có `Intl`, nhưng không nói rõ `Intl.PluralRules`, thứ `use-intl` cần cho số nhiều. P0 phải thử trên máy thật hoặc máy ảo. Thiếu thì thêm `@formatjs/intl-pluralrules`.
+
+### 3.6 Lỗi từ backend
+
+6h giữ `message` tiếng Anh. Backend không dịch; app tự chọn câu:
+
+- Dự án có i18n: hiện câu đã dịch theo mã trạng thái và thao tác, **không** hiện `message` của server.
+- Lỗi nhập liệu: bản dịch nằm ở schema form của 6g.
+- Lỗi nghiệp vụ cần câu riêng (ví dụ "email đã dùng"): API phải trả thêm một mã ổn định. Đây là quy tắc trong skill, không đổi định dạng của 6h. Auth là nơi đầu tiên cần tới.
+
+### 3.7 Ngày giờ, số, sắp xếp
+
+- Định dạng bằng hàm của thư viện, không tự ghép chuỗi.
+- Trang render ở server phải đặt `timeZone` rõ ràng. Server thường chạy UTC, nên không đặt thì giờ lệch với trình duyệt.
+- Sắp xếp tên tiếng Việt ở client bằng `Intl.Collator('vi')`; ở database là việc của từng dự án.
+
+### 3.8 Giữ bản dịch không bị lệch
+
+- Test trong dự án sinh: mọi ngôn ngữ có cùng bộ khoá, cùng tên biến, không có câu rỗng.
+- Gọi khoá không tồn tại thì `typecheck` fail.
+- Lint chặn chữ viết cứng: P0 thử `react/jsx-no-literals` và `@intlify/vue-i18n/no-raw-text`. Nếu báo nhầm nhiều thì chỉ giữ quy tắc trong skill.
+
+### 3.9 Skill và tài liệu
+
+| Chỗ | Thay đổi |
+|---|---|
+| `architecture` | PRD cần nhiều ngôn ngữ mà manifest không có `i18n` (hoặc ngược lại) thì nêu ra và hỏi |
+| `ui` (từ 6g) | Chữ lấy từ `src/i18n`; thêm khoá ở mọi ngôn ngữ; kiểm ở 320 px vì câu dịch dài ngắn khác nhau; các bước thêm một ngôn ngữ |
+| `agent-rules`, `CLAUDE.md` sinh ra | Một dòng về ngôn ngữ của app và nơi đặt bản dịch |
+| `scaffold` | Phiên bản CLI tối thiểu |
+
+`discovery` không đổi.
+
+## 4. Ảnh hưởng
+
+| Vùng | File | Rủi ro |
+|---|---|---|
+| CLI | `ids.ts`, `catalog.ts`, `schema.ts`, `scaffold/{plan,stacks}.ts`, màn tóm tắt, `i18n/{en,vi}.json` | Trung bình |
+| Pack sửa | `web-common`, `web-common-vue`, `ts-expo`, 4 pack web, `web-e2e`, `sentry-nextjs` (`global-error.tsx`) | **Cao**: mọi preset đổi snapshot |
+| Pack mới | `i18n-nextjs`, `i18n-react-vite`, `i18n-vue-vite`, `i18n-nuxt`, `i18n-expo` | Trung bình |
+| Plugin | `architecture`, `ui`, `scaffold`, `agent-rules` | Thấp |
+| CI | `scaffold-e2e`: thêm 4 tổ hợp | Thời gian chạy tăng |
+
+| Rủi ro | Cách xử lý |
+|---|---|
+| CLI cũ không đọc được manifest có `i18n` | Ghi ở CHANGELOG; hướng dẫn dùng `@latest` |
+| `smoke.spec.ts` phụ thuộc chữ tiếng Anh | Chữ trong test là placeholder, điền theo ngôn ngữ mặc định; Playwright đặt `locale` cố định. Không có i18n thì file giữ nguyên từng byte |
+| `proxy.ts` chặn nhầm `/api` hoặc file tĩnh | I18N-11 |
+| Lệch hydrate ở Next.js, Nuxt | Ngôn ngữ lấy từ URL; e2e bắt lỗi ở console |
+| Auth và 6i viết chữ cứng trở lại | Làm 6k trước hai phần đó; test quét chữ cứng trong pack (I18N-07) |
+
+**Dự án đã sinh:** `update` không đụng `apps/*/src`, nên không đổi gì. **`adopt`:** không tự điền `i18n`; `onboard` ghi thư viện đang dùng vào hồ sơ dự án.
+
+**Quay lại:** mỗi PR revert riêng được. PR 1 không đổi hành vi của app sinh ra.
+
+## 5. Các phần
+
+| Phần | Nội dung | Đầu ra |
+|---|---|---|
+| **P0 Thử** | Dự án thật trong thư mục tạm: `next-intl` với `output: standalone`, `rewrites` và `proxy.ts`; `@nuxtjs/i18n` với `routeRules`; `use-intl` trên Hermes (số nhiều, ngày, số); hai luật lint | Ghi kết quả vào mục 10, sửa mục 3 nếu cần |
+| **P1 Điểm nối** | `src/i18n` một ngôn ngữ ở mọi pack, chuyển hết chữ cứng | PR 1 |
+| **P2 Web** | Manifest, câu hỏi, 4 pack web, e2e, CI | PR 2 |
+| **P3 Mobile, skill** | `i18n-expo`, skill, eval, README hai bản, CHANGELOG | PR 3 |
+| **Phát hành** | `release-check`, RC lên `next` rồi bản chính | Cần bạn duyệt |
+
+**Thời gian nếu tôi làm:** khoảng 2–4 giờ, phần lớn là cài gói, scaffold thử và chờ CI. Chưa gồm thời gian bạn duyệt và thử trên máy thật. **Chi phí eval:** hỏi trước khi chạy.
+
+## 6. Ma trận test
+
+| ID | Case | Ưu tiên | Mức |
+|---|---|---|---|
+| I18N-01 | Manifest cũ không có `i18n` vẫn đọc được; không chọn thì không ghi trường này | P0 | Unit |
+| I18N-02 | Từ chối: ngôn ngữ trùng, `defaultLocale` ngoài danh sách, ngôn ngữ lạ, danh sách rỗng | P0 | Unit |
+| I18N-03 | Câu hỏi ẩn với dự án chỉ có API; câu 2 chỉ hiện khi chọn hai ngôn ngữ; quay lại và đổi lựa chọn vẫn đúng | P0 | Unit |
+| I18N-04 | Không có i18n: không thêm dependency, chữ trên màn và `smoke.spec.ts` không đổi | P0 | Snapshot |
+| I18N-05 | Pack i18n không ghi đè file màn hình nào | P0 | Unit |
+| I18N-06 | Bản dịch `vi` và `en` của mọi pack cùng khoá, cùng biến, không rỗng | P0 | Unit |
+| I18N-07 | Không pack web hay mobile nào còn chữ cứng trong màn hình | P0 | Unit, chống tái diễn |
+| I18N-08 | `defaultLocale` là `vi` và là `en`: màn mẫu, trang lỗi đúng ngôn ngữ; smoke đạt | P0 | e2e, 4 stack |
+| I18N-09 | Đổi ngôn ngữ: chữ và `<html lang>` đổi, tải lại vẫn giữ | P0 | e2e, 4 stack |
+| I18N-10 | Next.js, Nuxt: `/` và `/en` đúng ngôn ngữ dù `Accept-Language` khác; `/fr` trả 404 | P0 | e2e |
+| I18N-11 | Next.js, Nuxt: `/api/*` và file tĩnh không bị thêm tiền tố hay chuyển hướng, cả bản dev lẫn image production | P0 | e2e |
+| I18N-12 | Không có lỗi hydrate ở console | P0 | e2e |
+| I18N-13 | React và Vue + Vite: `localStorage` bị chặn hoặc chứa giá trị lạ thì vẫn chạy | P1 | Unit trong dự án sinh |
+| I18N-14 | Chỉ chọn `vi`: không có nút đổi, không có tiền tố URL | P1 | Unit |
+| I18N-15 | Lỗi API: hiện câu đã dịch, không lộ `message` tiếng Anh | P0 | Unit trong dự án sinh |
+| I18N-16 | Có cả i18n, Sentry, shadcn, form: lint, typecheck, build, test đạt | P0 | CI |
+| I18N-17 | Bố cục không tràn ở 320 px với cả hai ngôn ngữ; nút đổi dùng được bằng bàn phím, có nhãn | P1 | e2e |
+| I18N-20 | Mobile: máy `vi-VN`, `en-US`, `fr-FR` ra `vi`, `en`, mặc định | P0 | Unit trong dự án sinh |
+| I18N-21 | Mobile: đổi ngôn ngữ khi app ở nền (Android) thì chữ đổi khi quay lại | P1 | Unit, thử tay |
+| I18N-22 | Số nhiều, ngày, số đúng trên Hermes, Android và iOS | P0 | **Thử tay, cần máy thật hoặc máy ảo** |
+| I18N-23 | `expo export` và `expo-doctor` đạt | P0 | CI |
+| I18N-30 | `update` dự án cũ: code trong `src` không đổi | P0 | CI, job `upgrade` |
+| I18N-40 | `architecture`: PRD cần hai ngôn ngữ, manifest không có thì nêu ra, không tự sửa | P1 | Eval |
+| I18N-41 | `ui`: thêm màn ở dự án có i18n thì thêm khoá ở cả hai ngôn ngữ, không viết chữ cứng | P0 | Eval |
+| I18N-42 | `ui`: dự án một ngôn ngữ thì không tự cài thư viện i18n | P1 | Eval |
+
+Round 1: các test trên, coverage `cli/` không giảm. Round 2 (Claude in Chrome) và Round 3 (Playwright MCP): một dự án Next.js và một dự án Vue + Vite, cả hai ngôn ngữ. Mobile không có Round 2 và 3; thay bằng I18N-22.
+
+## 7. Thứ tự với việc khác
+
+6g → 6h → **6k** → auth (6a) → 6i.
+
+- Sau 6g, vì 6g viết lại màn mẫu và thêm trang lỗi.
+- Trước auth, vì màn đăng nhập có nhiều chữ và lỗi; làm sau thì phải sửa lại ba bản.
+- Trước 6i, để giao diện mobile mới dùng luôn `src/i18n`.
+
+## 8. Quyết định đã chốt (2026-12-15, theo đề xuất)
+
+| # | Câu hỏi | Quyết định |
+|---|---|---|
+| Q1 | Làm trước hay sau auth? | **Trước**: 6k là `0.17.0`, auth là `0.18.0` |
+| Q2 | Dự án một ngôn ngữ có lớp `src/i18n` mỏng không? | **Có** (mục 3.3) |
+| Q3 | Ba stack React dùng `next-intl` và `use-intl`, hay `react-i18next` cho Vite và Expo? | **`next-intl` và `use-intl`** (mục 3.2) |
+| Q4 | Next.js và Nuxt có tự chuyển hướng theo trình duyệt không? | **Không** (mục 3.4) |
+| Q5 | Mobile có nút đổi ngôn ngữ trong app không? | **Chưa**, theo cài đặt của máy (mục 3.5) |
+| Q6 | Cho chọn riêng `vi`? | **Có**, chi phí nhỏ |
+
+Duyệt plan không phải yêu cầu triển khai. Đã cập nhật phiên bản trong plan auth, plan 6g, 6h, 6j và `remaining-work.md`.
+
+## 9. Việc để sau
+
+`add i18n` cho dự án đã sinh (Next.js phải chuyển trang vào `[locale]`, dễ xung đột với code người dùng); nút đổi trong app mobile; tên app theo ngôn ngữ; thêm ngôn ngữ ngoài `vi` và `en`; email nhiều ngôn ngữ; nội dung nhiều ngôn ngữ trong database.
+
+## 10. Kết quả
+
+Chưa triển khai. P0 chưa làm.

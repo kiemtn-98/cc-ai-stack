@@ -162,7 +162,7 @@ Mỗi phần một PR, hoàn lại được riêng. Nếu phân trang (P2) vư�
 
 ## 8. Quyết định đã chốt (2026-12-15, theo đề xuất)
 
-1. **Thứ tự và phiên bản:** làm sau 6g, phát hành `0.16.0`; auth (6a) lùi sang `0.17.0`.
+1. **Thứ tự và phiên bản:** làm sau 6g, phát hành `0.16.0`; 6k (`0.17.0`) rồi auth (6a) `0.18.0`.
 2. **Phân trang:** dùng con trỏ (phương án A).
 3. **Nhúng iframe:** chặn mặc định bằng `frame-ancestors 'none'`. Dự án cần nhúng thì tự mở; CHANGELOG ghi rõ cho dự án cũ chạy `update`.
 4. **Pilot A7:** chạy tiếp với bản hiện có, không chờ phần này.

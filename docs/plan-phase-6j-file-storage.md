@@ -165,7 +165,7 @@ Round 2 và 3 (trình duyệt) không áp dụng, vì không có giao diện web
 
 ## 7. Quyết định đã chốt (2026-12-15)
 
-1. **Phát hành:** cùng `0.15.0` với 6g, PR riêng và làm trước 6g. `0.16.0` (6h) và `0.17.0` (auth) giữ nguyên.
+1. **Phát hành:** cùng `0.15.0` với 6g, PR riêng và làm trước 6g. `0.16.0` (6h), `0.17.0` (6k) và `0.18.0` (auth) giữ nguyên.
 2. **Kho tự host:** chỉ SeaweedFS, và chỉ đưa vào danh sách khi P0 đạt. Nếu không đạt thì chỉ còn `other`.
 3. **`minio`:** ẩn khỏi câu hỏi của `init` nhưng vẫn hợp lệ với manifest cũ.
 4. **`local-volume` trên đích không có đĩa bền:** `doctor` cảnh báo, không báo lỗi.

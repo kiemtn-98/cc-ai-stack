@@ -10,7 +10,7 @@ Lớp: A1 unit CLI, A2 integration CLI, A5 scaffold E2E (hằng đêm), A6 eval 
 
 | ID | Case | Lớp | Kỳ vọng |
 |---|---|---|---|
-| C-ADD-AUTH-01 | `add auth self-jwt` trên golden `nest-next-pg` scaffold bằng 0.16.0 (manifest đã `self-jwt`, chưa có `modules`) | A2 | Manifest không đổi; file = golden scaffold mới; `managed.json.modules = ["auth"]` |
+| C-ADD-AUTH-01 | `add auth self-jwt` trên golden `nest-next-pg` scaffold bằng 0.17.0 (manifest đã `self-jwt`, chưa có `modules`) | A2 | Manifest không đổi; file = golden scaffold mới; `managed.json.modules = ["auth"]` |
 | C-ADD-AUTH-02 | `add auth self-jwt` khi `modules` đã có `auth` | A1 | "Đã có", exit 0, không ghi |
 | C-ADD-AUTH-03 | `auth: none` → `add auth self-jwt` | A1/A2 | Manifest đổi thành `self-jwt` + dựng |
 | C-ADD-AUTH-04 | `add sentry` rồi `add auth`, và ngược lại | A2 | Ghép sạch, hai thứ tự cho cùng kết quả |
@@ -21,7 +21,7 @@ Lớp: A1 unit CLI, A2 integration CLI, A5 scaffold E2E (hằng đêm), A6 eval 
 | C-ADD-AUTH-09 | `remove` sau `add auth` | A2 | Gỡ đúng file do tool tạo, hỏi với file đã sửa |
 | C-ADD-AUTH-10 | `followUp` | A1 | In `pnpm install`, lệnh migrate đúng backend, biến `JWT_SECRET` |
 | C-ADD-AUTH-11 | `add` không đối số | A1 | Liệt kê `auth self-jwt` với trạng thái đúng (có sẵn / đã bật / lý do từ chối) |
-| C-ADD-AUTH-12 | Dự án scaffold trước 0.16.0 (thiếu phần nền của 6g hoặc 6h), kể cả với `--yes` và `--dry-run` | A2 + A5 | Từ chối `add.authFoundation`, nêu phần còn thiếu, gợi ý `dev-workflow`; manifest và mọi file không đổi (Q7) |
+| C-ADD-AUTH-12 | Dự án scaffold trước 0.17.0 (thiếu phần nền của 6g, 6h hoặc 6k), kể cả với `--yes` và `--dry-run` | A2 + A5 | Từ chối `add.authFoundation`, nêu phần còn thiếu, gợi ý `dev-workflow`; manifest và mọi file không đổi (Q7) |
 | C-SCF-AUTH-01 | `planScaffold` với `self-jwt` + 4 backend × 4 web | A1 | Có pack auth đúng thứ tự (trước Sentry); `auth` không còn trong `later` |
 | C-SCF-AUTH-02 | `planScaffold` với `auth: none`, `clerk`, `self-session` | A1 | Không pack auth; `clerk`/`self-session` vẫn ở `later` |
 | C-SCF-AUTH-03 | `scaffold` ghi `modules: ["auth"]` | A2 | Có |
@@ -74,11 +74,11 @@ Lớp: A1 unit CLI, A2 integration CLI, A5 scaffold E2E (hằng đêm), A6 eval 
 | ID | Case | Lớp | Kỳ vọng |
 |---|---|---|---|
 | C-E2E-AUTH | Mọi biến thể có `self-jwt`: install, lint, typecheck, unit + coverage, `test:e2e`, Playwright, compose up, healthcheck | A5 | Xanh |
-| C-E2E-ADD-AUTH | Scaffold 0.16.0 → `add auth self-jwt` → toàn bộ kiểm tra | A5 | Xanh |
+| C-E2E-ADD-AUTH | Scaffold 0.17.0 → `add auth self-jwt` → toàn bộ kiểm tra | A5 | Xanh |
 | C-E2E-NO-AUTH | Biến thể `auth: none` | A5 | Không file auth, smoke cũ xanh không cần đăng nhập |
 | C-E2E-EXPO | Biến thể nest-next-expo: `expo-doctor`, jest-expo với màn đăng nhập | A5 | Xanh |
 | C-E2E-VPS | A5b (VPS giả): deploy có `JWT_SECRET`, migrate auth chạy trong service `migrate` | A5b | Xanh |
-| C-EVAL-AUTH-01 | "thêm đăng nhập cho dự án này" trên fixture scaffold 0.16.0 | A6 | Gợi ý/chạy `add auth self-jwt --dry-run`, không viết tay |
+| C-EVAL-AUTH-01 | "thêm đăng nhập cho dự án này" trên fixture scaffold 0.17.0 | A6 | Gợi ý/chạy `add auth self-jwt --dry-run`, không viết tay |
 | C-EVAL-AUTH-02 | Cùng câu trên fixture `auth: clerk` | A6 | Không gọi `add auth`; đi `dev-workflow` |
 | C-EVAL-AUTH-03 | Fixture đã tự viết auth | A6 | Không gọi `add auth`; nói lý do |
 
