@@ -17,9 +17,10 @@ Dự án web sinh ra có giao diện gọn, thông dụng và dùng được nga
 3. Form "items" validate bằng zod, báo lỗi cạnh ô nhập, đọc được bằng screen reader.
 4. Có sẵn icon, toast và một hàm gọi API dùng chung, có xử lý lỗi.
 5. Plugin `cc` có skill `ui`, được gọi khi task đụng tới màn hình.
-6. Lựa chọn nào gắn T1 trong catalog thì `scaffold` sinh được thật.
+6. Chọn thêm "Realtime" lúc `init` không còn làm `scaffold` dừng.
+7. Lựa chọn nào gắn T1 trong catalog thì `scaffold` sinh được thật.
 
-**Ngoài phạm vi:** MUI, Ant Design, Chakra; sinh TanStack Router và Zustand; shadcn-vue; giao diện mobile Expo; tự nâng cấp UI cho dự án đã sinh; sinh kiểu TypeScript từ OpenAPI (xem 3.5).
+**Ngoài phạm vi:** MUI, Ant Design, Chakra; sinh TanStack Router và Zustand; shadcn-vue; giao diện mobile Expo; tự nâng cấp UI cho dự án đã sinh; sinh kiểu TypeScript từ OpenAPI (xem 3.5); pack realtime (xem 3.6).
 
 ## 2. Hiện trạng (khảo sát 2026-12-15)
 
@@ -31,6 +32,7 @@ Dự án web sinh ra có giao diện gọn, thông dụng và dùng được nga
 | Màn "items" | Hai bản: `web-common` (React), `web-common-vue`. Một ô nhập, chống gửi đúp bằng cờ đồng bộ |
 | Hợp đồng e2e | `smoke.spec.ts` dùng chung cho 4 stack: nhãn `New item`, nút `Add`, không tràn ngang ở 320 px, bấm đúp chỉ thêm một lần |
 | Gọi API | `src/items/api.ts` (giống nhau ở React và Vue) có hàm `call()` riêng; lỗi chỉ là `Request failed (<mã>)`, bỏ nội dung server trả về |
+| Realtime | `init` đã có lựa chọn "Realtime (WebSocket/SSE)" ở câu "Kiểu API". Chọn kèm REST thì `scaffold` báo `backend.api = rest, realtime (tested: rest)` và dừng với mã 1, không sinh cả phần REST (đã chạy thử trên `0.14.1`) |
 | Pack Sentry | Không ghi đè file giao diện nào của màn chính, nên không xung đột |
 | `update` | File trong `apps/web/src` là `seed`, không bị `update` đụng tới |
 
@@ -137,14 +139,29 @@ Chỉ cài sẵn thứ gần như màn nào cũng dùng, vì mỗi gói phải g
 
 Để sau, skill `ui` ghi sẵn gói nên chọn để agent không mỗi lần chọn một kiểu: `@tanstack/react-table` cho bảng nâng cao, `date-fns` cho ngày giờ. Sinh kiểu từ OpenAPI cần plan riêng, vì công cụ chưa nhận TypeScript 6.
 
+### 3.6 Realtime
+
+Không cài sẵn thư viện và không thêm câu hỏi: phần lớn app không cần, và câu "Kiểu API" đã có lựa chọn này.
+
+- **Sửa lỗi:** `planScaffold` yêu cầu `backend.api` có `rest`; `realtime` đi kèm thì vào danh sách "khai báo nhưng không sinh". `graphql`, `trpc`, `grpc`, hoặc chỉ có `realtime` mà không có `rest`, vẫn báo chưa hỗ trợ như hiện nay.
+- **Skill `architecture`:** thêm bảng chọn cách làm, chốt bằng ADR theo yêu cầu trong PRD. Chọn cách đơn giản nhất đáp ứng được.
+
+| Nhu cầu | Cách làm |
+|---|---|
+| Số liệu cập nhật, chậm vài giây được | TanStack Query tải lại theo chu kỳ (`refetchInterval`), chỉ cần REST |
+| Server báo một chiều: thông báo, tiến độ | SSE |
+| Hai chiều, liên tục: chat, cùng soạn thảo | WebSocket |
+
+ADR cho SSE hoặc WebSocket phải trả lời: xác thực kết nối, kết nối lại và dữ liệu bị lỡ, chạy nhiều bản API thì đồng bộ bằng gì, proxy có chuyển tiếp được không.
+
 ## 4. Các phần
 
 | Phần | Nội dung | Đầu ra |
 |---|---|---|
 | **P0 Thử** | `@tanstack/vue-form` + zod 4 trên Vue và Nuxt (SSR); Tailwind trên Nuxt; `vue-sonner` trên Vue + Vite và Nuxt; `components.json` chép sẵn vẫn chạy được `shadcn add` | Chốt 3.1, 3.3, 3.5, cập nhật plan |
-| **P1 UI** | Tailwind cho 3 stack, tách màn mẫu, khung trang, pack `ui-shadcn`, icon, toast, `src/lib/api.ts`, sửa catalog và preset, kiểm a11y trong e2e | PR 1 |
+| **P1 UI** | Tailwind cho 3 stack, tách màn mẫu, khung trang, pack `ui-shadcn`, icon, toast, `src/lib/api.ts`, sửa catalog và preset, sửa lỗi `realtime` làm dừng scaffold, kiểm a11y trong e2e | PR 1 |
 | **P2 Form** | Trường `frontend.forms`, pack `forms-react` và `forms-vue`, `detect`, i18n, preset | PR 2 |
-| **P3 Skill** | `cc:ui`, nối vào `dev-implement`, `dev-workflow`, `agent-rules`, eval, README hai bản | PR 3 |
+| **P3 Skill** | `cc:ui`, nối vào `dev-implement`, `dev-workflow`, `agent-rules`, bảng realtime trong `architecture`, eval, README hai bản | PR 3 |
 | **Phát hành** | CHANGELOG, `release-check`, RC lên `next` rồi bản chính | Cần bạn duyệt |
 
 **Thời gian nếu tôi làm:** khoảng 3–4 giờ. Phần viết chỉ chừng nửa giờ (khoảng 200 nghìn token); còn lại là cài gói, scaffold thử bốn stack, chạy eval và chờ `scaffold-e2e`. Chưa gồm thời gian bạn duyệt từng PR. Sai số lớn nhất nằm ở số vòng CI phải chạy lại.
@@ -155,7 +172,7 @@ Chỉ cài sẵn thứ gần như màn nào cũng dùng, vì mỗi gói phải g
 |---|---|
 | CLI | `catalog.ts`, `ids.ts`, `schema.ts`, `plan.ts`, `stacks.ts`, `detect/rules.ts`, i18n, 9 preset |
 | Pack | `ts-react-vite`, `ts-nextjs`, `ts-vue-vite`, `ts-nuxt`, `web-common`, `web-common-vue`, `web-e2e`; mới: `ui-shadcn`, `forms-react`, `forms-vue` |
-| Plugin | Skill mới `ui`; `dev-implement`, `dev-workflow`, `scaffold` |
+| Plugin | Skill mới `ui`; `dev-implement`, `dev-workflow`, `scaffold`, `architecture` |
 | Test | Snapshot của mọi preset, `scaffold-e2e` |
 
 **Dự án đã sinh:** `update` không đổi giao diện. Muốn dùng thì theo hướng dẫn trong skill `ui`. `add` cho UI và form để sau, vì các file này người dùng thường đã sửa.
@@ -184,6 +201,10 @@ Chỉ cài sẵn thứ gần như màn nào cũng dùng, vì mỗi gói phải g
 | UI-10 | Thêm item thành công: hiện toast, screen reader đọc được (vùng `aria-live`) | P1 | Unit, e2e |
 | UI-11 | Tên item xuất hiện đúng một lần trên trang: toast không lặp lại tên, để `smoke.spec.ts` vẫn đạt | P0 | e2e |
 | UI-12 | Icon trang trí ẩn với screen reader; nút chỉ có icon phải có nhãn | P1 | e2e (axe), eval |
+| RT-01 | `[rest, realtime]`: scaffold đạt, `realtime` nằm trong danh sách "không sinh" | P0 | Unit |
+| RT-02 | Chỉ `[realtime]`, hoặc có `graphql`, `trpc`, `grpc`: vẫn báo chưa hỗ trợ | P0 | Unit |
+| RT-03 | Chỉ `[rest]`: không đổi gì so với hiện nay | P0 | Snapshot |
+| RT-04 | PRD cần cập nhật chậm vài giây: `architecture` đề xuất tải lại theo chu kỳ, không đề xuất WebSocket | P1 | Eval |
 | FM-01 | Để trống, chỉ khoảng trắng: hiện lỗi, không gọi API | P0 | Unit trong dự án sinh |
 | FM-02 | 200 ký tự được, 201 bị chặn, ký tự NUL bị chặn | P0 | Unit |
 | FM-03 | Lỗi nối với ô nhập (`aria-invalid`, `aria-describedby`), focus về ô lỗi | P1 | Unit |
@@ -211,3 +232,4 @@ Round 1: test ở trên và coverage `cli/` không giảm. Round 2 (Chrome) và 
 3. **Phiên bản:** phần này phát hành là `0.15.0`, auth (6a) dời sang `0.16.0`.
 4. **Pilot A7:** chạy tiếp với bản hiện có, không chờ phần này.
 5. **Thư viện đi kèm:** thêm icon và toast; loading và gọi API không thêm gói (mục 3.5).
+6. **Realtime:** sửa lỗi làm dừng scaffold và thêm bảng chọn cách làm; pack realtime để sau auth (mục 3.6).
