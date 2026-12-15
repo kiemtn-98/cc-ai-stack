@@ -2,16 +2,14 @@
 
 ## [Unreleased]
 
+## 0.14.1
+
 ### Fixed
 - Status line: the width is counted in terminal columns, not in UTF-16 code units, so a document name in CJK or with emoji no longer pushes the line past the window (CJK and emoji count as two columns, combining marks as none).
 - Status line: run by hand in a terminal (no piped input) it prints at once instead of waiting for input that never comes.
 - `doctor`: the `statusline` line also counts a status line installed for the project (`statusline install --project`), not only the one in your user settings.
-
-### Fixed
 - VPS deploy: `.github/workflows/deploy.yml` now queues the whole run (build and deploy) per environment. Before, only the `deploy` job had a `concurrency` group, so two pushes in a row could deploy the older commit last when its build finished after the newer one. A run that is still waiting is replaced by a newer one; a run that is already deploying is never cancelled. Operation note: existing projects keep their own `deploy.yml` (it is a managed file, so `update` offers the change); the AWS workflow was already safe because build and deploy are one job.
 - Sentry with Next.js: the generated project has a test for `global-error.tsx` (render errors are reported once, the visitor sees a fixed message).
-
-### Fixed
 - Agents are told not to delete local data on their own: no `docker compose down -v`, `docker volume rm/prune`, `docker system prune --volumes` or database reset unless you agreed to that exact command, and to clean up after tests they remove only the test container. The rule is in `docs/ai-rules/` (workflow, implement, bugfix), in the `dev-workflow`, `dev-implement` and `dev-bugfix` skills and in `AGENTS.md`. Before, only the deploy rules and the Claude Code hook said so, and an agent in Cursor deleted the dev database volume while cleaning up a test database. Operation notes: existing projects get the rule files with `update`; their `AGENTS.md` is yours, so the line is added there only for new projects (and in the block of an adopted project). This is a written rule, not a hook: only Claude Code blocks the command.
 
 ## 0.14.0
