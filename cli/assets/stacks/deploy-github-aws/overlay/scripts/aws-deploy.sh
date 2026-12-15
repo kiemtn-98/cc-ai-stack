@@ -12,6 +12,7 @@ here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 environment=${1:-}; tag=${2:-}
 check_environment "$environment"; check_tag "$tag"
 load_config
+check_target "$environment"
 SNAPSHOT_KEEP=${SNAPSHOT_KEEP:-5}
 
 say "checking the images of $tag"

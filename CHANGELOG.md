@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Changed (action needed on existing projects)
+- **`vps-compose`: the server must say which environment it is.** Add `DEPLOY_ENV=dev` (or `staging`, `prod`) to `.env` on every server. `scripts/deploy.sh` refuses to deploy when it is missing or differs from the environment asked for, before anything changes. A project updated without this line stops at its next deployment.
+- **`prod` is no longer deployed from GitHub by default** (`vps-compose` and `aws-ecs`). A `v*` tag ends with a warning and a manual `prod` run fails unless the repository variable `PROD_DEPLOY` is `github`. Set it only when a required reviewer protects the `prod` environment.
+
+### Fixed
+- Private repositories: the pipeline, the runbook and the skills assumed per-environment secrets and required reviewers, which a private repository has only on some GitHub plans (Free: no environments at all; Pro and Team: no required reviewers). With repository secrets a `prod` run could deploy to the `dev` server, and a `v*` tag could deploy `prod` without any approval. The runbook now lists what each plan offers and how to deploy `prod` by hand; `aws-deploy.sh` and `aws-rollback.sh` also refuse a `NAME_PREFIX` of another environment.
+- `cc` plugin: `infra` asks whether the repository is private and which plan it is on before designing the pipeline; `dev-deploy` and the `infra-reviewer` agent check the same. One new eval case.
+
 ## 0.14.1
 
 ### Fixed

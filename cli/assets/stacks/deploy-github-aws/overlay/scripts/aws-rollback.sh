@@ -13,6 +13,7 @@ here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 environment=${1:-}; target=${2:-}
 check_environment "$environment"
 load_config
+check_target "$environment"
 
 api_now=$(service_task_definition api)
 current=$(image_tag_of "$api_now")

@@ -4,20 +4,44 @@ Sinh cho `infra.target: vps-compose`. Môi trường, secret và người duyệ
 
 Chỉ có một đường deploy: `scripts/deploy.sh` chạy **trên server**. GitHub Actions (`.github/workflows/deploy.yml`) gọi nó qua ssh; làm tay thì chạy cùng script đó. Yêu cầu trên server: Ubuntu LTS, Docker >= 24 có compose plugin, `curl`, `flock`, x86_64. Mở cổng 80 và 443 (TCP, và 443 UDP) trên firewall của máy và của nhà cung cấp cloud; nếu không, khi có `DOMAIN` sẽ không cấp được chứng chỉ.
 
+## Ai deploy được `prod` từ GitHub
+
+Repo private không có đủ lớp bảo vệ ở mọi gói GitHub (repo public thì có đủ):
+
+| Repo private, gói | Environment cùng secret, variable riêng | Required reviewers |
+|---|---|---|
+| Free | không | không |
+| Pro, Team | có | không |
+| Enterprise | có | có |
+
+Vì vậy `prod` **không** được deploy từ GitHub, trừ khi repository variable `PROD_DEPLOY` bằng `github` (Settings, Secrets and variables, Actions, Variables; hoặc `gh variable set PROD_DEPLOY --body github`). Chỉ đặt khi environment `prod` có required reviewer bảo vệ. Chưa đặt thì tag `v*` kết thúc kèm cảnh báo còn chạy tay `prod` sẽ fail; hãy deploy `prod` bằng tay. Đừng bao giờ đặt khoá `prod` vào repository secret: run nào cũng đọc được và không ai duyệt.
+
 ## Lần đầu (một lần cho mỗi server)
 
 1. Tạo user deploy, thêm vào nhóm `docker` (gần như quyền root: chỉ dùng khoá riêng cho server này) và thêm public key ssh.
-2. Tạo thư mục (`DEPLOY_PATH`) và `.env` từ `.env.prod.example`. Đặt `POSTGRES_PASSWORD`. Để `DOMAIN` trống tới khi DNS đã trỏ về server, rồi mới điền.
+2. Tạo thư mục (`DEPLOY_PATH`) và `.env` từ `.env.prod.example`. Đặt `POSTGRES_PASSWORD` và `DEPLOY_ENV` (`DEPLOY_ENV=dev` trên server dev, `DEPLOY_ENV=prod` trên server prod): script từ chối mọi môi trường khác. Để `DOMAIN` trống tới khi DNS đã trỏ về server, rồi mới điền.
 3. Nếu image private: `docker login ghcr.io` trên server bằng token có quyền `read:packages`.
-4. Trên GitHub, cho từng environment (`dev`, `prod`): secret `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS` (`ssh-keyscan -t ed25519 <host>`; thêm `-p <cổng>` khi ssh không dùng cổng 22), variable `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_PATH`, tuỳ chọn `DEPLOY_PORT`. Với `prod`, bật **required reviewers**.
+4. Trên GitHub, cho từng environment được deploy từ GitHub (gói không có environment thì chỉ `dev` làm được: dùng repository secret và variable): secret `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS` (`ssh-keyscan -t ed25519 <host>`; thêm `-p <cổng>` khi ssh không dùng cổng 22), variable `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_PATH`, tuỳ chọn `DEPLOY_PORT`. Muốn deploy `prod` từ GitHub thì bật **required reviewers**, rồi đặt `PROD_DEPLOY` (mục trên).
 
 Mỗi môi trường cần server riêng: reverse proxy chiếm cổng 80/443 nên một server chỉ chạy một stack. Docker Compose đặt tên project, container và volume database theo **thư mục cuối** của `DEPLOY_PATH`. Hai app hoặc môi trường từng dùng chung server phải khác nhau ở thư mục đó (`/srv/app-dev` và `/srv/app-prod`, không phải `/srv/dev/app` và `/srv/prod/app`), nếu không sẽ dùng chung một database. Đừng đổi tên thư mục về sau: app sẽ khởi động với database rỗng.
 
 ## Deploy
 
-- Tự động: push lên `main` deploy `dev`; tag `v*` deploy `prod` sau khi được duyệt.
+- Tự động: push lên `main` deploy `dev`; tag `v*` deploy `prod` sau khi được duyệt, chỉ khi `PROD_DEPLOY=github`.
 - Chạy tay: Actions, `deploy`, "Run workflow", chọn môi trường.
 - Làm tay trên server: `cd <DEPLOY_PATH> && IMAGE_PREFIX=ghcr.io/<owner>/<repo> bash scripts/deploy.sh <env> <image-tag>`.
+
+### `prod` bằng tay
+
+Từ máy của bạn, có khoá ssh của server `prod`, đứng ở commit đã chạy ổn trên `dev`:
+
+```
+git checkout <commit>
+tar -c docker-compose.prod.yml Caddyfile .env.prod.example scripts | ssh <user>@<prod-host> 'mkdir -p <DEPLOY_PATH> && tar -x -C <DEPLOY_PATH>'
+ssh <user>@<prod-host> 'cd <DEPLOY_PATH> && IMAGE_PREFIX=ghcr.io/<owner>/<repo> bash scripts/deploy.sh prod <image-tag>'
+```
+
+`<image-tag>` là `git rev-parse --short=12 HEAD`. Run `dev` của commit đó đã đẩy image. Nếu chưa có run nào (project không có `dev`), build và push trước, sau khi đăng nhập `ghcr.io` với quyền `write:packages`: `docker build -f apps/api/Dockerfile -t ghcr.io/<owner>/<repo>-api:<image-tag> .` rồi `docker push`, làm tương tự với `apps/web/Dockerfile` cho `-web` (thêm các `--build-arg` mà `deploy.yml` truyền).
 
 Script khoá chống chạy song song, pull image, tạo và kiểm tra bản dump database (`backups/`), chạy migration, khởi động container mới, rồi kiểm tra `/api/health` qua proxy. Lỗi trước migration thì chưa có gì thay đổi; lỗi sau migration thì script báo rõ.
 

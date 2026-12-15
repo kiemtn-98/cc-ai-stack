@@ -37,6 +37,7 @@ cat > scripts/aws-rollback.sh <<'FIXTURE'
 echo "FIXTURE-ROLLBACK $*"
 FIXTURE
 cat > .github/workflows/deploy.yml <<'FIXTURE'
+# prod only when the repository variable PROD_DEPLOY is "github"; aws-deploy.sh refuses another environment's variables.
 name: deploy
 on:
   push: { branches: [main], tags: ['v*'] }
@@ -68,5 +69,5 @@ cat > docs/infra.md <<'FIXTURE'
 - **Status:** Approved
 - **Updated:** 2026-12-05
 
-Environments: dev (push to main), prod (v* tag, required reviewers).
+Environments: dev (push to main), prod (v* tag, required reviewers, PROD_DEPLOY=github). The repository is public.
 FIXTURE

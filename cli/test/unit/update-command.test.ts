@@ -130,6 +130,24 @@ describe('cc-ai-stack update', () => {
     expect(status(root)).toBe('');
   });
 
+  it('[G-10] gives a 0.14.1 project the deploy guards and keeps the edits to its workflow', async () => {
+    const root = await project();
+    const guard = /\n# The server says which environment[\s\S]*?nothing was changed"\n/;
+    expect(read(root, 'scripts/deploy.sh')).toMatch(guard);
+    asOlder(root, 'scripts/deploy.sh', (current) => current.replace(guard, ''));
+    asOlder(root, '.github/workflows/deploy.yml', (current) => current.replace(/ +# prod is opt-in[\s\S]*?\n {10}fi\n/, ''));
+    expect(read(root, 'scripts/deploy.sh')).not.toMatch(guard);
+    expect(read(root, '.github/workflows/deploy.yml')).not.toContain('[ "$PROD_DEPLOY" != github ]');
+    commit(root);
+    write(root, '.github/workflows/deploy.yml', `${read(root, '.github/workflows/deploy.yml')}# our own note\n`);
+    commit(root);
+
+    expect(await run(root)).toBe(0);
+    expect(read(root, 'scripts/deploy.sh')).toMatch(guard);
+    expect(read(root, '.github/workflows/deploy.yml')).toContain('[ "$PROD_DEPLOY" != github ]');
+    expect(read(root, '.github/workflows/deploy.yml')).toContain('# our own note');
+  });
+
   it('creates a file this version adds', async () => {
     const root = await project();
     const latest = read(root, DEPLOY);

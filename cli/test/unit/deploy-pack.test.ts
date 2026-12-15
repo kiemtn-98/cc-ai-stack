@@ -238,7 +238,7 @@ exit 0
 echo "curl $*" >> "${log}"
 [ -z "\${FAIL_HEALTH:-}" ]
 `, { mode: 0o755 });
-    writeFileSync(join(root, '.env'), 'POSTGRES_PASSWORD=x\nDOMAIN=\nBACKUP_KEEP=2\n');
+    writeFileSync(join(root, '.env'), 'POSTGRES_PASSWORD=x\nDOMAIN=\nBACKUP_KEEP=2\nDEPLOY_ENV=dev\n');
     const run = (script: string, args: string[], env: Record<string, string> = {}) =>
       spawnSync('bash', [join(root, 'scripts', script), ...args], {
         cwd: root, encoding: 'utf8',
