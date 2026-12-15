@@ -1,5 +1,5 @@
 import { rmSync, symlinkSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { confirm } from '@clack/prompts';
 import * as assets from '../../src/assets-dir';
@@ -226,6 +226,9 @@ describe('cc-ai-stack update', () => {
     await expect(run(root)).rejects.toThrow(BRANCH);
     const plain = await project();
     rmSync(join(plain, '.git'), { recursive: true });
+    // Git searches the parent directories for a repository. Stop at the temp root so a repository
+    // above it (seen on a CI runner) cannot turn "not a git repository" into "dirty tree".
+    vi.stubEnv('GIT_CEILING_DIRECTORIES', dirname(plain));
     await expect(run(plain)).rejects.toThrow(/git repository/);
   });
 
