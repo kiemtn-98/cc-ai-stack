@@ -9,7 +9,7 @@ Two paths, kept apart on purpose:
 
 Shape: VPC (2 AZs), ALB, ECS Fargate (api, web; Service Connect gives the api the name `api:3001`), RDS PostgreSQL, ECR (immutable tags), Secrets Manager, CloudWatch logs (30 days), one IAM deploy role per environment (trust limited to `repo:<owner>/<repo>:environment:<env>`). `dev` may serve plain HTTP on the ALB DNS name; other environments need a `domain` (or `allow_plain_http`). Non-dev environments are protected: deletion protection, final snapshot, `prevent_destroy` on the database.
 
-1. `push` to `main` deploys `dev`; a `v*` tag or a manual run deploys `prod`, which needs required reviewers on the GitHub Environment (the workflow cannot set this). That is the only protection of `prod`.
+1. `push` to `main` deploys `dev`; a `v*` tag or a manual run deploys `prod` **only** when the repository variable `PROD_DEPLOY` is `github`. Required reviewers on the GitHub Environment are the only approval of `prod`: a private repository has them on Enterprise only (public repositories on every plan), and on Free it has no environments at all. Without reviewers, `prod` is deployed by hand (`docs/runbook-deploy.md`). If the user has not said which applies, do not stop to ask: write the plan with `prod` by hand and list the question as an open item. `aws-deploy.sh` refuses a `NAME_PREFIX` of another environment.
 2. The job builds api and web, tags with the short SHA and pushes to ECR (an image that exists is not pushed again).
 3. `aws-deploy.sh`: checks the images, **takes an RDS snapshot** and waits, registers new task definitions (image only), **runs the migrations in a one-off task** (Spring Boot: Flyway through the `migrate` profile of the same image; Gin: goose through `/app/api migrate`), updates `api` then `web`, waits for stability, checks `/api/health` and `/`, keeps the 5 newest `predeploy` snapshots. A failed migration leaves the old release running; the database is never rolled back automatically.
 4. `aws-rollback.sh <env> [image-tag]` changes the image only. Restoring a snapshot is a separate runbook step with the user's confirmation, into a new instance.
@@ -19,7 +19,7 @@ Shape: VPC (2 AZs), ALB, ECS Fargate (api, web; Service Connect gives the api th
 - An AWS account, a person with permission to create VPC, IAM, RDS, ECS, ECR (not the agent).
 - `bootstrap` once per account (state bucket, OIDC provider); keep its local state file.
 - Per environment: edit `terraform.tfvars` (`github_repository`, `domain`, sizes), `terraform init -backend-config=...`, read `plan`, `apply`.
-- GitHub Environment variables from `terraform output -json github_variables`; required reviewers on `prod`.
+- GitHub Environment variables from `terraform output -json github_variables`; required reviewers and then `PROD_DEPLOY=github` for `prod` from GitHub.
 - DNS and ACM when there is a domain; the Sentry DSN secret when Sentry is on.
 
 ## What the module does not do (list as options, not as facts)

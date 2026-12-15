@@ -173,7 +173,8 @@ Mẹo tiết kiệm token: dùng opus cho yêu cầu, kiến trúc, plan; sonnet
 Preset mặc định deploy lên một VPS bằng Docker Compose, Caddy và GitHub Actions.
 
 1. Đọc `docs/runbook-deploy.md` để chuẩn bị server và secret.
-2. Trong Claude Code: `/cc:dev-deploy`. Skill khảo sát chỉ đọc, backup, rồi hỏi bạn xác nhận từng cổng.
+2. Đặt `DEPLOY_ENV` trong `.env` của mỗi server. `prod` chỉ deploy từ GitHub khi có required reviewer và biến `PROD_DEPLOY=github`; không thì deploy tay (xem runbook).
+3. Trong Claude Code: `/cc:dev-deploy`. Skill khảo sát chỉ đọc, backup, rồi hỏi bạn xác nhận từng cổng.
 
 Các script có sẵn: `scripts/deploy.sh`, `rollback.sh`, `backup.sh`.
 

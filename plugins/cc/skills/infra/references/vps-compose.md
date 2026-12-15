@@ -4,7 +4,7 @@
 
 One deploy path: `scripts/deploy.sh <env> <image-tag>` runs **on the server**; GitHub Actions calls it over ssh, and `dev-deploy` uses the same command. The agent never holds a production key.
 
-1. `push` to `main` deploys `dev`. `workflow_dispatch` or a `v*` tag deploys `prod`, which needs required reviewers on the GitHub Environment (the workflow cannot set this; it is in the checklist).
+1. `push` to `main` deploys `dev`. `workflow_dispatch` or a `v*` tag deploys `prod` **only** when the repository variable `PROD_DEPLOY` is `github`; `deploy.sh` also refuses an environment other than `DEPLOY_ENV` in the server's `.env`. Decide how `prod` is deployed with "Who can deploy prod" below, before designing the rest.
 2. Build api and web images, tag with the short SHA, push to GHCR with `GITHUB_TOKEN`.
 3. On the server: lock, record the running tag, pull, **back up the database and check the dump is readable**, run migrations (the one-off `migrate` service: `prisma migrate deploy` for NestJS, `alembic upgrade head` for FastAPI, `java -jar app.jar --spring.profiles.active=migrate` for Spring Boot: Flyway, `/app/api migrate` for Gin: goose; each only in this step and never when the app starts), `up -d --wait`, health check through the reverse proxy. A failure after migration prints rollback steps; the database is never rolled back automatically.
 4. A migration that fails leaves the old containers running. Prisma then refuses later deploys until `prisma migrate resolve`; Alembic, Flyway and goose undo the transaction. `docs/runbook-deploy.md` has the commands.
@@ -13,11 +13,23 @@ One deploy path: `scripts/deploy.sh <env> <image-tag>` runs **on the server**; G
 
 The web container is a Node server on port 3000 for Next.js and Nuxt, and nginx with static files on port 80 for React + Vite and Vue + Vite. Nuxt fixes `API_URL` when the image is built.
 
+## Who can deploy prod
+
+This depends on whether the repository is public or private and on its GitHub plan. If the user has not said, do not stop to ask: still write `docs/infra.md` with `prod` deployed by hand, list the question as an open item and ask it together with the approval.
+
+| Repository | `prod` |
+|---|---|
+| Public, or private on Enterprise | From GitHub: environment `prod` with required reviewers, then `PROD_DEPLOY=github` |
+| Private on Pro or Team (no required reviewers) | By hand from the operator's machine (`docs/runbook-deploy.md`). From GitHub only if the user accepts that nothing approves it; record that in `infra.md` |
+| Private on Free (no environments at all) | By hand. `dev` uses repository secrets and variables |
+
+Never put the `prod` key or host in a repository secret or variable: every run can read it and nobody approves it.
+
 ## First-time checklist to put in `docs/infra.md`
 
 - VPS with Docker (Ubuntu LTS, Docker >= 24, x86_64), a deploy user and an ssh key.
-- GitHub Environments `dev` and `prod`: secrets `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS`; variables `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_PATH`; required reviewers on `prod`.
-- `.env` on the server, created once by the user (`POSTGRES_PASSWORD`, `DOMAIN`, `SENTRY_DSN` if used).
+- GitHub, for each environment deployed from GitHub: secrets `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS`; variables `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_PATH` (per Environment; repository level only on a plan without environments, for `dev` alone). For `prod` from GitHub: required reviewers, then the repository variable `PROD_DEPLOY=github`.
+- `.env` on the server, created once by the user (`POSTGRES_PASSWORD`, `DEPLOY_ENV`, `DOMAIN`, `SENTRY_DSN` if used).
 - Private GHCR image: `docker login ghcr.io` on the server with a `read:packages` token.
 - Point DNS at the server first, then set `DOMAIN` (empty means plain HTTP).
 

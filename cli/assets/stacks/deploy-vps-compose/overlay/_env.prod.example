@@ -1,5 +1,7 @@
 # Copy to .env in DEPLOY_PATH on the server (once, by hand). Never commit it; the deploy never overwrites it.
 POSTGRES_PASSWORD=change-me-long-random
+# Which environment this server is: dev, staging or prod. deploy.sh refuses to deploy any other one here.
+DEPLOY_ENV=
 # Leave empty for plain HTTP. Point DNS at the server first, then set the domain.
 DOMAIN=
 # Empty disables error reporting.

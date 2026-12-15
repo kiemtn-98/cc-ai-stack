@@ -12,6 +12,13 @@ environment=${1:-}; tag=${2:-}
 [[ $tag =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]*$ ]] || die "invalid image tag '$tag'"
 [ -n "$IMAGE_PREFIX" ] || die "IMAGE_PREFIX is not set (for example ghcr.io/owner/repo)"
 
+# The server says which environment it is, so a run that reaches the wrong server stops here. This does not depend on
+# what GitHub offers: without per-environment secrets a "prod" run can be given the address of the dev server.
+# Quotes, spaces and a Windows line end are dropped: an environment name has none.
+server_environment=$(env_get DEPLOY_ENV | tr -d "\"' \t\r")
+[ -n "$server_environment" ] || die "DEPLOY_ENV is not set in $PWD/.env; add the line DEPLOY_ENV=$environment if this is the $environment server"
+[ "$server_environment" = "$environment" ] || die "asked to deploy '$environment', but this server is '$server_environment' (DEPLOY_ENV in .env); nothing was changed"
+
 exec 9> .deploy/lock
 flock -n 9 || die "another deploy is running"
 

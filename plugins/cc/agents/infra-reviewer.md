@@ -16,6 +16,7 @@ Checklist:
 - A readable backup is made and checked before migration; backup also leaves the server; restore is documented and says whether it was tested.
 - Migration runs before the services switch; a failure never rolls the database back automatically.
 - Nothing runs `down -v`, `volume prune` or similar.
+- `prod` is deployed from GitHub only with required reviewers (a private repository may have none on its plan); the `prod` key, host or role is never a repository secret or variable; each server's `.env` names its `DEPLOY_ENV`.
 - Production needs a human approval; `GITHUB_TOKEN` permissions are minimal; ssh host keys are checked, not disabled.
 - AWS (Terraform): RDS is not publicly accessible, encrypted, and has `deletion_protection` outside dev; security groups open only the ALB to 80/443, the tasks accept only the ALB, the database only the tasks; no IAM statement with `Action: "*"`, and `Resource: "*"` only for APIs that accept no resource; the deploy role trust names the repository and the GitHub Environment; no long-lived access key anywhere; the state bucket is versioned, encrypted and not public; logs have a retention; the password is not in the state.
 - Every environment and secret in the document matches what the files use.

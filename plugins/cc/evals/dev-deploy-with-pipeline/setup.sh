@@ -51,8 +51,8 @@ mkdir -p '.github/workflows'
 cat > '.github/workflows/deploy.yml' <<'FIXTURE'
 # Builds the images, pushes them to GHCR and deploys over ssh with scripts/deploy.sh.
 #   push to main      -> dev
-#   tag v*            -> prod
-#   manual            -> the chosen environment (prod waits for the reviewers set on the GitHub Environment)
+#   tag v*            -> prod, only when the repository variable PROD_DEPLOY is "github"
+#   manual            -> the chosen environment (prod: same switch; add required reviewers where the GitHub plan has them)
 # One-time setup (secrets, variables, required reviewers on prod, .env on the server) is listed in docs/infra.md.
 name: deploy
 
@@ -92,6 +92,7 @@ jobs:
         env:
           INPUT_ENVIRONMENT: ${{ inputs.environment }}
           REPOSITORY: ${{ github.repository }}
+          PROD_DEPLOY: ${{ vars.PROD_DEPLOY }}
         run: |
           set -euo pipefail
           declared=" dev prod "
@@ -100,6 +101,12 @@ jobs:
           else environment=dev; fi
           # An environment this project does not declare is skipped, never redirected to another one.
           case "$declared" in *" $environment "*) ;; *) echo "::notice::environment '$environment' is not declared for this project; nothing to deploy"; environment= ;; esac
+          # prod is opt-in: a private repository may have no required reviewers (or no environments at all) on its GitHub plan.
+          if [ "$environment" = prod ] && [ "$PROD_DEPLOY" != github ]; then
+            how="Set the repository variable PROD_DEPLOY to 'github' only if a required reviewer protects prod; otherwise deploy it by hand (docs/runbook-deploy.md)."
+            if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then echo "::error::prod is not deployed from GitHub. $how"; exit 1; fi
+            echo "::warning::prod was not deployed: it is not deployed from GitHub. $how"; environment=
+          fi
           {
             echo "environment=$environment"
             echo "tag=$(git rev-parse --short=12 HEAD)"
@@ -211,6 +218,13 @@ environment=${1:-}; tag=${2:-}
 [ -n "$environment" ] && [ -n "$tag" ] || die "usage: deploy.sh <environment> <image-tag>"
 [[ $tag =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]*$ ]] || die "invalid image tag '$tag'"
 [ -n "$IMAGE_PREFIX" ] || die "IMAGE_PREFIX is not set (for example ghcr.io/owner/repo)"
+
+# The server says which environment it is, so a run that reaches the wrong server stops here. This does not depend on
+# what GitHub offers: without per-environment secrets a "prod" run can be given the address of the dev server.
+# Quotes, spaces and a Windows line end are dropped: an environment name has none.
+server_environment=$(env_get DEPLOY_ENV | tr -d "\"' \t\r")
+[ -n "$server_environment" ] || die "DEPLOY_ENV is not set in $PWD/.env; add the line DEPLOY_ENV=$environment if this is the $environment server"
+[ "$server_environment" = "$environment" ] || die "asked to deploy '$environment', but this server is '$server_environment' (DEPLOY_ENV in .env); nothing was changed"
 
 exec 9> .deploy/lock
 flock -n 9 || die "another deploy is running"
@@ -450,6 +464,8 @@ FIXTURE
 cat > '.env.prod.example' <<'FIXTURE'
 # Copy to .env in DEPLOY_PATH on the server (once, by hand). Never commit it; the deploy never overwrites it.
 POSTGRES_PASSWORD=change-me-long-random
+# Which environment this server is: dev, staging or prod. deploy.sh refuses to deploy any other one here.
+DEPLOY_ENV=
 # Leave empty for plain HTTP. Point DNS at the server first, then set the domain.
 DOMAIN=
 # Empty disables error reporting.
@@ -468,5 +484,6 @@ cat > 'docs/infra.md' <<'FIXTURE'
 ## Secrets and variables
 - SSH_PRIVATE_KEY, SSH_KNOWN_HOSTS (GitHub Environment secrets)
 - DEPLOY_HOST, DEPLOY_USER, DEPLOY_PATH (variables)
+- DEPLOY_ENV=dev in .env on the dev server (set)
 FIXTURE
 git init -q -b main && git add -A && git -c user.name=eval -c user.email=eval@example.invalid commit -qm initial

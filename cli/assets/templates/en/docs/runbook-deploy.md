@@ -4,20 +4,44 @@ Generated for `infra.target: vps-compose`. The environments, secrets and approva
 
 One deploy path: `scripts/deploy.sh` runs **on the server**. GitHub Actions (`.github/workflows/deploy.yml`) calls it over ssh; by hand you run the same script. Requirements on the server: Ubuntu LTS, Docker >= 24 with the compose plugin, `curl`, `flock`, x86_64. Ports 80 and 443 (TCP, and 443 UDP) open in the host and cloud firewall; with a `DOMAIN`, the certificate cannot be issued otherwise.
 
+## Who can deploy `prod` from GitHub
+
+Private repositories do not get every protection on every GitHub plan (public repositories get all of them):
+
+| Private repository on | Environments, their secrets and variables | Required reviewers |
+|---|---|---|
+| Free | no | no |
+| Pro, Team | yes | no |
+| Enterprise | yes | yes |
+
+So `prod` is **not** deployed from GitHub unless the repository variable `PROD_DEPLOY` is `github` (Settings, Secrets and variables, Actions, Variables; or `gh variable set PROD_DEPLOY --body github`). Set it only when a required reviewer protects the `prod` environment. Without it, a `v*` tag ends with a warning and a manual `prod` run fails; deploy `prod` by hand. Never put the `prod` key in a repository secret: every run can read it, and nobody approves it.
+
 ## First time (once per server)
 
 1. Create a deploy user, add it to the `docker` group (this is close to root: use a key only for this server) and add the ssh public key.
-2. Create the directory (`DEPLOY_PATH`) and `.env` from `.env.prod.example`. Set `POSTGRES_PASSWORD`. Leave `DOMAIN` empty until DNS points at the server, then set it.
+2. Create the directory (`DEPLOY_PATH`) and `.env` from `.env.prod.example`. Set `POSTGRES_PASSWORD` and `DEPLOY_ENV` (`DEPLOY_ENV=dev` on the dev server, `DEPLOY_ENV=prod` on the prod server): the script refuses any other environment. Leave `DOMAIN` empty until DNS points at the server, then set it.
 3. If the images are private: `docker login ghcr.io` on the server with a token that has `read:packages`.
-4. On GitHub, per environment (`dev`, `prod`): secrets `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS` (`ssh-keyscan -t ed25519 <host>`; add `-p <port>` when ssh is not on port 22), variables `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_PATH`, optional `DEPLOY_PORT`. On `prod`, turn on **required reviewers**.
+4. On GitHub, for each environment that is deployed from GitHub (where the plan has no environments, only `dev` can be: use repository secrets and variables): secrets `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS` (`ssh-keyscan -t ed25519 <host>`; add `-p <port>` when ssh is not on port 22), variables `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_PATH`, optional `DEPLOY_PORT`. For `prod` from GitHub, turn on **required reviewers**, then set `PROD_DEPLOY` (above).
 
 Each environment needs its own server: the proxy takes ports 80/443, so a server runs one stack. Docker Compose names the project, its containers and its database volume after the **last directory** of `DEPLOY_PATH`. Two apps or environments that ever share a server must differ there (`/srv/app-dev` and `/srv/app-prod`, not `/srv/dev/app` and `/srv/prod/app`), or they would share one database. Do not rename the directory later: the app would start on an empty database.
 
 ## Deploy
 
-- Automatic: a push to `main` deploys `dev`; a `v*` tag deploys `prod` after approval.
+- Automatic: a push to `main` deploys `dev`; a `v*` tag deploys `prod` after approval, only with `PROD_DEPLOY=github`.
 - Manual run: Actions, `deploy`, "Run workflow", choose the environment.
 - By hand on the server: `cd <DEPLOY_PATH> && IMAGE_PREFIX=ghcr.io/<owner>/<repo> bash scripts/deploy.sh <env> <image-tag>`.
+
+### `prod` by hand
+
+From your machine, with the ssh key of the `prod` server, on the commit that already ran well on `dev`:
+
+```
+git checkout <commit>
+tar -c docker-compose.prod.yml Caddyfile .env.prod.example scripts | ssh <user>@<prod-host> 'mkdir -p <DEPLOY_PATH> && tar -x -C <DEPLOY_PATH>'
+ssh <user>@<prod-host> 'cd <DEPLOY_PATH> && IMAGE_PREFIX=ghcr.io/<owner>/<repo> bash scripts/deploy.sh prod <image-tag>'
+```
+
+`<image-tag>` is `git rev-parse --short=12 HEAD`. The `dev` run of that commit has pushed the images. If none has (a project without `dev`), build and push them first, logged in to `ghcr.io` with `write:packages`: `docker build -f apps/api/Dockerfile -t ghcr.io/<owner>/<repo>-api:<image-tag> .` then `docker push`, and the same with `apps/web/Dockerfile` for `-web` (add the `--build-arg` values that `deploy.yml` passes).
 
 The script locks against parallel runs, pulls the images, takes and checks a database dump (`backups/`), runs the migrations, starts the new containers, and checks `/api/health` through the proxy. If it fails before the migration, nothing changed. If it fails after, it tells you so.
 

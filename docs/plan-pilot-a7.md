@@ -1,6 +1,6 @@
 # Pilot A7 — dự án thật từ repo trống đến deploy đầu tiên
 
-- **Trạng thái:** Plan, chờ người dùng tạo dự án pilot
+- **Trạng thái:** Đang chạy (bắt đầu 2026-12-15)
 - **Ngày tạo:** 2026-12-15
 - **Bản kiểm:** CLI và plugin `cc` `0.14.1`
 - **Nguồn:** mục A7 trong [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md), [`remaining-work.md`](remaining-work.md) #4, C-VPS-01 trong [`plan-phase-3b.md`](plan-phase-3b.md), [`guide-new-project.md`](guide-new-project.md)
@@ -15,7 +15,7 @@ Kiểm xem `cc-ai-stack` và plugin `cc` có dẫn được một dự án thậ
 | Ngoài phạm vi | AWS, Expo/EAS, `adopt`, Windows, auth `self-jwt` sinh sẵn (6a chưa làm) |
 | Preset | T1: `nest-next-pg` (đề xuất) hoặc `nest-react-pg` |
 
-Cả hai backend khai báo `auth: self-jwt` nhưng `scaffold` chưa sinh phần auth. Nếu dự án cần đăng nhập thì auth là một feature làm trong pilot.
+`scaffold` chưa sinh phần auth, dù khai báo `self-jwt` hay `self-session`. Nếu dự án cần đăng nhập thì auth là một feature làm trong pilot.
 
 ## 2. Ảnh hưởng và rủi ro
 
@@ -25,7 +25,7 @@ Plan này không sửa code trong repo. Lỗi tìm được sẽ tạo việc s�
 |---|---|
 | Repo `cc-ai-stack` là PUBLIC | Không ghi vào đây tên dự án, domain, IP, nghiệp vụ, code hay log chưa lọc của dự án pilot |
 | Mỗi môi trường cần server riêng (proxy chiếm cổng 80/443) | Quyết định ở bước 0: 2 VPS cho `dev` và `prod`, hoặc 1 VPS và chỉ khai báo 1 môi trường |
-| GitHub có thể không cho bật required reviewers với repo private ở gói đang dùng | Kiểm ở bước 0. Nếu không bật được thì ghi nhận là phát hiện của pilot, vì runbook đang coi đó là bước bắt buộc cho `prod` |
+| Repo private gói Free, Pro, Team không bật được required reviewers; gói Free còn không có environment (tài liệu GitHub, kiểm 2026-12-15) | Xem phát hiện F-01 ở mục 8 |
 | Deploy thật `vps-compose` chưa từng chạy | Lần đầu làm trên server chưa có dữ liệu cần giữ |
 | Mất dữ liệu | Không chạy `docker compose down -v`, `docker volume rm`, `docker volume prune` |
 
@@ -63,7 +63,7 @@ Mức độ lỗi: `chặn` (không đi tiếp được), `lớn` (có đường
 ### Bước 1 — Khởi tạo
 
 - [ ] `npx cc-ai-stack@latest init <tên> --preset nest-next-pg --lang vi`, chọn môi trường theo bước 0
-- [ ] `.claude/project.yaml`, `CLAUDE.md`, `AGENTS.md` đúng với câu trả lời
+- [ ] `.claude-stack/project.yaml`, `CLAUDE.md`, `AGENTS.md` đúng với câu trả lời
 - [ ] Mở `claude`, tin cậy marketplace, các lệnh `/cc:*` có mặt
 - [ ] Tạo repo GitHub (`gh repo create ...`)
 
@@ -93,7 +93,7 @@ Mức độ lỗi: `chặn` (không đi tiếp được), `lớn` (có đường
 
 ### Bước 5 — Deploy đầu tiên (`/cc:dev-deploy`, theo `docs/runbook-deploy.md`)
 
-- [ ] User deploy, `DEPLOY_PATH`, `.env` trên server (đặt `POSTGRES_PASSWORD`)
+- [ ] User deploy, `DEPLOY_PATH`, `.env` trên server (đặt `POSTGRES_PASSWORD`, và `DEPLOY_ENV` từ bản `0.14.2`)
 - [ ] Secret `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS`; variable `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_PATH` cho từng environment
 - [ ] Server pull được image từ GHCR
 - [ ] `deploy.yml` build và deploy thành công
@@ -120,7 +120,7 @@ Mức độ lỗi: `chặn` (không đi tiếp được), `lớn` (có đường
 
 | # | Tiêu chí | Cách kiểm |
 |---|---|---|
-| 1 | Bắt đầu từ repo trống, dùng preset T1 | `git log` đầu tiên, `.claude/project.yaml` |
+| 1 | Bắt đầu từ repo trống, dùng preset T1 | `git log` đầu tiên, `.claude-stack/project.yaml` |
 | 2 | App chạy trên VPS qua HTTPS, do `deploy.yml` đưa lên | `/api/health`, run trên GitHub Actions |
 | 3 | Ít nhất 1 feature đi hết vòng ma trận → plan → code → review → PR → deploy | File trong `docs/` và PR |
 | 4 | Không có can thiệp `SỬA-SKILL` | Nhật ký |
@@ -191,9 +191,9 @@ Không có theo dõi nền: tiến độ chỉ được cập nhật khi bạn y
 
 | Bước | Trạng thái | Ngày |
 |---|---|---|
-| 0 Chuẩn bị | Chưa | |
-| 1 Khởi tạo | Chưa | |
-| 2 Kickoff | Chưa | |
+| 0 Chuẩn bị | Đang: đã chốt số VPS và cách deploy `prod`; còn domain, mua VPS | 2026-12-15 |
+| 1 Khởi tạo | Đang: `init` `0.14.1` xong, chưa có repo GitHub | 2026-12-15 |
+| 2 Kickoff | Đang: PRD và kiến trúc đã duyệt, `infra.md` chờ duyệt; còn scaffold, backlog | 2026-12-15 |
 | 3 Chạy local | Chưa | |
 | 4 Feature đầu tiên | Chưa | |
 | 5 Deploy đầu tiên | Chưa | |
@@ -202,6 +202,8 @@ Không có theo dõi nền: tiến độ chỉ được cập nhật khi bạn y
 
 | Phát hiện | Loại | Mức độ | Test / eval / việc theo dõi | Bản vá |
 |---|---|---|---|---|
-| Chưa có | | | | |
+| F-01: `deploy.yml`, skill `infra` và runbook giả định có environment secret và required reviewers. Với secret ở mức repository, chạy `prod` sẽ deploy vào server của `dev` | SỬA-CODE (dự kiến) | lớn | Đã sửa, có test: [`plan-deploy-prod-guard.md`](plan-deploy-prod-guard.md) | Chờ phát hành `0.14.2` |
+| F-02: `docker-compose.prod.yml` cho API dùng chung tài khoản superuser với migration | SỬA-CODE (dự kiến) | lớn | Chưa làm: cân nhắc tách tài khoản trong pack `deploy-vps-compose` | Chưa |
+| F-03: `backup.sh` không mã hoá, không hẹn giờ, chỉ chép ra ngoài bằng `rsync` | Yêu cầu thêm | nhỏ | Chưa làm: việc theo dõi | Chưa |
 
 Kết luận: chưa có.

@@ -33,6 +33,16 @@ load_config() {
   APP_URL=${APP_URL%/}
 }
 
+# Terraform names everything <name>-<environment>. Variables of another environment (GitHub repository variables are
+# shared by every run) must not be used under this one's name.
+check_target() {
+  local hint="nothing was changed (see docs/runbook-deploy.md)"
+  [[ $NAME_PREFIX == *-"$1" ]] || die "NAME_PREFIX '$NAME_PREFIX' does not belong to '$1'; $hint"
+  [ "$ECS_CLUSTER" = "$NAME_PREFIX" ] || die "ECS_CLUSTER '$ECS_CLUSTER' is not '$NAME_PREFIX'; $hint"
+  [ "$DB_INSTANCE_ID" = "$NAME_PREFIX" ] || die "DB_INSTANCE_ID '$DB_INSTANCE_ID' is not '$NAME_PREFIX'; $hint"
+  [ "${ECR_PREFIX#*/}" = "$NAME_PREFIX" ] || die "ECR_PREFIX '$ECR_PREFIX' does not end with '/$NAME_PREFIX'; $hint"
+}
+
 # ECR_PREFIX is <registry>/<repository prefix>; the repositories are <repository prefix>-api and -web.
 image_uri() { echo "$ECR_PREFIX-$1:$2"; }
 repository_name() { local path=${ECR_PREFIX#*/}; echo "$path-$1"; }

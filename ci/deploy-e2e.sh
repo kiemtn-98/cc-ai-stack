@@ -72,6 +72,16 @@ grep -q "missing .env" "$work/noenv.log" || { cat "$work/noenv.log"; fail "missi
 ssh_vps "test -f '$DEPLOY_PATH/.env.prod.example'" || fail ".env.prod.example was not copied to the server"
 ssh_vps "printf 'POSTGRES_PASSWORD=e2e-secret\nDOMAIN=\nBACKUP_KEEP=2\n' > '$DEPLOY_PATH/.env'"
 
+say "the server must name its environment, and refuses another one before anything starts"
+if deploy t1 > "$work/noname.log" 2>&1; then fail "deploy succeeded without DEPLOY_ENV"; fi
+grep -q "DEPLOY_ENV is not set" "$work/noname.log" || { cat "$work/noname.log"; fail "the missing DEPLOY_ENV was not what stopped the deploy"; }
+ssh_vps "echo DEPLOY_ENV=dev >> '$DEPLOY_PATH/.env'"
+if bash scripts/ci-deploy.sh prod t1 > "$work/wrongenv.log" 2>&1; then fail "a prod deploy succeeded on the dev server"; fi
+grep -q "this server is 'dev'" "$work/wrongenv.log" || { cat "$work/wrongenv.log"; fail "the wrong environment was not what stopped the deploy"; }
+# Assigned first, so a failing ssh stops the script instead of looking like "no containers".
+started=$(ssh_vps "docker ps -aq")
+[ -z "$started" ] || fail "a refused deploy started containers"
+
 env_sum=$(ssh_vps "md5sum < '$DEPLOY_PATH/.env'")
 running_tag() { ssh_vps "cd $DEPLOY_PATH && docker inspect --format '{{index .Config.Labels \"e2e.tag\"}}' \$(docker compose -f docker-compose.prod.yml ps -q api)"; }
 
