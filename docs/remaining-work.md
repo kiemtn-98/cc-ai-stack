@@ -44,7 +44,7 @@ Ký hiệu: **P0** nên làm ngay, **P1** làm tiếp theo, **P2** làm khi có 
 
 1. **Đợt A (≈ 1–1,5 ngày, P0):** #1 → #2, song song với #3 khi người dùng có Codex/Cursor. Kết quả: phát hành `0.14.0` gồm statusline, incident/postmortem, hỗ trợ 5 agent.
 2. **Đợt B (≈ 1,5–2,5 ngày, P1):** #4 + #6. Tạo dữ liệu thật, sửa lỗi pilot thành test. Có thể chạy xen kẽ đợt C vì #4 chờ người dùng chuẩn bị VPS.
-3. **Đợt C (≈ 14 ngày, P1):** #5, mỗi mốc M1–M4 một PR, phát hành `0.15.0`.
+3. **Đợt C (≈ 14 ngày, P1):** #5, mỗi mốc M1–M4 một PR, phát hành `0.16.0` (sau 6g, `0.15.0`).
 4. **Đợt D (khi có điều kiện, P2):** #7, #8 (cần tài khoản), #9, #10 (tự động hoá, làm được bất cứ lúc nào).
 5. **Đợt E (P3):** #12 sau đợt B, #11 sau đợt C, rồi #13, #14, #15.
 
@@ -130,6 +130,7 @@ Workflow `release` chạy đạt cả lượt `dry_run` và lượt thật. npm 
 |---|---|---|
 | Sửa eval `dev-bugfix-failing-test-first` (0,40 trên cả `main`) | P2 | Sandbox eval trên máy chạy không chạy được Bash (`apply-seccomp ... Permission denied`); grader chỉ nhận `src/cart.test.mjs` |
 | Hook chặn xoá volume cho Cursor/Codex | P3 | Hiện chỉ Claude Code có hook; agent khác chỉ có quy tắc dạng văn bản. Cần plan riêng |
+| 6g: UI, form và skill giao diện cho web | P1 | Plan [`plan-phase-6g-web-ui.md`](plan-phase-6g-web-ui.md), đã duyệt, chưa triển khai. Làm trước auth (#5), phát hành `0.15.0` |
 | Kiểm `rm -sf db-test` trên Compose mới hơn | P3 | Trên v2.3.3 lần đầu chỉ dừng container |
 
 **Tiếp theo:** #4, pilot A7.

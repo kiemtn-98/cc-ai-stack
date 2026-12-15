@@ -410,6 +410,7 @@ Mỗi stack một plan riêng, theo thứ tự ưu tiên, dùng bảng pack làm
   - 6f — Chạy song song (`cc-ai-stack worktree`, slot cổng/DB), làm sau 6a: [`plan-phase-6f-parallel-agents.md`](plan-phase-6f-parallel-agents.md) (≈4,5 ngày).
 - `add` cho các module chưa có stack pack (auth, cache, queue…) và deploy cho dự án `adopt`.
   - 6a — Auth `self-jwt` (pack cho 4 backend + web React/Vue + Expo, `add auth self-jwt`, scaffold dựng sẵn). Plan chi tiết: [`plan-phase-6-auth.md`](plan-phase-6-auth.md) (đã duyệt 2026-12-14 theo đề xuất, ≈14 ngày).
+- 6g — UI, form và skill giao diện cho web, làm trước 6a: [`plan-phase-6g-web-ui.md`](plan-phase-6g-web-ui.md) (đã duyệt 2026-12-15 theo đề xuất, phát hành `0.15.0`).
 - Tag `v1.0` khi pilot (A7) thành công.
 
 ## 8. Quy ước viết skill (áp dụng cho mọi skill mới)

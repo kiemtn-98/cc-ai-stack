@@ -1,0 +1,182 @@
+# Plan: Giai đoạn 6g — UI, form và skill giao diện cho web
+
+- **Trạng thái:** Đã duyệt 2026-12-15 theo đề xuất, chưa triển khai
+- **Ngày tạo:** 2026-12-15
+- **Plan tổng:** [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md) (giai đoạn 6)
+- **Liên quan:** [`plan-phase-6-auth.md`](plan-phase-6-auth.md) (màn đăng nhập sẽ dùng lại phần này), [`plan-pilot-a7.md`](plan-pilot-a7.md)
+- **Cỡ task:** **L**, chia 3 phần, mỗi phần một PR và có review độc lập
+
+## 1. Mục tiêu
+
+Dự án web sinh ra có giao diện gọn, thông dụng và dùng được ngay; form có validate theo schema; agent có quy tắc để các màn làm sau giữ cùng một kiểu.
+
+**Xong khi:**
+
+1. Cả bốn stack web (Next.js, React + Vite, Vue + Vite, Nuxt) sinh ra có Tailwind, khung trang, sáng/tối, đủ trạng thái đang tải, rỗng, lỗi.
+2. Stack React có component shadcn/ui trong code của dự án và `components.json` để thêm component về sau.
+3. Form "items" validate bằng zod, báo lỗi cạnh ô nhập, đọc được bằng screen reader.
+4. Plugin `cc` có skill `ui`, được gọi khi task đụng tới màn hình.
+5. Lựa chọn nào gắn T1 trong catalog thì `scaffold` sinh được thật.
+
+**Ngoài phạm vi:** MUI, Ant Design, Chakra; sinh TanStack Router và Zustand; shadcn-vue; giao diện mobile Expo; tự nâng cấp UI cho dự án đã sinh.
+
+## 2. Hiện trạng (khảo sát 2026-12-15)
+
+| Chỗ | Hiện trạng |
+|---|---|
+| `planScaffold` | `frontend.ui` chỉ được sinh khi là Tailwind + Next.js; mọi trường hợp khác vào danh sách "khai báo nhưng không sinh" |
+| Preset | Cả 9 preset khai báo `ui: [tailwind]`, nên 3 stack còn lại khai báo mà không có |
+| Catalog | `shadcn` và `zustand` gắn T1 nhưng không có pack |
+| Màn "items" | Hai bản: `web-common` (React), `web-common-vue`. Một ô nhập, chống gửi đúp bằng cờ đồng bộ |
+| Hợp đồng e2e | `smoke.spec.ts` dùng chung cho 4 stack: nhãn `New item`, nút `Add`, không tràn ngang ở 320 px, bấm đúp chỉ thêm một lần |
+| Pack Sentry | Không ghi đè file giao diện nào của màn chính, nên không xung đột |
+| `update` | File trong `apps/web/src` là `seed`, không bị `update` đụng tới |
+
+**Đã thử trong thư mục tạm** (`create-vite` 9.4.0, Vite 8, Tailwind 4.3.5, `shadcn` 4.24.1):
+
+- `shadcn init` và `add` chạy được không cần tương tác, `build` đạt.
+- `lint` **lỗi** ở `button.tsx` (`react-refresh/only-export-components`).
+- Lệnh tự thêm `shadcn`, `cn`, `@fontsource-variable/geist`, `tw-animate-css` vào `dependencies` với phiên bản `^`, trái cách ghim cứng của repo.
+
+**Tương thích đã kiểm bằng `npm view`:**
+
+| Gói | Kết quả |
+|---|---|
+| `@hookform/resolvers` 7.0.20 | Nhận zod 3.25+ và 4 |
+| `@vee-validate/zod` 4.15.1 | Chỉ nhận zod 3.24+, **không nhận zod 4** |
+| `nestjs-zod` 5.6.0 | Chỉ nhận NestJS 10, 11; repo sinh bằng CLI NestJS 12 |
+| `@tailwindcss/vite` 4.3.5 | Nhận Vite 5.2 đến 8 |
+
+## 3. Quyết định thiết kế
+
+### 3.1 UI
+
+| Phương án | Ưu | Nhược | Chọn |
+|---|---|---|---|
+| A. Chạy `shadcn` CLI lúc scaffold | Luôn mới | Nội dung lấy từ registry lúc chạy nên không tái lập được; phiên bản `^`; phải sửa lỗi lint sau khi sinh | Không |
+| **B. Chép sẵn component vào pack**, kèm `components.json` | Tái lập được, ghim phiên bản, test được; người dùng vẫn chạy `shadcn add` để thêm | Phải tự cập nhật bản chép | **Có** |
+| C. Dùng MUI hoặc Ant Design làm mặc định | Nhiều component sẵn | Nặng, khó đổi kiểu, chỉ cho React | Không |
+
+- Tailwind là nền cho cả bốn stack, như Next.js hiện nay. Vite và Vue dùng `@tailwindcss/vite`; Nuxt thêm cùng plugin qua `vite.plugins`.
+- Chỉ chép component màn mẫu dùng tới: button, input, label, field, card, table, alert, skeleton. Không chép dư.
+- Dùng font hệ thống, không thêm gói font. Bỏ gói nào mà bản chép không cần.
+- Sáng/tối theo `prefers-color-scheme` qua biến CSS; chưa có nút chuyển.
+- Giữ ghi chú nguồn và giấy phép của shadcn/ui trong pack (kiểm giấy phép khi làm).
+- `shadcn` chỉ hiện khi frontend là Next.js hoặc React + Vite. Preset React đổi thành `[tailwind, shadcn]`, preset Vue giữ `[tailwind]`.
+- `zustand` hạ xuống T2 cho đúng thực tế.
+
+### 3.2 Tránh nhân tổ hợp
+
+UI và form là hai lựa chọn độc lập. Nếu mỗi pack ghi đè cả màn "items" thì phải bảo trì mọi tổ hợp. Vì vậy tách màn thành `item-form` và `item-list`, cùng import `@/components/ui/*`:
+
+- Pack gốc cung cấp component đơn giản bằng Tailwind.
+- Pack `ui-shadcn` thay các file component đó, giữ nguyên tên và props mà màn mẫu dùng.
+- Pack form chỉ thay `item-form`.
+
+Cần thêm alias `@/` cho React + Vite (Vite, tsconfig, Vitest).
+
+### 3.3 Form
+
+Trường mới `frontend.forms`, mặc định `none` khi thiếu để manifest cũ vẫn hợp lệ.
+
+| Stack | Đề xuất | Lý do |
+|---|---|---|
+| Next.js, React + Vite | `react-hook-form` + `zod` 4 + `@hookform/resolvers` | Phổ biến, tương thích |
+| Vue, Nuxt | `@tanstack/vue-form` + `zod` 4 | `@vee-validate/zod` kẹt ở zod 3. Chốt sau bước thử ở P0; phương án lùi là composable nhỏ gọi `schema.safeParse` |
+
+- Schema của màn mẫu khớp `CreateItemDto`: cắt khoảng trắng, bắt buộc, tối đa 200 ký tự, không chứa ký tự NUL.
+- **Server vẫn là nơi quyết định.** Không dùng chung schema với backend: ba trong bốn backend không phải TypeScript, và `nestjs-zod` chưa nhận NestJS 12. Có test giữ giới hạn ở client khớp với API.
+- Giữ cờ chống gửi đúp hiện có, vì trạng thái "đang gửi" của thư viện chỉ cập nhật ở lần render sau.
+- Gắn lỗi theo từng trường do server trả về: chưa làm, vì chưa khảo sát định dạng lỗi của bốn backend.
+
+### 3.4 Skill `ui`
+
+| Nguồn | Nhận xét | Dùng thế nào |
+|---|---|---|
+| **Skill `cc:ui` tự viết** | Bám đúng component và token của dự án | Mặc định |
+| [Skill](https://ui.shadcn.com/docs/skills) và [MCP](https://ui.shadcn.com/docs/mcp) chính thức của shadcn | Giúp agent tra đúng component | Gợi ý cài, không tự cài |
+| `frontend-design` của Anthropic (marketplace `claude-plugins-official`) | Yêu cầu thiết kế khác biệt, "take aesthetic risk", tránh kiểu mặc định: **ngược** với mục tiêu thông dụng | Chỉ gợi ý cho landing page |
+
+Plugin Claude Code khai báo được phụ thuộc, nhưng phụ thuộc khác marketplace cần allowlist và có thể làm `cc` không nạp được. Vì vậy không thêm phụ thuộc, chỉ ghi lệnh cài trong skill và README.
+
+Nội dung `cc:ui`:
+
+1. Đọc `components.json`, token CSS và các màn đang có trước khi viết.
+2. Dùng lại component; thiếu thì thêm bằng `shadcn add` (React) và kiểm diff.
+3. Mẫu cho màn hay gặp: danh sách có lọc và phân trang, form tạo/sửa, chi tiết, xác nhận xoá.
+4. Mỗi màn đủ trạng thái tải, rỗng, lỗi, không có quyền.
+5. Sàn chất lượng: nhãn cho ô nhập, thấy được focus, đi được bằng bàn phím, đủ tương phản, dùng được ở 320 px.
+6. Chụp màn ở hai cỡ và hai chế độ sáng/tối để tự kiểm, giới hạn số ảnh để tiết kiệm token.
+7. Ghi quyết định về màu, mật độ, bố cục vào `docs/ui.md`.
+
+`dev-implement` và `dev-workflow` trỏ tới `ui` khi task có màn hình. Agent khác nhận cùng quy tắc qua `agent-rules`.
+
+## 4. Các phần
+
+| Phần | Nội dung | Đầu ra |
+|---|---|---|
+| **P0 Thử** | `@tanstack/vue-form` + zod 4 trên Vue và Nuxt (SSR); Tailwind trên Nuxt; `components.json` chép sẵn vẫn chạy được `shadcn add` | Chốt 3.1, 3.3, cập nhật plan |
+| **P1 UI** | Tailwind cho 3 stack, tách màn mẫu, khung trang, pack `ui-shadcn`, sửa catalog và preset, kiểm a11y trong e2e | PR 1 |
+| **P2 Form** | Trường `frontend.forms`, pack `forms-react` và `forms-vue`, `detect`, i18n, preset | PR 2 |
+| **P3 Skill** | `cc:ui`, nối vào `dev-implement`, `dev-workflow`, `agent-rules`, eval, README hai bản | PR 3 |
+| **Phát hành** | CHANGELOG, `release-check`, RC lên `next` rồi bản chính | Cần bạn duyệt |
+
+**Thời gian nếu tôi làm:** khoảng 3–4 giờ. Phần viết chỉ chừng nửa giờ (khoảng 200 nghìn token); còn lại là cài gói, scaffold thử bốn stack, chạy eval và chờ `scaffold-e2e`. Chưa gồm thời gian bạn duyệt từng PR. Sai số lớn nhất nằm ở số vòng CI phải chạy lại.
+
+## 5. Ảnh hưởng
+
+| Vùng | File |
+|---|---|
+| CLI | `catalog.ts`, `ids.ts`, `schema.ts`, `plan.ts`, `stacks.ts`, `detect/rules.ts`, i18n, 9 preset |
+| Pack | `ts-react-vite`, `ts-nextjs`, `ts-vue-vite`, `ts-nuxt`, `web-common`, `web-common-vue`, `web-e2e`; mới: `ui-shadcn`, `forms-react`, `forms-vue` |
+| Plugin | Skill mới `ui`; `dev-implement`, `dev-workflow`, `scaffold` |
+| Test | Snapshot của mọi preset, `scaffold-e2e` |
+
+**Dự án đã sinh:** `update` không đổi giao diện. Muốn dùng thì theo hướng dẫn trong skill `ui`. `add` cho UI và form để sau, vì các file này người dùng thường đã sửa.
+
+| Rủi ro | Cách xử lý |
+|---|---|
+| CLI cũ không đọc được manifest có `frontend.forms` (schema chặt) | Ghi ở CHANGELOG; hướng dẫn dùng `@latest` |
+| Bản chép shadcn lỗi thời | Ghi phiên bản nguồn; kiểm mỗi lần nâng `versions.json` |
+| Coverage của dự án sinh ra giảm | `coverage.include` giữ ở `src/items`; component chép không tính, nhưng phải qua lint và typecheck |
+| Nuxt SSR lệch khi hydrate form | Giữ cờ `ready` và test SSR hiện có |
+| `ui` tranh lượt với `dev-workflow` | Eval cho cả trường hợp không được gọi |
+
+## 6. Ma trận test
+
+| ID | Case | Ưu tiên | Mức |
+|---|---|---|---|
+| UI-01 | 4 stack: có Tailwind, danh sách "không sinh" hết `tailwind` | P0 | Unit |
+| UI-02 | React + `shadcn`: có component và `components.json`; React không `shadcn`: vẫn build được | P0 | Unit, e2e CI |
+| UI-03 | Vue hoặc Nuxt không chọn được `shadcn`; manifest viết tay vẫn báo rõ là không sinh | P0 | Unit |
+| UI-04 | `smoke.spec.ts` hiện có đạt, không sửa assertion | P0 | e2e, 4 stack |
+| UI-05 | Không lỗi axe mức serious, critical ở sáng và tối | P1 | e2e |
+| UI-06 | Đủ trạng thái tải, rỗng, lỗi | P1 | Unit trong dự án sinh |
+| UI-07 | Mọi lựa chọn T1 của `frontend.*` đều được sinh | P0 | Unit, chống tái diễn |
+| UI-08 | `shadcn add` chạy được trên dự án sinh ra | P1 | CI hằng đêm |
+| FM-01 | Để trống, chỉ khoảng trắng: hiện lỗi, không gọi API | P0 | Unit trong dự án sinh |
+| FM-02 | 200 ký tự được, 201 bị chặn, ký tự NUL bị chặn | P0 | Unit |
+| FM-03 | Lỗi nối với ô nhập (`aria-invalid`, `aria-describedby`), focus về ô lỗi | P1 | Unit |
+| FM-04 | Gửi đúp chỉ tạo một request | P0 | Unit, e2e |
+| FM-05 | Server trả lỗi: giữ nội dung đã nhập, hiện thông báo | P0 | Unit |
+| FM-06 | Manifest cũ không có `forms` vẫn đọc được | P0 | Unit |
+| FM-07 | Giới hạn ở client khớp với API | P1 | e2e |
+| FM-08 | 4 tổ hợp React (có/không `shadcn` × có/không form) lint, typecheck, build đạt | P0 | CI |
+| SK-01 | "làm màn danh sách đơn hàng" gọi `ui` và dùng component có sẵn | P0 | Eval |
+| SK-02 | Task chỉ có backend không gọi `ui` | P0 | Eval |
+| SK-03 | Yêu cầu tiếng Việt; không sửa code khi plan chưa duyệt | P1 | Eval |
+
+Round 1: test ở trên và coverage `cli/` không giảm. Round 2 (Chrome) và Round 3 (Playwright) chạy trên dự án sinh từ `nest-react-pg` và `nest-nuxt-pg`.
+
+## 7. Thứ tự với việc khác
+
+1. **PR #98** xong trước, vì cùng đụng snapshot.
+2. **Trước auth (6a):** màn đăng nhập, đăng ký dùng luôn component và form này, khỏi viết hai lần.
+3. **Pilot A7:** không đổi gói web giữa chừng. Nếu pilot scaffold trước khi phần này phát hành thì ghi thiếu sót UI vào nhật ký và thêm UI qua task trong backlog.
+
+## 8. Quyết định đã chốt (2026-12-15, theo đề xuất)
+
+1. **Form:** bật sẵn trong mọi preset.
+2. **shadcn/ui:** mặc định cho preset React; preset Vue chỉ có Tailwind.
+3. **Phiên bản:** phần này phát hành là `0.15.0`, auth (6a) dời sang `0.16.0`.
+4. **Pilot A7:** chạy tiếp với bản hiện có, không chờ phần này.
