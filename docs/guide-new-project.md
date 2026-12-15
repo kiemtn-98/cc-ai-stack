@@ -39,6 +39,8 @@ claude plugin update cc@cc-ai-stack
 ```
 
 > **Về phiên bản:** quy tắc "không tự xoá volume Docker" có từ `0.14.1`. Kiểm tra bản mới nhất trên npm bằng `npm view cc-ai-stack version`. Dự án tạo bằng bản cũ hơn lấy quy tắc này bằng `npx cc-ai-stack@latest update`.
+>
+> Từ `0.14.2`, file `.env` trên mỗi server phải có `DEPLOY_ENV=dev` (hoặc `staging`, `prod`), và `prod` chỉ tự deploy từ GitHub khi biến repository `PROD_DEPLOY` là `github` (chỉ đặt khi `prod` có required reviewer).
 
 Tuỳ chọn, hiện bước đang làm trên thanh trạng thái của Claude Code:
 

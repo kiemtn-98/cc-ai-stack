@@ -1,6 +1,6 @@
 # Chặn deploy nhầm môi trường và không phụ thuộc required reviewers (F-01)
 
-- **Trạng thái:** Đã triển khai M1, M2 và review độc lập (2026-12-15); còn M0 và phát hành `0.14.2` (eval `dev-deploy-with-pipeline` đã đạt)
+- **Trạng thái:** Đã triển khai M1, M2 và review độc lập (2026-12-15); Đã phát hành `0.14.2` (2026-12-15); còn M0
 - **Ngày tạo:** 2026-12-15
 - **Nguồn:** phát hiện F-01 trong [`plan-pilot-a7.md`](plan-pilot-a7.md)
 - **Phát hành dự kiến:** CLI và plugin `cc` `0.14.2`
