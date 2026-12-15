@@ -134,6 +134,8 @@ Workflow `release` chạy đạt cả lượt `dry_run` và lượt thật. npm 
 | 6g: UI, form và skill giao diện cho web | P1 | Plan [`plan-phase-6g-web-ui.md`](plan-phase-6g-web-ui.md), đã duyệt, chưa triển khai. Làm trước auth (#5), phát hành `0.15.0` |
 | 6h: nền tảng backend (định dạng lỗi, log và mã request, phân trang, biến môi trường, header) | P1 | Plan [`plan-phase-6h-backend-foundation.md`](plan-phase-6h-backend-foundation.md), đã duyệt, chưa triển khai. Làm sau 6g, trước auth (#5), phát hành `0.16.0` |
 | 6i: giao diện và form cho mobile (Expo) | P2 | Làm sau 6g để dùng lại quyết định về form. Cần plan riêng: `react-hook-form` + zod, `ApiError` và timeout cho hàm gọi API, file màu chung và chế độ tối (hiện màu viết cứng, nền luôn trắng), vài component cơ bản, báo mất mạng và tải lại khi có mạng. Push notification để sau vì cần tài khoản Apple và Firebase |
+| 6j: khảo sát và quyết định nơi lưu file (ảnh, PDF, văn bản) | P2 | Plan [`plan-phase-6j-file-storage.md`](plan-phase-6j-file-storage.md), **chờ duyệt**. Câu hỏi ở `discovery`, thêm `local-volume` và kho tự host, ẩn MinIO (đã ngừng bảo trì), sao lưu file ở `infra`. Không sinh code. Đề xuất đi cùng `0.15.0`, PR riêng |
+| Pack storage (upload, volume hoặc bucket, sao lưu file) | P3 | Làm sau auth (#5) vì file riêng tư cần xác thực. Cần plan riêng, xem 6j mục 8 |
 | Pack realtime, bắt đầu bằng SSE | P3 | Làm sau auth (#5) vì kết nối cần xác thực. Cần plan riêng: 4 backend, kết nối lại, chạy nhiều bản API, chuyển tiếp WebSocket ở proxy của Vite và nginx. Lỗi `realtime` làm dừng scaffold được sửa trong 6g |
 | Kiểm `rm -sf db-test` trên Compose mới hơn | P3 | Trên v2.3.3 lần đầu chỉ dừng container |
 
