@@ -147,4 +147,10 @@ Workflow `release` chạy đạt cả lượt `dry_run` và lượt thật (comm
 
 **Ghi chú vận hành cho dự án đã sinh:** thêm `DEPLOY_ENV=dev|staging|prod` vào `.env` trên mỗi server, nếu không lần deploy tiếp theo dừng. Không đặt `PROD_DEPLOY` trừ khi `prod` có required reviewer. Lấy bản mới bằng `npx cc-ai-stack@latest update`.
 
+**Việc mới phát sinh, chưa làm** (từ lúc chạy `update` ở dự án pilot A7):
+
+| Việc | Ưu tiên đề xuất | Ghi chú |
+|---|---|---|
+| Cho dự án khai báo "chỉ deploy `dev`" để `update` không đề xuất lại đường `prod` | P2 | Dự án pilot đã bỏ đường `prod` khỏi `deploy.yml` và runbook (repo private gói Free). `update` `0.14.1` → `0.14.2` báo xung đột ở cả hai file, phải giữ bản của dự án bằng tay và sẽ gặp lại ở mỗi lần `update`. Hướng nghĩ tới: một khoá trong `project.yaml` (ví dụ môi trường được deploy từ GitHub) để `deploy.yml` và runbook sinh đúng ngay, kèm test `update` với dự án đã chọn khoá đó. Cần plan riêng, chưa thiết kế |
+
 **Tiếp theo:** #4, pilot A7. Dự án pilot nhận bản `0.14.2` bằng `update`.
