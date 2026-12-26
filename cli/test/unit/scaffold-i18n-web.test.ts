@@ -157,8 +157,22 @@ describe('Next.js with languages', () => {
     for (const page of ['layout.tsx', 'page.tsx', 'error.tsx', 'not-found.tsx']) expect(app.has(`src/app/${page}`), page).toBe(false);
     expect(app.has('src/app/global-error.tsx')).toBe(true);
     // [I18N-11] /api and files are not the business of the proxy.
-    expect(app.read('src/proxy.ts')).toContain("matcher: '/((?!api|_next|_vercel|.*\\\\..*).*)'");
+    expect(app.read('src/proxy.ts')).toContain("matcher: '");
     expect(readFileSync(join(app.web, '../../pnpm-workspace.yaml'), 'utf8')).toContain("'@swc/core': false");
+  });
+});
+
+// Next.js reads the matcher as a pattern of the whole path.
+describe('[I18N-11] the matcher of the Next.js proxy', () => {
+  const source = /matcher: '(.+)'/.exec(readAsset('stacks/i18n-nextjs/overlay/src/proxy.ts'))![1]!.replaceAll('\\\\', '\\');
+  const matches = (path: string) => new RegExp(`^${source}$`).test(path);
+
+  it.each(['/', '/en', '/api-keys', '/apiary', '/en/api-keys', '/_nextgen'])('takes the page %s', (path) => {
+    expect(matches(path)).toBe(true);
+  });
+
+  it.each(['/api', '/api/items', '/_next/static/a.js', '/_vercel/x', '/robots.txt'])('leaves %s alone', (path) => {
+    expect(matches(path)).toBe(false);
   });
 });
 
@@ -180,7 +194,14 @@ describe('configuration the language packs rewrite', () => {
     expect(lines(base, path).filter((line) => !own.includes(line) && !changed.includes(line))).toEqual([]);
   });
 
-  it('every file a language pack replaces exists in the base packs, or is new', () => {
+  it('the layout under [locale] keeps every line of the layout it takes the place of', () => {
+    const own = lines('i18n-nextjs', 'src/app/[locale]/layout.tsx');
+    // The lines that say which language: written differently under "[locale]".
+    const changed = ["import { locale } from '@/i18n';", "import './globals.css';", 'export default function RootLayout({ children }: { children: React.ReactNode }) {'];
+    expect(lines('ts-nextjs', 'src/app/layout.tsx').filter((line) => !own.includes(line) && !changed.includes(line))).toEqual([]);
+  });
+
+  it('every page a language pack moves exists in the base packs', () => {
     const base = ['web-common', 'web-common-vue', 'ts-nextjs', 'ts-react-vite', 'ts-vue-vite', 'ts-nuxt'];
     const known = new Set(base.flatMap((pack) => overlayFiles(pack)));
     for (const framework of FRAMEWORKS) {

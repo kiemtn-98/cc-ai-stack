@@ -19,6 +19,7 @@ export default defineNuxtConfig({
   modules: ['@nuxtjs/i18n'],
   // The default language has no prefix. The address alone says the language: the same link shows everyone the same page.
   i18n: {
+    // Search engines want full addresses in the "hreflang" links: add "baseUrl: 'https://<your domain>'".
     restructureDir: 'src/i18n',
     langDir: 'messages',
     strategy: 'prefix_except_default',

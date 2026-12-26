@@ -52,6 +52,21 @@ test('[I18N-09] [I18N-17] the switcher works from the keyboard, and a reload kee
   await expect.poll(() => new URL(page.url()).pathname).toBe('/');
 });
 
+test('[I18N-14] one language: no switcher and no prefix', async ({ page, request }) => {
+  test.skip(locales.length > 1, 'two languages');
+  await page.goto('/');
+  await expect(page.getByLabel(messages[defaultLocale].items.newItem)).toBeVisible();
+  await expect(page.getByRole('link', { name: names[defaultLocale] })).toHaveCount(0);
+  expect((await request.get(`/${defaultLocale}`, { maxRedirects: 0 })).status()).not.toBe(200);
+});
+
+// [I18N-11] A page whose name only starts like "api" is a page: it speaks the default language.
+test('[I18N-11] an address that only starts like the API is a page', async ({ page }) => {
+  await page.goto('/api-keys');
+  await expect(page.locator('html')).toHaveAttribute('lang', defaultLocale);
+  await expect(page.getByText(messages[defaultLocale].notFound.title)).toBeVisible();
+});
+
 test('[I18N-10] a language the app does not have is an unknown address', async ({ request }) => {
   expect((await request.get('/fr')).status()).toBe(404);
 });

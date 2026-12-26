@@ -1,13 +1,11 @@
 // Every text of the screens comes from here, in the languages of "config.ts".
 import { createTranslator } from 'use-intl/core';
-import { type Locale } from './config';
+import { defaultLocale, type Locale } from './config';
 import en from './messages/en.json';
 import vi from './messages/vi.json';
-
-/** The type check fails when a language misses a key. */
-import { defaultLocale } from './config';
 import { useLocale } from './store';
 
+/** The type check fails when a language misses a key. */
 export const all = { en, vi } satisfies Record<Locale, typeof en>;
 
 /** The default language: what a test reads, and what is shown before anything else is known. */

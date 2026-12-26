@@ -4,6 +4,7 @@ import { useLocale } from 'next-intl';
 import { locales, names, switcherLabel, type Locale } from './config';
 import { Link, usePathname } from './link';
 
+// It keeps the path, not the query string: a page with filters in the address has to pass "useSearchParams" on.
 export function LanguageSwitcher() {
   const current = useLocale() as Locale;
   const pathname = usePathname();

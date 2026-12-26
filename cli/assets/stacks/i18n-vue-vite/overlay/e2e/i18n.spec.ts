@@ -25,6 +25,7 @@ test.describe('a browser set to the other language', () => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto('/');
     await shows(page, next);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
     await page.getByRole('button', { name: names[defaultLocale] }).press('Enter');
     await shows(page, defaultLocale);
     await page.reload();
@@ -32,6 +33,13 @@ test.describe('a browser set to the other language', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
     expect(errors).toEqual([]);
   });
+});
+
+test('[I18N-14] one language: no switcher', async ({ page }) => {
+  test.skip(locales.length > 1, 'two languages');
+  await page.goto('/');
+  await shows(page, defaultLocale);
+  await expect(page.getByRole('button', { name: names[defaultLocale] })).toHaveCount(0);
 });
 
 test.describe('a browser set to a language the app does not have', () => {

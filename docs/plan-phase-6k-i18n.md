@@ -1,6 +1,6 @@
 # Plan: Giai đoạn 6k — Đa ngôn ngữ cho app web và mobile
 
-- **Trạng thái:** Đã duyệt 2026-12-15 theo đề xuất (Q1–Q6, mục 8); P0 và P1 đã triển khai 2026-12-26 (branch `feat/i18n-seam`, PR #117, đã review độc lập); P2 đã triển khai 2026-12-26 (branch `feat/i18n-web`, chưa review); P3 chưa làm
+- **Trạng thái:** Đã duyệt 2026-12-15 theo đề xuất (Q1–Q6, mục 8); P0 và P1 đã triển khai 2026-12-26 (branch `feat/i18n-seam`, PR #117, đã review độc lập); P2 đã triển khai 2026-12-26 (branch `feat/i18n-web`, PR #118, đã review độc lập); P3 chưa làm
 - **Ngày tạo:** 2026-12-15
 - **Plan tổng:** [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md) (giai đoạn 6)
 - **Liên quan:** [`plan-phase-6g-web-ui.md`](plan-phase-6g-web-ui.md) (phải xong trước), [`plan-phase-6h-backend-foundation.md`](plan-phase-6h-backend-foundation.md) (định dạng lỗi), [`plan-phase-6-auth.md`](plan-phase-6-auth.md) (màn đăng nhập), 6i (giao diện mobile, chưa có plan)
@@ -354,3 +354,21 @@ Coverage `cli/`: statements 96,99%, branches 92,78%, functions 98,48%, lines 98,
 - Next.js: `timeZone` ở `src/i18n/time-zone.ts` (`Asia/Ho_Chi_Minh` khi mặc định `vi`, `UTC` khi `en`).
 - Trang lỗi 404 của Nuxt không có header nên không có nút đổi.
 - CLI cũ không đọc được manifest có `i18n`.
+
+### 10.7 Review độc lập PR 2 (2026-12-26)
+
+| # | Phát hiện | Xử lý |
+|---|---|---|
+| 1 | Matcher của `proxy.ts` loại theo tiền tố chuỗi: `/api-keys` không qua proxy, thành 404 ở ngôn ngữ mặc định | Đã sửa, loại theo đoạn đường dẫn; test CLI fail 3 case trước khi sửa, thêm e2e. Đường dẫn có dấu chấm (`/users/a.b`) vẫn không qua proxy: giữ như cấu hình chuẩn của `next-intl` |
+| 2 | I18N-14 chỉ kiểm pack có được thêm | Thêm e2e "không nút đổi, không tiền tố" và dòng CI chỉ `vi`; đã chạy trên dự án Next.js thật |
+| 3 | CI chỉ chạy một giá trị `defaultLocale` cho mỗi stack | **Chưa phủ hết trong CI.** Chạy tay: React `en`, Nuxt `en`, Vue `vi` (e2e đạt), cùng kết quả ở 10.6. Không thêm job để giữ thời gian CI |
+| 4 | Pack i18n không test "khoá không có câu" | Thêm `fallback.test.ts` ở cả bốn pack |
+| 5 | Test chống lệch cấu hình thiếu `layout.tsx` | Đã thêm |
+| 6 | Đổi ngôn ngữ làm mất query string | Ghi chú ở `switcher.tsx`; màn mẫu chưa dùng query |
+| 7 | `hreflang` chưa có test; Nuxt ra đường dẫn tương đối | Thêm comment ở `nuxt.config.ts`; **chưa thêm test** |
+| 8 | Import thừa ở `index.ts` của React | Đã dọn |
+
+I18N-17 của React và Vue + Vite nay đo 320 px ở cả hai ngôn ngữ.
+
+Sau khi sửa: 5 dự án sinh mới (Next.js `vi` và chỉ `vi`, React `en`, Vue `vi`, Nuxt `en`) đạt lint, typecheck, test, build, e2e dev. Một lần `not-found.spec.ts` của Next.js fail ở lượt chạy đầu trên dev server, 4 lượt sau đều đạt; nguyên nhân chưa xác minh. Image production không build lại sau các sửa này.
+
