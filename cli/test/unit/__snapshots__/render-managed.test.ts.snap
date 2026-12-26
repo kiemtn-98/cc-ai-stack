@@ -201,6 +201,7 @@ exports[`ownership of rendered files > the seed files of all stacks are the revi
   "apps/web/src/items/item-form.tsx",
   "apps/web/src/items/item-list.tsx",
   "apps/web/src/items/items-panel.ssr.test.ts",
+  "apps/web/src/items/items-panel.ssr.test.tsx",
   "apps/web/src/items/items-panel.test.ts",
   "apps/web/src/items/items-panel.test.tsx",
   "apps/web/src/items/items-panel.tsx",

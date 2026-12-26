@@ -338,3 +338,9 @@ Sau khi sửa: sáu biến thể (React, React không `shadcn`, Next.js, Next.js
 **Đính chính:** các kết quả "React/Next.js không `shadcn`" ghi ở trên **sai**: lệnh `sed` khi thử local cũng không khớp nên project vẫn có `shadcn`. Đã kiểm lại với project thật sự không có `components.json`: lint, typecheck, unit, build đạt, e2e 5/5 (React) và 6/6 (Next.js).
 
 **Còn lại:** app Expo (`ts-expo/.../items-screen.tsx`) dùng cùng kiểu `invalidateQueries` nên có thể có cùng race; chưa kiểm, ngoài phạm vi 6g.
+
+### CI lần hai: `gin-next-pg` fail
+
+Next.js render sẵn form ở server, nên bấm Add trước khi React hydrate chỉ submit form thường và mất dữ liệu (lỗi có từ trước; API nhận 4 `POST` cho 5 test thêm item). Đã tái hiện bằng cách làm chậm JavaScript. `item-form.tsx` giờ khoá ô nhập và nút cho tới khi sẵn sàng, như bản Vue, có test SSR.
+
+**P2:** `item-form` của pack `forms-react` và `forms-vue` phải giữ cờ này.
