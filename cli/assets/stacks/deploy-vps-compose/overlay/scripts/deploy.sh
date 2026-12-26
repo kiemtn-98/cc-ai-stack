@@ -18,6 +18,7 @@ environment=${1:-}; tag=${2:-}
 server_environment=$(env_get DEPLOY_ENV | tr -d "\"' \t\r")
 [ -n "$server_environment" ] || die "DEPLOY_ENV is not set in $PWD/.env; add the line DEPLOY_ENV=$environment if this is the $environment server"
 [ "$server_environment" = "$environment" ] || die "asked to deploy '$environment', but this server is '$server_environment' (DEPLOY_ENV in .env); nothing was changed"
+require_api_db_password
 
 exec 9> .deploy/lock
 flock -n 9 || die "another deploy is running"
@@ -28,6 +29,9 @@ on_error() {
   if [ "$stage" = migrating ]; then
     echo "Deploy of $tag failed DURING the database migration. The previous release is still running." >&2
     echo "Read the error above, then \"If a migration fails\" in docs/runbook-deploy.md. A backup was taken just before (see backups/)." >&2
+  elif [ "$stage" = enabling ]; then
+    echo "Deploy of $tag failed AFTER the database migration, while setting up the database account of the API." >&2
+    echo "The previous release is still running. Fix the error above and deploy again." >&2
   elif [ "$stage" = migrated ]; then
     echo "Deploy of $tag failed AFTER the database migration." >&2
     echo "The database was not rolled back. To return to the previous image: bash scripts/rollback.sh" >&2
@@ -48,8 +52,13 @@ echo "==> $environment: $tag (running: ${current:-none})"
 compose pull api web caddy db
 compose up -d --wait db
 bash scripts/backup.sh
+# Before the migrations, so that one of them can revoke a right on a table of its own.
+bash scripts/db-role.sh prepare
 stage=migrating
 compose run --rm migrate
+stage=enabling
+# After the migrations: if one fails, the password of the running release still works.
+bash scripts/db-role.sh enable
 stage=migrated
 compose up -d --wait --remove-orphans
 health_check

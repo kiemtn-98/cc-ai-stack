@@ -13,7 +13,12 @@
 - The CI of a new project no longer uploads an artifact when it fails; the page as it was when a browser test failed is printed in the log, so the artifact quota of the account is not used. `update` brings this to an existing project.
 - New projects measure coverage on the whole of `src` in the web and mobile apps, not only on the sample screen, and ask `branches` and `functions` as well as lines and statements (at most 80) in NestJS, web and mobile. Existing projects keep their configuration; to adopt it, copy `coverage` of a new `vitest.config.mts`, and `collectCoverageFrom` and `coverageThreshold` of a new `jest.config.js`.
 
-Operation notes: no action needed. `update` reports a conflict in `ci.yml` when the project changed or removed the upload step. A CLI of 0.14.x rejects `local-volume` and `seaweedfs`; use the version that comes with this release.
+### Security (action needed on existing `vps-compose` projects)
+- The API of a deployed project no longer connects to PostgreSQL as `app`, which the image makes a superuser. It connects as `app_api`, which reads and writes rows and nothing else; migrations, backups and restores keep using `app`. The new `scripts/db-role.sh` creates and maintains the account during `deploy.sh` and `rollback.sh`. **Before the next deploy** add `API_DB_PASSWORD` to `.env` on each server (`openssl rand -hex 24`), after `cc-ai-stack update`; without it the deploy stops and changes nothing. Merge `docker-compose.prod.yml`, `scripts/` and `.env.prod.example` together. An API that creates or truncates tables, or refreshes a materialized view, is now refused: move that into a migration.
+- Restore with `bash scripts/db-role.sh restore backups/<file>.dump`. A plain `pg_restore` gives `app_api` back rights a migration revoked.
+- AWS is unchanged: there the API still shares the account of the migrations.
+
+Operation notes: apart from the `API_DB_PASSWORD` above, no action needed. `update` reports a conflict in `ci.yml` when the project changed or removed the upload step. A CLI of 0.14.x rejects `local-volume` and `seaweedfs`; use the version that comes with this release.
 
 ### Changed (new projects)
 

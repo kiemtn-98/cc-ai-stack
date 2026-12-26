@@ -19,11 +19,28 @@ So `prod` is **not** deployed from GitHub unless the repository variable `PROD_D
 ## First time (once per server)
 
 1. Create a deploy user, add it to the `docker` group (this is close to root: use a key only for this server) and add the ssh public key.
-2. Create the directory (`DEPLOY_PATH`) and `.env` from `.env.prod.example`. Set `POSTGRES_PASSWORD` and `DEPLOY_ENV` (`DEPLOY_ENV=dev` on the dev server, `DEPLOY_ENV=prod` on the prod server): the script refuses any other environment. Leave `DOMAIN` empty until DNS points at the server, then set it. Over HTTPS the site tells browsers to use HTTPS only for a year (HSTS): going back to an empty `DOMAIN` locks out those who have visited.
+2. Create the directory (`DEPLOY_PATH`) and `.env` from `.env.prod.example`. Set `POSTGRES_PASSWORD`, `API_DB_PASSWORD` (another password; see "Database accounts") and `DEPLOY_ENV` (`DEPLOY_ENV=dev` on the dev server, `DEPLOY_ENV=prod` on the prod server): the script refuses any other environment. Leave `DOMAIN` empty until DNS points at the server, then set it. Over HTTPS the site tells browsers to use HTTPS only for a year (HSTS): going back to an empty `DOMAIN` locks out those who have visited.
 3. If the images are private: `docker login ghcr.io` on the server with a token that has `read:packages`.
 4. On GitHub, for each environment that is deployed from GitHub (where the plan has no environments, only `dev` can be: use repository secrets and variables): secrets `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS` (`ssh-keyscan -t ed25519 <host>`; add `-p <port>` when ssh is not on port 22), variables `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_PATH`, optional `DEPLOY_PORT`. For `prod` from GitHub, turn on **required reviewers**, then set `PROD_DEPLOY` (above).
 
 Each environment needs its own server: the proxy takes ports 80/443, so a server runs one stack. Docker Compose names the project, its containers and its database volume after the **last directory** of `DEPLOY_PATH`. Two apps or environments that ever share a server must differ there (`/srv/app-dev` and `/srv/app-prod`, not `/srv/dev/app` and `/srv/prod/app`), or they would share one database. Do not rename the directory later: the app would start on an empty database.
+
+## Database accounts
+
+| Account | Used by | May |
+|---|---|---|
+| `app` | the migrations, `backup.sh`, restores, your own `psql` | everything: it owns the data |
+| `app_api` | the API | read, add, change and delete rows; nothing else |
+
+`scripts/db-role.sh` creates `app_api` during a deploy. `API_DB_PASSWORD` in `.env` is its password: letters, digits and `. _ ~ -` only, and not the same as `POSTGRES_PASSWORD` (`openssl rand -hex 24`).
+
+- The API cannot change the schema: no `CREATE`, `ALTER`, `DROP` or `TRUNCATE`, and no refresh of a materialized view. Do that in a migration. A new table needs no grant.
+- A table the API may only add to: `REVOKE UPDATE, DELETE ON <table> FROM app_api` in its migration. The account does not exist on a developer machine or in CI, so guard it: `DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'app_api') THEN REVOKE UPDATE, DELETE ON <table> FROM app_api; END IF; END $$;`
+- Change the password: edit `.env` and deploy. A deploy whose migration fails leaves the old password in place.
+
+**A server deployed before `app_api` existed:** merge the files of `cc-ai-stack update` (`docker-compose.prod.yml`, `scripts/` including the new `db-role.sh`, `.env.prod.example`: take them together), add `API_DB_PASSWORD` to `.env` on the server, then deploy as usual. The data stays. Without the variable the deploy stops before it changes anything.
+
+A project that had already made its own `app_api` keeps its grants: the script only sets the login, the password and the default rights of new tables. It removes superuser and the like from that account.
 
 ## Deploy
 
@@ -54,7 +71,7 @@ The script locks against parallel runs, pulls the images, takes and checks a dat
 
 ## Roll back
 
-`bash scripts/rollback.sh` returns to the image in `.deploy/previous`. **It never touches the database.** If the last migration is not compatible with the old image, restore the data too (next section) and decide with the team first.
+`bash scripts/rollback.sh` returns to the image in `.deploy/previous`. **It never touches the data** (it only makes sure the account of the API can log in). If the last migration is not compatible with the old image, restore the data too (next section) and decide with the team first.
 
 ## If a migration fails
 
@@ -70,13 +87,19 @@ The deploy stops before the new containers start, so the old release keeps runni
 ## Backup and restore
 
 - Each deploy dumps the database to `backups/<timestamp>.dump` (the last `BACKUP_KEEP` are kept) and checks the dump can be read. Run `bash scripts/backup.sh` any time. Set `BACKUP_REMOTE` in `.env` to copy dumps off the server, and schedule `backup.sh` with cron.
-- Restore **replaces the data**; do it only after confirming with the owner, ideally into a scratch database first:
-  `docker compose -f docker-compose.prod.yml exec -T db pg_restore -U app -d app --clean --if-exists < backups/<file>.dump`
+- Restore **replaces the data**; do it only after confirming with the owner:
+  `bash scripts/db-role.sh restore backups/<file>.dump`
+  It restores as `app`, in one transaction, and keeps the rights of `app_api` as the dump has them. Do not use a plain `pg_restore`: it gives `app_api` back rights a migration revoked. A dump taken before `app_api` existed gets the usual rights.
+- Tables added after the dump was taken are not removed. Drop them first (`DROP TABLE` as `app`, after a `bash scripts/backup.sh`): one that refers to a restored table stops the restore, which then changes nothing, and any other makes the migration that creates it fail on the next deploy.
+- On a new server: copy the deploy files (see "`prod` by hand"), create `.env`, then `docker compose -f docker-compose.prod.yml up -d --wait db`, restore as above, then deploy (the deploy lets `app_api` log in).
 - Never run `docker compose down -v`, `docker volume rm` or `docker volume prune` on the server: they delete the database.
-- Try a restore into a scratch database before you need it, and write the date in `docs/infra.md`.
+- Try a restore into a scratch database before you need it, and write the date in `docs/infra.md`. `db-role.sh restore` always replaces the real data, so here use `pg_restore` itself:
+  `docker compose -f docker-compose.prod.yml exec -T db createdb -U app scratch`
+  `docker compose -f docker-compose.prod.yml exec -T db pg_restore -U app -d scratch --exit-on-error < backups/<file>.dump`
+  Then `docker compose -f docker-compose.prod.yml exec -T db dropdb -U app scratch`.
 
 ## Variables and secrets (names only)
 
-`POSTGRES_PASSWORD`, `DOMAIN`, `SENTRY_DSN`, `BACKUP_KEEP`, `BACKUP_REMOTE` in `.env` on the server; `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS` as GitHub Environment secrets.
+`POSTGRES_PASSWORD`, `API_DB_PASSWORD`, `DOMAIN`, `SENTRY_DSN`, `BACKUP_KEEP`, `BACKUP_REMOTE` in `.env` on the server; `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS` as GitHub Environment secrets.
 
 With Sentry, the browser DSN (`NEXT_PUBLIC_SENTRY_DSN` or `VITE_SENTRY_DSN`) is a GitHub **repository** variable: it is built into the web image.

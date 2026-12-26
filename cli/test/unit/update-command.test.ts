@@ -208,6 +208,39 @@ describe('cc-ai-stack update', () => {
     expect(status(root)).toBe('');
   });
 
+  describe('[DR-14] the database account of the API reaches an older project', () => {
+    const COMPOSE = 'docker-compose.prod.yml';
+    const ROLE = 'scripts/db-role.sh';
+    /** A project from before "app_api": one account for everything and no db-role.sh. */
+    async function beforeRole() {
+      const root = await project();
+      const latest = read(root, COMPOSE);
+      asOlder(root, COMPOSE, (c) => c.replace('app_api:${API_DB_PASSWORD:-unset}', 'app:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}'));
+      expect(read(root, COMPOSE)).not.toBe(latest);
+      rmSync(join(root, ROLE));
+      const managed = managedOf(root);
+      delete managed.files[ROLE];
+      write(root, '.claude-stack/managed.json', `${JSON.stringify(managed, null, 2)}\n`);
+      commit(root);
+      return { root, latest };
+    }
+
+    it('replaces an untouched compose file and adds the script', async () => {
+      const { root, latest } = await beforeRole();
+      expect(await run(root)).toBe(0);
+      expect(read(root, COMPOSE)).toBe(latest);
+      expect(has(root, ROLE)).toBe(true);
+    });
+
+    it('merges into a compose file the project has edited', async () => {
+      const { root, latest } = await beforeRole();
+      write(root, COMPOSE, `${read(root, COMPOSE)}# mine\n`);
+      commit(root);
+      expect(await run(root)).toBe(0);
+      expect(read(root, COMPOSE)).toBe(`${latest}# mine\n`);
+    });
+  });
+
   it('[C-UPD-09] --dry-run shows the diff and writes nothing', async () => {
     const { root } = await outdated();
     expect(await run(root, { dryRun: true, yes: false })).toBe(0);

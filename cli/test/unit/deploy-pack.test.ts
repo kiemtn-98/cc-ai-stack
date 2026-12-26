@@ -30,7 +30,7 @@ const scaffolded = async (mutate: (m: ReturnType<typeof preset>) => void = () =>
 
 const DEPLOY_FILES = [
   'docker-compose.prod.yml', 'Caddyfile', '.env.prod.example',
-  'scripts/lib.sh', 'scripts/deploy.sh', 'scripts/backup.sh', 'scripts/rollback.sh',
+  'scripts/lib.sh', 'scripts/deploy.sh', 'scripts/backup.sh', 'scripts/rollback.sh', 'scripts/db-role.sh',
 ];
 
 describe('deploy packs: which projects get a pipeline', () => {
@@ -172,6 +172,16 @@ describe('deploy packs: safety rules', () => {
     expect(compose.match(/restart: unless-stopped/g)!.length).toBeGreaterThanOrEqual(4);
   });
 
+  it('[DR-01] gives the API its own account and never the password of the owner', async () => {
+    const { services } = parseYaml((await files())['docker-compose.prod.yml']!) as {
+      services: Record<string, { environment?: Record<string, unknown> }>;
+    };
+    expect(services.api!.environment!.DATABASE_URL).toBe('postgresql://app_api:${API_DB_PASSWORD:-unset}@db:5432/app');
+    expect(JSON.stringify(services.api)).not.toContain('POSTGRES_PASSWORD');
+    expect(services.migrate!.environment!.DATABASE_URL).toMatch(/^postgresql:\/\/app:\$\{POSTGRES_PASSWORD:\?/);
+    expect((await files())['.env.prod.example']).toMatch(/^API_DB_PASSWORD=$/m);
+  });
+
   it('migrates only after a verified backup, and checks health through the proxy', async () => {
     const deploy = (await files())['scripts/deploy.sh']!;
     const order = ['flock -n', 'up -d --wait db', 'scripts/backup.sh', 'run --rm migrate', 'up -d --wait --remove-orphans', '\nhealth_check\n'];
@@ -232,13 +242,22 @@ describe('deploy scripts: behaviour with a stand-in docker', () => {
 echo "docker $* [tag=\${IMAGE_TAG:-}]" >> "${log}"
 if [ -n "\${FAIL:-}" ] && [[ "$*" == *"\${FAIL}"* ]]; then exit 1; fi
 if [[ "$*" == *pg_dump* ]]; then echo "PGDMP fake"; fi
+if [[ "$*" == *"pg_restore -f -"* ]]; then cat > /dev/null; printf '%s\\n' "\${DUMP_SQL:-}"; fi
+if [[ "$*" == *psql* ]]; then
+  sql=$(cat)
+  step=prepare; [[ $sql != *"ALTER ROLE"* ]] || step=enable
+  [[ $sql != *"REVOKE ALL"* ]] || step=hold
+  echo "role $step" >> "${log}"
+  printf '%s\\n' "$sql" >> "${log}.$step.sql"
+  [ "\${FAIL_ROLE:-}" != "$step" ] || exit 1
+fi
 exit 0
 `, { mode: 0o755 });
     writeFileSync(join(bin, 'curl'), `#!/usr/bin/env bash
 echo "curl $*" >> "${log}"
 [ -z "\${FAIL_HEALTH:-}" ]
 `, { mode: 0o755 });
-    writeFileSync(join(root, '.env'), 'POSTGRES_PASSWORD=x\nDOMAIN=\nBACKUP_KEEP=2\nDEPLOY_ENV=dev\n');
+    writeFileSync(join(root, '.env'), 'POSTGRES_PASSWORD=x\nAPI_DB_PASSWORD=api-Secret_1.~\nDOMAIN=\nBACKUP_KEEP=2\nDEPLOY_ENV=dev\n');
     const run = (script: string, args: string[], env: Record<string, string> = {}) =>
       spawnSync('bash', [join(root, 'scripts', script), ...args], {
         cwd: root, encoding: 'utf8',
@@ -261,6 +280,145 @@ echo "curl $*" >> "${log}"
     expect(log).toContain('http://127.0.0.1/api/health');
     expect(state('current')).toBe('aaa');
     expect(state('previous')).toBeNull();
+  });
+
+  it('[DR-02] prepares the account before the migration and lets it log in only after it', async () => {
+    const { run, calls, root } = await setup();
+    const result = run('deploy.sh', ['dev', 'aaa'], PREFIX);
+    expect(result.status, result.stderr).toBe(0);
+    const log = calls();
+    const positions = ['pg_dump', 'role prepare', 'run --rm migrate', 'role enable', 'up -d --wait --remove-orphans'].map((s) => log.indexOf(s));
+    expect(positions.every((p) => p >= 0), log).toBe(true);
+    expect([...positions].sort((a, b) => a - b)).toEqual(positions);
+    const prepare = read(root, 'calls.log.prepare.sql');
+    expect(prepare).toContain('CREATE ROLE app_api NOLOGIN');
+    expect(prepare).toContain('ALTER DEFAULT PRIVILEGES FOR ROLE app ');
+    expect(prepare).not.toContain('api-Secret_1');
+    const enable = read(root, 'calls.log.enable.sql');
+    expect(enable).toContain("PASSWORD 'api-Secret_1.~'");
+    expect(enable).toContain('SET log_min_error_statement = panic;');
+    expect(enable).toContain('SET log_statement = none;');
+  });
+
+  it('[DR-02] stops before the migration when the account cannot be prepared', async () => {
+    const { run, calls } = await setup();
+    const result = run('deploy.sh', ['dev', 'aaa'], { ...PREFIX, FAIL_ROLE: 'prepare' });
+    expect(result.status).not.toBe(0);
+    expect(calls()).not.toContain('run --rm migrate');
+    expect(result.stderr).toContain('BEFORE the database migration');
+  });
+
+  it('[DR-02] says the previous release still runs when the account cannot log in', async () => {
+    const { run, calls, state } = await setup();
+    run('deploy.sh', ['dev', 'aaa'], PREFIX);
+    const before = calls().length;
+    const result = run('deploy.sh', ['dev', 'bbb'], { FAIL_ROLE: 'enable' });
+    expect(result.status).not.toBe(0);
+    expect(calls().slice(before)).not.toContain('up -d --wait --remove-orphans');
+    expect(result.stderr).toContain('The previous release is still running');
+    expect(state('current')).toBe('aaa');
+  });
+
+  const badPasswords = [
+    ['missing', '', 'API_DB_PASSWORD is not set'],
+    ['empty', 'API_DB_PASSWORD=\n', 'API_DB_PASSWORD is not set'],
+    ['with a quote', "API_DB_PASSWORD=ab'cd-secret\n", 'may only contain'],
+    ['with an @', 'API_DB_PASSWORD=ab@cd-secret\n', 'may only contain'],
+    ['with a space', 'API_DB_PASSWORD=ab cd-secret\n', 'may only contain'],
+    ['equal to the owner', 'API_DB_PASSWORD=owner-secret\n', 'must differ from POSTGRES_PASSWORD'],
+  ] as const;
+
+  it.each(badPasswords)('[DR-03] refuses a password that is %s, before docker is called', async (_, line, message) => {
+    const { root, run, calls } = await setup();
+    writeFileSync(join(root, '.env'), `POSTGRES_PASSWORD="owner-secret"\n${line}DEPLOY_ENV=dev\n`);
+    mkdirSync(join(root, '.deploy'), { recursive: true });
+    writeFileSync(join(root, '.deploy/env'), 'IMAGE_PREFIX=ghcr.io/o/r\nIMAGE_TAG=bbb\n');
+    writeFileSync(join(root, '.deploy/previous'), 'aaa\n');
+    for (const result of [run('deploy.sh', ['dev', 'ccc']), run('rollback.sh', [])]) {
+      expect(result.status).not.toBe(0);
+      expect(result.stderr).toContain(message);
+      expect(result.stderr).toContain('openssl rand -hex 24');
+      expect(result.stderr + result.stdout).not.toMatch(/cd-secret|owner-secret/);
+    }
+    expect(calls()).toBe('');
+  });
+
+  it('[DR-03] accepts a .env with Windows line ends', async () => {
+    const { root, run } = await setup();
+    writeFileSync(join(root, '.env'), 'POSTGRES_PASSWORD=x\r\nAPI_DB_PASSWORD=abc123\r\nDEPLOY_ENV=dev\r\n');
+    const result = run('deploy.sh', ['dev', 'aaa'], PREFIX);
+    expect(result.status, result.stderr).toBe(0);
+    expect(read(root, 'calls.log.enable.sql')).toContain("PASSWORD 'abc123';");
+  });
+
+  it('[DR-04] never puts the password on a command line or in the output', async () => {
+    const { run, calls } = await setup();
+    const first = run('deploy.sh', ['dev', 'aaa'], PREFIX);
+    run('deploy.sh', ['dev', 'bbb']);
+    const back = run('rollback.sh', []);
+    expect(back.status, back.stderr).toBe(0);
+    expect(calls()).not.toContain('api-Secret_1');
+    expect(first.stdout + first.stderr + back.stdout + back.stderr).not.toContain('api-Secret_1');
+  });
+
+  it('[DR-11] backs up on a server whose .env has no API_DB_PASSWORD yet', async () => {
+    const { root, run } = await setup();
+    writeFileSync(join(root, '.env'), 'POSTGRES_PASSWORD=x\nDEPLOY_ENV=dev\n');
+    const result = run('backup.sh', []);
+    expect(result.status, result.stderr).toBe(0);
+  });
+
+  const restoreSteps = (log: string) => log.split('\n').map((l) =>
+    /^role (\w+)/.exec(l)?.[1] ?? (l.includes('pg_restore -U app') ? 'restore' : null)).filter(Boolean);
+
+  it.each([
+    ['taken with app_api', 'GRANT SELECT,INSERT ON TABLE public.log TO app_api;', ['prepare', 'hold', 'restore', 'prepare']],
+    ['taken before app_api', 'CREATE TABLE public.log (id integer);', ['prepare', 'hold', 'restore', 'prepare', 'prepare']],
+  ])('[DR-12][DR-13] restores a dump %s with no default rights in the way', async (_, dumpSql, steps) => {
+    const { root, run, calls } = await setup();
+    writeFileSync(join(root, 'old.dump'), 'PGDMP fake');
+    const result = run('db-role.sh', ['restore', 'old.dump'], { DUMP_SQL: dumpSql });
+    expect(result.status, result.stderr).toBe(0);
+    expect(restoreSteps(calls())).toEqual(steps);
+    expect(calls()).toContain('pg_restore -U app -d app --clean --if-exists --single-transaction');
+  });
+
+  it('[DR-12] puts the default rights back when the restore fails', async () => {
+    const { root, run, calls } = await setup();
+    writeFileSync(join(root, 'old.dump'), 'PGDMP fake');
+    const result = run('db-role.sh', ['restore', 'old.dump'], { FAIL: 'pg_restore -U app' });
+    expect(result.status).not.toBe(0);
+    expect(restoreSteps(calls())).toEqual(['prepare', 'hold', 'restore', 'prepare']);
+  });
+
+  it('[DR-12] refuses to restore a file that is not there, before anything runs', async () => {
+    const { run, calls } = await setup();
+    expect(run('db-role.sh', ['restore', 'no.dump']).status).not.toBe(0);
+    expect(calls()).toBe('');
+  });
+
+  it('[DR-12] does not restore while a deploy holds the lock', async () => {
+    const { root, calls } = await setup();
+    mkdirSync(join(root, '.deploy'), { recursive: true });
+    writeFileSync(join(root, 'old.dump'), 'PGDMP fake');
+    const result = spawnSync('bash', ['-c', 'exec 9> .deploy/lock; flock -n 9; bash scripts/db-role.sh restore old.dump; exit $?'], {
+      cwd: root, encoding: 'utf8', env: { PATH: `${join(root, '.fakebin')}:${process.env.PATH}`, HOME: root },
+    });
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('a deploy is running');
+    expect(calls()).toBe('');
+  });
+
+  it('[DR-12] says nothing was restored when pg_restore fails', async () => {
+    const { root, run } = await setup();
+    writeFileSync(join(root, 'old.dump'), 'PGDMP fake');
+    expect(run('db-role.sh', ['restore', 'old.dump'], { FAIL: 'pg_restore -U app' }).stderr).toContain('nothing was restored');
+  });
+
+  it.each([[[]], [['drop']]])('refuses db-role.sh %j', async (args) => {
+    const { run, calls } = await setup();
+    expect(run('db-role.sh', args).stderr).toContain('usage:');
+    expect(calls()).toBe('');
   });
 
   it('is idempotent: the same tag again keeps "previous"', async () => {
@@ -336,7 +494,7 @@ echo "curl $*" >> "${log}"
     expect(state('current')).toBe('aaa');
   });
 
-  it('rolls back to the previous tag and never touches the database', async () => {
+  it('rolls back to the previous tag without touching the data', async () => {
     const { run, calls, state } = await setup();
     run('deploy.sh', ['dev', 'aaa'], PREFIX);
     run('deploy.sh', ['dev', 'bbb']);
@@ -344,7 +502,13 @@ echo "curl $*" >> "${log}"
     const result = run('rollback.sh', []);
     expect(result.status, result.stderr).toBe(0);
     const added = calls().slice(before);
-    expect(added).not.toMatch(/migrate|pg_dump|pg_restore|exec/);
+    expect(added).not.toMatch(/migrate|pg_dump|pg_restore/);
+    // The only thing run in the database is the account of the API, so the older image can log in.
+    expect(added.split('\n').filter((l) => l.includes(' exec '))).toEqual([
+      expect.stringContaining('db psql'), expect.stringContaining('db psql'),
+    ]);
+    expect(added.indexOf('role prepare')).toBeLessThan(added.indexOf('role enable'));
+    expect(added.indexOf('role enable')).toBeLessThan(added.indexOf('up -d --wait --remove-orphans'));
     expect(state('current')).toBe('aaa');
     expect(state('previous')).toBe('bbb');
   });

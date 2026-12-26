@@ -41,6 +41,7 @@ ssh_vps 'docker info > /dev/null' || fail "the Docker daemon in the fake VPS did
 
 say "build and push two tags"
 cd "$project"
+project_dir=$PWD
 for app in api web; do
   # The label makes t1 and t2 different images, so a rollback can be told apart from a no-op.
   for tag in t1 t2; do
@@ -82,6 +83,13 @@ grep -q "this server is 'dev'" "$work/wrongenv.log" || { cat "$work/wrongenv.log
 started=$(ssh_vps "docker ps -aq")
 [ -z "$started" ] || fail "a refused deploy started containers"
 
+# DR-03: without the password of the API account, nothing is started.
+if deploy t1 > "$work/nopw.log" 2>&1; then fail "deploy succeeded without API_DB_PASSWORD"; fi
+grep -q "API_DB_PASSWORD is not set" "$work/nopw.log" || { cat "$work/nopw.log"; fail "the missing API_DB_PASSWORD was not what stopped the deploy"; }
+[ -z "$(ssh_vps "docker ps -aq")" ] || fail "a refused deploy started containers"
+api_password=e2e-api-first
+ssh_vps "echo API_DB_PASSWORD=$api_password >> '$DEPLOY_PATH/.env'"
+
 env_sum=$(ssh_vps "md5sum < '$DEPLOY_PATH/.env'")
 running_tag() { ssh_vps "cd $DEPLOY_PATH && docker inspect --format '{{index .Config.Labels \"e2e.tag\"}}' \$(docker compose -f docker-compose.prod.yml ps -q api)"; }
 
@@ -102,6 +110,19 @@ elif [ -f apps/api/go.mod ]; then
 else
   applied_migration() { sql 'SELECT migration_name FROM _prisma_migrations WHERE finished_at IS NOT NULL ORDER BY finished_at DESC LIMIT 1'; }
 fi
+# One command as the account of the API, over the network so that the password is really checked.
+api_sql() { ssh_vps "cd $DEPLOY_PATH && docker compose -f docker-compose.prod.yml exec -T -e PGPASSWORD=$api_password db psql -h db -U app_api -d app -v ON_ERROR_STOP=1 -tAc '$1'" 2>&1; }
+refused() {
+  local out
+  if out=$(api_sql "$1"); then fail "app_api may run: $1"; fi
+  grep -qE 'permission denied|must be owner|must be superuser|must have|Only roles with' <<< "$out" || fail "$1 failed for another reason: $out"
+}
+# The API holds a pool of connections, all as its own account, and none as the owner.
+api_uses_own_account() {
+  items > /dev/null
+  [ "$(sql "SELECT string_agg(DISTINCT usename, \$\$,\$\$) FROM pg_stat_activity WHERE datname = \$\$app\$\$ AND client_addr IS NOT NULL")" = app_api ] \
+    || fail "the api does not connect as app_api only"
+}
 newest_dump() { ssh_vps "ls -1t $DEPLOY_PATH/backups/*.dump | head -n 1"; }
 
 say "deploy t1: backup, migration, health through the proxy and the home page"
@@ -125,6 +146,19 @@ for path in / /api/health; do
   ! grep -qi '^strict-transport-security:' <<< "$headers" || fail "$path sends HSTS over plain HTTP"
 done
 before=$(items); [ "$before" -ge 1 ] || fail "seed record was not stored"
+say "the API runs as an account that only reads and writes rows"
+api_uses_own_account
+[ "$(sql "SELECT rolsuper OR rolcreaterole OR rolcreatedb OR rolreplication OR rolbypassrls FROM pg_roles WHERE rolname = \$\$app_api\$\$")" = f ] || fail "app_api has a special right"
+refused "CREATE TABLE e2e_no (id int)"
+refused "CREATE SCHEMA e2e_no"
+refused "CREATE ROLE e2e_no"
+# The name of the sample table differs per backend ("Item" with Prisma).
+items_table=$(sql "SELECT quote_ident(tablename) FROM pg_tables WHERE schemaname = \$\$public\$\$ AND tablename ILIKE \$\$item%\$\$")
+[ -n "$items_table" ] || fail "found no table of items"
+refused "DROP TABLE $items_table"
+refused "TRUNCATE $items_table"
+refused "COPY $items_table TO PROGRAM \$\$true\$\$"
+refused "SELECT pg_read_file(\$\$/etc/hostname\$\$)"
 [ -n "$(newest_dump)" ] || fail "no backup was taken before the first migration"
 migration=$(applied_migration); [ -n "$migration" ] || fail "no migration was applied"
 
@@ -132,11 +166,51 @@ say "deploy t1 again: idempotent, data kept"
 deploy t1
 [ "$(items)" = "$before" ] || fail "records changed after redeploying the same tag"
 
+# write_migration <name> <number> <previous alembic revision> <statement>...
+write_migration() {
+  local name=$1 number=$2 down=$3 path statement; shift 3
+  if [ -f apps/api/alembic.ini ]; then
+    path=apps/api/migrations/versions/${number}_$name.py
+    printf '%s\n' 'from alembic import op' "revision = \"$number\"" "down_revision = \"$down\"" 'def upgrade() -> None:' > "$path"
+    for statement in "$@"; do printf '    op.execute("%s")\n' "$statement" >> "$path"; done
+  elif [ -f apps/api/pom.xml ]; then
+    path=apps/api/src/main/resources/db/migration/V${number}__$name.sql
+    printf '%s;\n' "$@" > "$path"
+  elif [ -f apps/api/go.mod ]; then
+    path=apps/api/migrations/0${number}_$name.sql
+    { echo '-- +goose Up'; printf '%s;\n' "$@"; } > "$path"
+  else
+    path=apps/api/prisma/migrations/9999999999${number}_$name/migration.sql
+    mkdir -p "$(dirname "$path")"
+    printf '%s;\n' "$@" > "$path"
+  fi
+  written=$path
+}
+remove_migration() { if [ "${1##*/}" = migration.sql ]; then rm -r "$(dirname "$1")"; else rm "$1"; fi; }
+
+# t2 adds tables: in the default schema, in a new one, and one the migration keeps append-only.
+write_migration e2e_added 9998 "$migration" \
+  'CREATE TABLE e2e_added (id serial PRIMARY KEY, note text)' \
+  'CREATE SCHEMA e2e_more' 'CREATE TABLE e2e_more.added (id serial PRIMARY KEY, note text)' \
+  'CREATE TABLE e2e_log (id serial PRIMARY KEY, note text)' 'REVOKE UPDATE, DELETE ON e2e_log FROM app_api'
+added=$written
+docker build -q --label e2e.tag=t2 -f apps/api/Dockerfile -t "localhost:$registry_port/app-api:t2" . > /dev/null
+docker push -q "localhost:$registry_port/app-api:t2" > /dev/null
+
 say "deploy t2"
 deploy t2
 [ "$(running_tag)" = t2 ] || fail "the running api image is not t2"
 [ "$(items)" = "$before" ] || fail "records changed after deploying t2"
 [ "$(ssh_vps "cat $DEPLOY_PATH/.deploy/previous")" = t1 ] || fail "previous is not t1"
+migration=$(applied_migration)
+
+say "tables of a new migration work at once, and a REVOKE of a migration stays"
+for table in e2e_added e2e_more.added e2e_log; do
+  api_sql "INSERT INTO $table (note) VALUES (\$\$x\$\$)" > /dev/null || fail "app_api cannot insert into $table"
+  [ "$(api_sql "SELECT count(*) FROM $table")" = 1 ] || fail "app_api cannot read $table"
+done
+api_sql "UPDATE e2e_added SET note = \$\$y\$\$" > /dev/null || fail "app_api cannot update"
+refused "DELETE FROM e2e_log"
 
 say "rollback to t1"
 ssh_vps "cd $DEPLOY_PATH && bash scripts/rollback.sh"
@@ -144,6 +218,8 @@ ssh_vps "cd $DEPLOY_PATH && bash scripts/rollback.sh"
 [ "$(running_tag)" = t1 ] || fail "the running api image is not t1 after rollback"
 curl --fail --silent "$base/api/health" | jq -e '.status == "ok"' > /dev/null
 [ "$(items)" = "$before" ] || fail "records changed after rollback"
+api_uses_own_account
+refused "DELETE FROM e2e_log"
 
 say "backups exist, are readable, and only BACKUP_KEEP are kept"
 count=$(ssh_vps "ls $DEPLOY_PATH/backups/*.dump | wc -l")
@@ -153,26 +229,17 @@ ssh_vps "cd $DEPLOY_PATH && docker compose -f docker-compose.prod.yml exec -T db
 
 say "a migration that fails stops the deploy and leaves the old release running"
 # t3 is t2 plus a migration that creates a table and then fails.
-if [ -f apps/api/alembic.ini ]; then
-  broken=apps/api/migrations/versions/9999_e2e_broken.py
-  printf '%s\n' 'from alembic import op' 'revision = "9999"' "down_revision = \"$migration\"" 'def upgrade() -> None:' \
-    '    op.execute("CREATE TABLE e2e_half_applied (id int)")' '    op.execute("SELECT * FROM e2e_no_such_table")' > "$broken"
-elif [ -f apps/api/pom.xml ]; then
-  broken=apps/api/src/main/resources/db/migration/V999__e2e_broken.sql
-  printf '%s\n' 'CREATE TABLE e2e_half_applied (id int);' 'SELECT * FROM e2e_no_such_table;' > "$broken"
-elif [ -f apps/api/go.mod ]; then
-  broken=apps/api/migrations/00999_e2e_broken.sql
-  printf '%s\n' '-- +goose Up' 'CREATE TABLE e2e_half_applied (id int);' 'SELECT * FROM e2e_no_such_table;' > "$broken"
-else
-  broken=apps/api/prisma/migrations/99999999999999_e2e_broken
-  mkdir -p "$broken"
-  printf '%s\n' 'CREATE TABLE e2e_half_applied (id int);' 'SELECT * FROM e2e_no_such_table;' > "$broken/migration.sql"
-fi
+write_migration e2e_broken 9999 "$migration" 'CREATE TABLE e2e_half_applied (id int)' 'SELECT * FROM e2e_no_such_table'
+broken=$written
 docker build -q --label e2e.tag=t3 -f apps/api/Dockerfile -t "localhost:$registry_port/app-api:t3" . > /dev/null
-rm -r "$broken"
+remove_migration "$broken"
 docker tag "localhost:$registry_port/app-web:t2" "localhost:$registry_port/app-web:t3"
 docker push -q "localhost:$registry_port/app-api:t3" > /dev/null
 docker push -q "localhost:$registry_port/app-web:t3" > /dev/null
+
+# DR-09: the password is changed in .env for this deploy too.
+old_password=$api_password; api_password=e2e-api-second
+ssh_vps "sed -i s/^API_DB_PASSWORD=.*/API_DB_PASSWORD=$api_password/ '$DEPLOY_PATH/.env'"
 
 dump_before=$(newest_dump)
 sleep 1 # dumps are named by the second
@@ -185,6 +252,9 @@ grep -q "DURING the database migration" "$work/broken.log" || fail "the failure 
 curl --fail --silent "$base/api/health" | jq -e '.status == "ok"' > /dev/null
 [ "$(items)" = "$before" ] || fail "records changed after a failed migration"
 [ "$(applied_migration)" = "$migration" ] || fail "the failed migration was recorded as applied"
+# The running release still has the old password, and can open new connections with it.
+ssh_vps "cd $DEPLOY_PATH && docker compose -f docker-compose.prod.yml restart api" > /dev/null 2>&1
+curl --fail --silent --retry 20 --retry-all-errors --retry-delay 1 "$base/api/items" > /dev/null || fail "the old release cannot reach the database after a failed password change"
 
 say "a rollback after the failed deploy is harmless"
 ssh_vps "cd $DEPLOY_PATH && bash scripts/rollback.sh"
@@ -212,5 +282,86 @@ say "the next good release deploys"
 deploy t2
 [ "$(running_tag)" = t2 ] || fail "the running api image is not t2 after the repair"
 [ "$(items)" = "$before" ] || fail "records changed after deploying again"
+api_uses_own_account
+[ "$(api_sql "SELECT 1")" = 1 ] || fail "the new password does not work"
+api_password=$old_password
+if api_sql "SELECT 1" > /dev/null; then fail "the old password still works"; fi
+api_password=e2e-api-second
+remove_migration "$added"
+
+say "restoring over the running database keeps a REVOKE of a migration"
+dump=$(newest_dump)
+ssh_vps "cd $DEPLOY_PATH && bash scripts/db-role.sh restore '$dump'" || fail "the restore failed"
+[ "$(items)" = "$before" ] || fail "records differ after the restore"
+refused "DELETE FROM e2e_log"
+refused "UPDATE e2e_log SET note = note"
+api_sql "INSERT INTO e2e_log (note) VALUES (\$\$z\$\$)" > /dev/null || fail "app_api lost a right in the restore"
+
+# Two more servers, each in its own directory and so with its own containers and database. The one before is only
+# stopped, to free port 80.
+stop_stack() { ssh_vps "cd $DEPLOY_PATH && docker compose -f docker-compose.prod.yml stop" > /dev/null 2>&1; }
+upload() { ssh_vps "mkdir -p '$DEPLOY_PATH'"; tar -c docker-compose.prod.yml Caddyfile .env.prod.example scripts | ssh_vps "tar -x -C '$DEPLOY_PATH'"; }
+# The log of the database never holds a password of this run.
+no_password_logged() {
+  local log
+  log=$(ssh_vps "cd $DEPLOY_PATH && docker compose -f docker-compose.prod.yml logs --no-log-prefix db" 2>&1)
+  grep -q 'database system is ready' <<< "$log" || fail "could not read the database log"
+  ! grep -qE 'e2e-api-(first|second)|e2e-secret' <<< "$log" || fail "a password is in the database log"
+}
+no_password_logged
+
+say "a server set up before app_api moves over without losing data"
+stop_stack
+dumped_items=$before
+export DEPLOY_PATH=/home/deploy/older
+# The files as they were: one account for everything, and no password for another.
+mkdir "$work/older"
+cp -r docker-compose.prod.yml Caddyfile .env.prod.example scripts "$work/older/"
+# shellcheck disable=SC2016 # the ${...} are compose's own, matched as text
+sed -i 's|app_api:${API_DB_PASSWORD:-unset}|app:${POSTGRES_PASSWORD}|' "$work/older/docker-compose.prod.yml"
+sed -i '/db-role\.sh/d; /require_api_db_password/d' "$work/older/scripts/deploy.sh"
+upload
+ssh_vps "printf 'POSTGRES_PASSWORD=e2e-secret\nDOMAIN=\nBACKUP_KEEP=2\nDEPLOY_ENV=dev\n' > '$DEPLOY_PATH/.env'"
+(cd "$work/older" && bash "$project_dir/scripts/ci-deploy.sh" dev t1)
+curl --fail --silent -X POST -H 'content-type: application/json' -d '{"title":"from-before"}' "$base/api/items" > /dev/null
+[ "$(sql "SELECT count(*) FROM pg_roles WHERE rolname = \$\$app_api\$\$")" = 0 ] || fail "the older files made app_api"
+if deploy t1 > "$work/move.log" 2>&1; then fail "the move started without API_DB_PASSWORD"; fi
+grep -q "API_DB_PASSWORD is not set" "$work/move.log" || { cat "$work/move.log"; fail "the move stopped for another reason"; }
+[ "$(items)" = 1 ] || fail "the refused deploy broke the running release"
+# The new backup.sh runs before the variable is added (it is what cron calls).
+ssh_vps "cd $DEPLOY_PATH && bash scripts/backup.sh" > /dev/null || fail "backup.sh fails without API_DB_PASSWORD"
+ssh_vps "cp \$(ls -1t $DEPLOY_PATH/backups/*.dump | head -n 1) /home/deploy/before-app-api.dump"
+ssh_vps "echo API_DB_PASSWORD=$api_password >> '$DEPLOY_PATH/.env'"
+deploy t1
+[ "$(items)" = 1 ] || fail "records were lost in the move"
+curl --fail --silent -X POST -H 'content-type: application/json' -d '{"title":"after"}' "$base/api/items" > /dev/null
+[ "$(items)" = 2 ] || fail "the API cannot write after the move"
+api_uses_own_account
+no_password_logged
+
+say "a new server: a failing role step logs no password, then the dump is restored into it"
+stop_stack
+export DEPLOY_PATH=/home/deploy/restored
+upload
+ssh_vps "printf 'POSTGRES_PASSWORD=e2e-secret\nAPI_DB_PASSWORD=$api_password\nDOMAIN=\nBACKUP_KEEP=2\nDEPLOY_ENV=dev\n' > '$DEPLOY_PATH/.env'"
+ssh_vps "cd $DEPLOY_PATH && docker compose -f docker-compose.prod.yml up -d --wait db" > /dev/null 2>&1
+# The account does not exist yet, so the statement that carries the password fails.
+if ssh_vps "cd $DEPLOY_PATH && bash scripts/db-role.sh enable" > "$work/enable.log" 2>&1; then fail "enable succeeded without the account"; fi
+grep -q 'app_api' "$work/enable.log" || { cat "$work/enable.log"; fail "enable failed for another reason"; }
+! grep -q "$api_password" "$work/enable.log" || fail "enable printed the password"
+no_password_logged
+ssh_vps "cd $DEPLOY_PATH && bash scripts/db-role.sh prepare && bash scripts/db-role.sh prepare" || fail "prepare is not repeatable"
+ssh_vps "cd $DEPLOY_PATH && bash scripts/db-role.sh restore '$dump'" \
+  || fail "the dump cannot be restored into a new database"
+deploy t2
+[ "$(items)" = "$dumped_items" ] || fail "the API does not read the restored records"
+api_uses_own_account
+refused "DELETE FROM e2e_log"
+
+say "a dump taken before app_api is readable after the restore"
+ssh_vps "cd $DEPLOY_PATH && bash scripts/db-role.sh restore /home/deploy/before-app-api.dump" || fail "the older dump cannot be restored"
+[ "$(items)" = 1 ] || fail "the API does not read the records of the older dump"
+# e2e_log is newer than that dump, survives the restore, and keeps what its migration revoked.
+refused "DELETE FROM e2e_log"
 
 say "A5b passed"
