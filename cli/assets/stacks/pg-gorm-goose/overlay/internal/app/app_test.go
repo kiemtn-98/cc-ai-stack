@@ -124,7 +124,7 @@ func TestServeFailsWhenThePortIsTaken(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer taken.Close()
-	h := newHarness(map[string]string{"DATABASE_URL": "x", "PORT": portOf(taken.Addr())}, nil)
+	h := newHarness(map[string]string{"DATABASE_URL": "postgresql://app:app@localhost/app", "PORT": portOf(taken.Addr())}, nil)
 	if code := Run(context.Background(), []string{"serve"}, h.options); code != 1 || !strings.Contains(h.err.String(), "server error") {
 		t.Fatalf("got %d %q", code, h.err.String())
 	}

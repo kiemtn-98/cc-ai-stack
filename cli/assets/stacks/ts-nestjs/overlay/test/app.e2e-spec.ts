@@ -4,6 +4,7 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/configure-app';
+import { setupHttp } from '../src/http';
 import { PrismaService } from '../src/prisma/prisma.service';
 
 describe('API (e2e, test database)', () => {
@@ -12,6 +13,7 @@ describe('API (e2e, test database)', () => {
   beforeAll(async () => {
     const module = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = module.createNestApplication();
+    setupHttp(app);
     configureApp(app);
     await app.init();
     await app.get(PrismaService).item.deleteMany();

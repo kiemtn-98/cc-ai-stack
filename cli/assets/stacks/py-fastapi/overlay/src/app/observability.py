@@ -3,3 +3,7 @@
 
 def init() -> None:
     """Does nothing."""
+
+
+def report(error: Exception, request_id: str) -> None:
+    """Does nothing."""

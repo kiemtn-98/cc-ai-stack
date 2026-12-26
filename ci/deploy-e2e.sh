@@ -110,6 +110,12 @@ deploy t1
 curl --fail --silent "$base/api/health" | jq -e '.status == "ok"' > /dev/null
 curl --fail --silent --output /dev/null "$base/"
 curl --fail --silent -X POST -H 'content-type: application/json' -d '{"title":"e2e-keep-me"}' "$base/api/items" > /dev/null
+# LG-05: a request leaves one JSON line in the log of the api container, with the id it was given.
+request_id="deploy-e2e-$$"
+curl --fail --silent --dump-header - --output /dev/null -H "X-Request-Id: $request_id" "$base/api/items" \
+  | tr -d '\r' | grep -iqx "x-request-id: $request_id"
+ssh_vps "cd $DEPLOY_PATH && docker compose -f docker-compose.prod.yml logs --no-log-prefix api" \
+  | grep -F "$request_id" | jq -es 'length == 1 and .[0].path == "/api/items" and .[0].status == 200' > /dev/null
 before=$(items); [ "$before" -ge 1 ] || fail "seed record was not stored"
 [ -n "$(newest_dump)" ] || fail "no backup was taken before the first migration"
 migration=$(applied_migration); [ -n "$migration" ] || fail "no migration was applied"

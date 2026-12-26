@@ -1,5 +1,6 @@
 """Unit tests run against an in-memory database, so they need no server."""
 
+import os
 from collections.abc import Iterator
 
 import pytest
@@ -8,9 +9,12 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
-from app.db import get_session
-from app.main import create_app
-from app.models import Base
+# The application checks its variables when it is imported; no server is needed behind this one.
+os.environ.setdefault("DATABASE_URL", "postgresql://unit:unit@localhost:5432/unit")
+
+from app.db import get_session  # noqa: E402
+from app.main import create_app  # noqa: E402
+from app.models import Base  # noqa: E402
 
 
 @pytest.fixture

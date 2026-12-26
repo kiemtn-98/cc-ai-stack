@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -49,7 +50,7 @@ func TestLoadRequiresTheDatabaseURL(t *testing.T) {
 
 func TestLoadRejectsABadPort(t *testing.T) {
 	for _, port := range []string{"abc", "-1", "70000"} {
-		if _, err := Load(env(map[string]string{"DATABASE_URL": "x", "PORT": port})); err == nil {
+		if _, err := Load(env(map[string]string{"DATABASE_URL": "postgresql://localhost/app", "PORT": port})); err == nil {
 			t.Errorf("port %q was accepted", port)
 		}
 	}
@@ -87,5 +88,35 @@ func TestLoadDotEnvReportsAnUnreadablePath(t *testing.T) {
 	// A directory exists but cannot be read as a file.
 	if err := LoadDotEnv(t.TempDir()); err == nil {
 		t.Fatal("expected an error")
+	}
+}
+
+// [EV-01] A wrong value names the variable and is not printed: DATABASE_URL holds a password.
+func TestLoadNamesTheWrongVariableWithoutItsValue(t *testing.T) {
+	for _, tc := range []struct{ name, value string }{
+		{"DATABASE_URL", "mysql://app:secret-pass@localhost/app"},
+		{"DATABASE_URL", "secret-pass"},
+		{"PORT", "secret-pass"},
+		{"CORS_ORIGINS", "secret-pass"},
+		{"CORS_ORIGINS", "http://localhost:8081/secret-pass"},
+		{"LOG_FORMAT", "secret-pass"},
+	} {
+		values := map[string]string{"DATABASE_URL": "postgresql://app@localhost/app", tc.name: tc.value}
+		_, err := Load(env(values))
+		if err == nil || !strings.Contains(err.Error(), tc.name) || strings.Contains(err.Error(), "secret-pass") {
+			t.Errorf("%s=%s: got %v", tc.name, tc.value, err)
+		}
+	}
+}
+
+// [EV-02] The values of .env.example and empty ones are accepted.
+func TestLoadAcceptsEveryWellFormedValue(t *testing.T) {
+	cfg, err := Load(env(map[string]string{
+		"DATABASE_URL": "postgres://app:app@localhost:5432/app",
+		"CORS_ORIGINS": "http://localhost:8081/, *, ",
+		"LOG_FORMAT":   "json",
+	}))
+	if err != nil || cfg.LogFormat != "json" {
+		t.Fatalf("got %+v %v", cfg, err)
 	}
 }

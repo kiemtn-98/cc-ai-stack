@@ -18,6 +18,8 @@ def get_engine() -> Engine:
     return create_engine(
         sqlalchemy_url(get_settings().database_url),
         pool_pre_ping=True,
+        # Error messages end up in the logs: they must not carry the values of a query.
+        hide_parameters=True,
         # now() fills a column without time zone, so the session has to be in UTC.
         connect_args={"connect_timeout": 3, "options": "-c timezone=utc"},
     )

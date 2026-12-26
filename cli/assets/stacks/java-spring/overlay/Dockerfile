@@ -12,7 +12,8 @@ RUN adduser -D app
 WORKDIR /app
 COPY --from=build /app/apps/api/target/app.jar app.jar
 USER app
-ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=60"
+# The memory limit is an option of the commands below: JAVA_TOOL_OPTIONS would print a line that is not JSON.
+ENV LOG_FORMAT=json
 EXPOSE 3001
 # Applies pending migrations, then starts. Suitable for a single instance.
-CMD ["sh", "-c", "java -jar app.jar --spring.profiles.active=migrate && exec java -jar app.jar"]
+CMD ["sh", "-c", "java -XX:MaxRAMPercentage=60 -jar app.jar --spring.profiles.active=migrate && exec java -XX:MaxRAMPercentage=60 -jar app.jar"]

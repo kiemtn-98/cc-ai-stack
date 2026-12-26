@@ -137,3 +137,21 @@ func TestAReportCarriesNoHeadersCookiesOrQuery(t *testing.T) {
 		t.Fatalf("the user leaks: %+v", event.User)
 	}
 }
+
+// [LG-06] An event carries the request id of the logs, for a panic and for a handled 500.
+func TestAReportCarriesTheRequestID(t *testing.T) {
+	gin.SetMode(gin.ReleaseMode)
+	for _, path := range []string{"/panic", "/fail"} {
+		handler, fake, flush := started(t)
+		outer := gin.New()
+		outer.Any("/*path", func(c *gin.Context) {
+			c.Header("X-Request-Id", "trace-sentry")
+			handler.HandleContext(c)
+		})
+		get(outer, path)
+		flush()
+		if fake.count() != 1 || fake.events[0].Tags["requestId"] != "trace-sentry" {
+			t.Fatalf("%s: %d events", path, fake.count())
+		}
+	}
+}
