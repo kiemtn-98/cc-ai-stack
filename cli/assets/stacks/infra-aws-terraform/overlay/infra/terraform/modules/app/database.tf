@@ -74,5 +74,5 @@ resource "aws_secretsmanager_secret_version" "sentry_dsn" {
 }
 
 locals {
-  secret_arns = concat([aws_secretsmanager_secret.database_url.arn], aws_secretsmanager_secret.sentry_dsn[*].arn)
+  secret_arns = concat([aws_secretsmanager_secret.database_url.arn], aws_secretsmanager_secret.sentry_dsn[*].arn__TF_AUTH_SECRET_ARNS__)
 }

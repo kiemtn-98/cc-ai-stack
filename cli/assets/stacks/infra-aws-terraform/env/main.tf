@@ -104,7 +104,7 @@ variable "sentry" {
   default = false
 }
 
-module "app" {
+__TF_AUTH_VARIABLES__module "app" {
   source = "../../modules/app"
 
   name                = var.name
@@ -122,7 +122,7 @@ module "app" {
   desired_count       = var.desired_count
   db_instance_class   = var.db_instance_class
   multi_az            = var.multi_az
-  sentry              = var.sentry
+  sentry              = var.sentry__TF_AUTH_MODULE_ARGS__
 }
 
 output "github_variables" {

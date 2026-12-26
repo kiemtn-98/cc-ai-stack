@@ -69,7 +69,18 @@ The deploy stops before the services change, so the old release keeps running. T
 - Flyway (Spring Boot): on PostgreSQL the migration runs in a transaction and is undone, and nothing is recorded, so no repair is needed. Fix the file and deploy again. Statements that cannot run in a transaction (such as `CREATE INDEX CONCURRENTLY`) are the exception: check them by hand. Never edit a migration that was already applied (the checksum no longer matches and the next deploy is refused): add a new `V<n>__name.sql`.
 {{#if goose}}- goose (Gin): on PostgreSQL each migration runs in a transaction and is undone, and nothing is recorded in `goose_db_version`, so no repair is needed. Fix the file and deploy again. A statement that cannot run in a transaction (such as `CREATE INDEX CONCURRENTLY`) needs `-- +goose NO TRANSACTION` and is the exception: check it by hand. goose does not compare the content of a migration that was already applied, so never edit one: add a new `<number>_name.sql` (the next number, five digits). Migrations only go forward; there is no `Down`.
 {{/if}}
-## Backup and restore
+{{#if authModule}}## Sign-in
+
+The API signs the access tokens with `JWT_SECRET` and does not start without it. Terraform generates one per environment into the secret `<name>/<env>/jwt-secret`; it is not in the state, and nobody has to type it.
+
+When sign-in is added to a project that already runs, `terraform apply` every environment **before** the first release with it: `aws-deploy.sh` stops before it changes anything while the api task definition has no `JWT_SECRET`.
+
+- To rotate it, raise `jwt_secret_version` in `terraform.tfvars`, apply, then deploy. Signed-in users stay signed in: the web app renews its access token with a refresh token that does not depend on the secret. To sign everyone out, also delete the rows of the table `refresh_tokens`.
+- `auth_registration = "closed"` in `terraform.tfvars` refuses new accounts (apply, then deploy). Anyone can register while it is empty.
+- Without a domain the site is plain HTTP: passwords and cookies cross the network unencrypted. Set a domain before real users sign in.
+- Sign-in attempts are limited to 10 per 15 minutes for one address and email, counted in the memory of one api task: with more than one task the limit is per task.
+
+{{/if}}## Backup and restore
 
 - Each deploy snapshots the database first. RDS also keeps automatic backups (7 days).
 - Restore **replaces the data**: do it only after confirming with the owner. A snapshot restores into a **new** instance (`aws rds restore-db-instance-from-db-snapshot`), then you point the environment at it; do not restore over the live one. Try it with a scratch instance before you need it, and write the date in `docs/infra.md`.
@@ -83,4 +94,4 @@ The deploy stops before the services change, so the old release keeps running. T
 
 ## Variables and secrets (names only)
 
-GitHub Environment variables: `AWS_REGION`, `AWS_ROLE_ARN`, `ECS_CLUSTER`, `ECR_PREFIX`, `DB_INSTANCE_ID`, `APP_URL`, `DESIRED_COUNT`, `NAME_PREFIX`. Secrets Manager: `<name>/<env>/database-url` (made by Terraform), `<name>/<env>/sentry-dsn`. No AWS key is stored in GitHub.
+GitHub Environment variables: `AWS_REGION`, `AWS_ROLE_ARN`, `ECS_CLUSTER`, `ECR_PREFIX`, `DB_INSTANCE_ID`, `APP_URL`, `DESIRED_COUNT`, `NAME_PREFIX`. Secrets Manager: `<name>/<env>/database-url` (made by Terraform), `<name>/<env>/sentry-dsn`{{#if authModule}}, `<name>/<env>/jwt-secret` (made by Terraform){{/if}}. No AWS key is stored in GitHub.

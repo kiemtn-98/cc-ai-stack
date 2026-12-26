@@ -1,6 +1,6 @@
 # Plan: Giai đoạn 6a — Module auth (`add auth self-jwt` + scaffold có auth)
 
-- **Trạng thái:** Đã duyệt 2026-12-14 (Q1–Q7). Khảo sát lại 2026-12-26 sau 6g, 6h, 6j, 6k; phần thay đổi và Q8–Q10 (mục 7) **đã duyệt 2026-12-26**. M0, M1 đã merge; M2 đã làm, chưa commit (mục 9); M3–M4 chưa
+- **Trạng thái:** Đã duyệt 2026-12-14 (Q1–Q7). Khảo sát lại 2026-12-26 sau 6g, 6h, 6j, 6k; phần thay đổi và Q8–Q10 (mục 7) **đã duyệt 2026-12-26**. M0, M1 đã merge; M2 ở PR #125; M3 đã làm (mục 9); M4 chưa
 - **Ngày tạo:** 2026-12-14
 - **Plan tổng:** [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md) (mục 7, giai đoạn 6)
 - **Plan trước:** [`plan-phase-4b.md`](plan-phase-4b.md) (cơ chế `add`, ghép 3 chiều, `tracked`/`seed`), [`plan-phase-3b.md`](plan-phase-3b.md) (pack Sentry theo từng stack)
@@ -403,3 +403,51 @@ Thêm C-ADD-AUTH-12 cho Spring, kiểm dạng lỗi `403`/`429`, `415` trên `/a
 **Sau sửa:** CLI 1570/1570, coverage 98,52% lines / 92,96% branches, lint và typecheck sạch. `exercise-project.sh` qua đường `add auth` PASS cho cả ba backend; biến thể Sentry PASS; unit Spring 97/97, FastAPI 94 pass/2 skip. Round 2 và 3 không chạy lại sau các sửa này.
 
 **Còn thiếu so với ma trận:** C-UPD-02/03 (`update` sau `add auth`) mới có cho NestJS; C-ADD-AUTH-13 chưa có case người dùng tự thêm dependency cho ba backend mới.
+
+### M3 — Vue, Nuxt, Expo, AWS (branch `feat/auth-vue-expo`, xếp chồng trên `feat/auth-backends`)
+
+**Đã làm:**
+
+- Pack chung `auth-web` (lời gọi API, làm mới phiên, fixture và spec Playwright, chữ i18n); `auth-web-react` và `auth-web-vue` chỉ còn màn hình và gate.
+- Pack `auth-expo`: Bearer + `expo-secure-store` (`~58.0.4`), màn đăng nhập, đăng xuất ở chân màn hình; Expo web (dev) giữ token trong bộ nhớ.
+- Pack `auth-aws-terraform`: `JWT_SECRET` sinh bằng `ephemeral random_password`, ghi write-only vào Secrets Manager, biến `jwt_secret_version` và `auth_registration`; runbook AWS en/vi.
+- `add auth` chạy được trên Vue, Nuxt, project có mobile và target `aws-ecs`; `add mobile expo` và `add deploy aws-ecs` không còn bị từ chối trên project đã có auth.
+- CI `scaffold-e2e`: thêm `nest-next-no-auth`, `terraform (nest-next-aws-no-auth)`, `upgrade (add-auth)`, `upgrade (update-no-auth)`; `upgrade (add)` thêm mobile vào project có auth.
+
+**Khác với plan:**
+
+- `add-auth` trong CI scaffold bằng CLI hiện tại với `auth: none`, không build CLI của commit M0: M0 chưa từng phát hành riêng.
+- `update-no-auth` chỉ kiểm file và việc từ chối, không chạy lại project cũ (job `upgrade (update)` đã làm việc đó).
+
+**Kết quả test (2026-12-27):**
+
+| Phần | Kết quả |
+|---|---|
+| Round 1 — CLI | 1580/1580 (100%); coverage 98,52% lines, 97,09% statements, 92,92% branches, 98,59% functions; lint, typecheck sạch |
+| Không auth | Output của project `auth: none` giống `HEAD` từng byte (3892 file, gồm AWS, Sentry, i18n), so trước khi sửa theo review; phần sửa sau đó chỉ thêm placeholder rỗng khi không có auth |
+| Round 1 — project sinh ra | `exercise-project.sh` PASS (cục bộ: DB test cổng 5443, không `--with-deps`): nest-vue (vi/en), nest-nuxt, nest-next-expo (Sentry, vi), gin-nuxt-expo (Sentry). Sau khi sửa theo review chạy lại nest-vue và nest-next-expo: PASS |
+| Coverage project | nest-vue: API 99,04% lines, web 96,72% lines (80/80); nest-next-expo: API 99,04%, web 95,55% (72/72), mobile 100% lines (50/50) |
+| Terraform | `fmt`, `validate`, `test` 17/17 (Terraform và OpenTofu), tflint, trivy; `aws-deploy-e2e.sh` PASS, gồm case chưa `apply` thì từ chối deploy |
+| `update` từ `0.14.2` | Không có gì của auth; `add auth` bị từ chối, không đổi file |
+| Round 2 — Claude in Chrome | nest-vue: tạo tài khoản, thêm item, tải lại, đổi ngôn ngữ, đăng xuất, sai mật khẩu; JavaScript không đọc được cookie; không lỗi console của app |
+| Round 3 — Playwright MCP | nest-nuxt: bấm đúp một request, 320px không tràn, hai tab một lần refresh, đăng xuất lan sang tab kia, email trùng `409`, dùng lại refresh token thu hồi family, lần thử 11 `429`, URL lạ `404` |
+
+**Review độc lập M3:** 7 phát hiện, đã sửa cả.
+
+| # | Phát hiện | Xử lý |
+|---|---|---|
+| 1 | `add auth` trên AWS không nhắc `terraform apply`, deploy sau đó hỏng giữa chừng | Thông báo riêng cho `aws-ecs`, runbook, `aws-deploy.sh` dừng trước snapshot khi task definition thiếu `JWT_SECRET` |
+| 2 | Không test nào kiểm api nhận `JWT_SECRET`, `AUTH_REGISTRATION` | Thêm assertion Terraform |
+| 3 | Lỗi "chưa đăng xuất được" còn lại sau khi phiên kết thúc (React, Vue, Expo) | Xoá khi phiên kết thúc, có test |
+| 4 | Expo: ghi SecureStore lỗi làm mất refresh token mới | Giữ trong bộ nhớ, có test |
+| 5 | CI không kiểm project `auth: none` sạch auth; Terraform không auth không còn được kiểm | Thêm kiểm và một dòng ma trận |
+| 6 | Lỗi đăng nhập của Vue thiếu màu lỗi | `variant="destructive"` |
+| 7 | Plan chưa cập nhật | Mục này |
+
+**Chưa kiểm:** CI trên GitHub cho các dòng mới; Expo trên máy thật hoặc giả lập; AWS và HTTPS thật; FastAPI và Spring với web Vue (CI chạy).
+
+**Vận hành:**
+
+- AWS, project đang chạy mới thêm auth: `terraform apply` mọi môi trường **trước** bản phát hành đầu tiên có auth.
+- Đổi `JWT_SECRET` trên AWS: tăng `jwt_secret_version`, apply, deploy. Đóng đăng ký: `auth_registration = "closed"`.
+- App mobile có thêm dependency `expo-secure-store`: bản build cũ cần build lại.

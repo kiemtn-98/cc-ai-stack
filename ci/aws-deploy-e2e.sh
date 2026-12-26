@@ -46,7 +46,7 @@ seed() {
     [ "$family" = migrate ] && image=api
     mkdir -p "$FAKE_AWS_DIR/td/app-dev-$family"
     jq -n --arg family "app-dev-$family" --arg name "$container" --arg image "$ECR_PREFIX-$image:bootstrap" --arg arn "arn:aws:ecs:us-east-1:$account:task-definition/app-dev-$family:1" \
-      '{family: $family, taskDefinitionArn: $arn, revision: 1, status: "ACTIVE", cpu: "256", memory: "512", containerDefinitions: [{name: $name, image: $image, command: ["x"]}]}' \
+      '{family: $family, taskDefinitionArn: $arn, revision: 1, status: "ACTIVE", cpu: "256", memory: "512", containerDefinitions: [{name: $name, image: $image, command: ["x"], secrets: [{name: "JWT_SECRET"}]}]}' \
       > "$FAKE_AWS_DIR/td/app-dev-$family/1"
   done
   for family in api web; do
@@ -61,6 +61,16 @@ echo '{"status":"ok"}' > "$work/site/api/health"; echo home > "$work/site/index.
 python3 -m http.server "$port" --bind 127.0.0.1 --directory "$work/site" > /dev/null 2>&1 &
 server=$!
 for _ in $(seq 1 30); do curl --silent --fail --output /dev/null "$APP_URL/api/health" && break; sleep 0.2; done
+
+if grep -q JWT_SECRET "$project/scripts/aws-deploy.sh"; then
+  say "sign-in: no deploy before terraform apply has given the api its JWT_SECRET"
+  seed
+  td=$FAKE_AWS_DIR/td/app-dev-api/1
+  jq 'del(.containerDefinitions[0].secrets)' "$td" > "$td.new" && mv "$td.new" "$td"
+  if deploy dev t1 > "$work/out.log" 2>&1; then fail "a deploy without JWT_SECRET was not refused"; fi
+  grep -q 'JWT_SECRET' "$work/out.log" || { cat "$work/out.log"; fail "the refusal does not name JWT_SECRET"; }
+  ! calls | grep -qE 'create-db-snapshot|register-task-definition|update-service' || fail "something changed before the refusal"
+fi
 
 say "C-DEP-01 first deploy: snapshot, wait, register, migrate, api, web, stable, health"
 seed

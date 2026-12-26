@@ -116,7 +116,7 @@ describe('scaffold run with Expo', () => {
     }
     expect(read(root, 'apps/mobile/jest.config.js')).toContain('lines: 80');
     expect(read(root, 'CLAUDE.md')).toContain('jest-expo (mobile)');
-    expect(result.later).toEqual(['auth: self-jwt']);
+    expect(result.later).toEqual([]);
   });
 
   // The .env file is git-ignored, so without this a changed API address would replay a cached bundle.

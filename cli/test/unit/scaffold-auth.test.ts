@@ -86,21 +86,23 @@ describe('planScaffold with auth', () => {
     expect(plan.later.some((line) => line === `auth: ${value}`)).toBe(value !== 'none');
   });
 
-  // Half a module would lock the API behind a sign-in the client does not have.
   it.each([
-    ['nest-vue-pg', () => {}],
-    ['nest-nuxt-pg', () => {}],
-    ['nest-next-expo-pg', () => {}],
-    ['nest-next-aws', () => {}],
-  ] as const)('leaves auth for later where no pack is complete yet: %s', (name, change) => {
-    const manifest = preset(name, change);
-    expect(modulesToBuild(manifest)).toEqual([]);
-    expect(planScaffold(manifest, { built: [] }).later).toContain('auth: self-jwt');
+    ['nest-vue-pg', ['auth-web', 'auth-web-vue']],
+    ['nest-nuxt-pg', ['auth-web', 'auth-web-vue']],
+    ['nest-next-expo-pg', ['auth-web', 'auth-web-react', 'auth-expo']],
+    ['nest-next-aws', ['auth-web', 'auth-web-react', 'auth-aws-terraform']],
+  ])('[C-SCF-AUTH-01] %s builds the parts of every app and of its target', (name, packs) => {
+    const manifest = preset(name);
+    expect(modulesToBuild(manifest)).toEqual(['auth']);
+    const plan = planScaffold(manifest, { built: ['auth'] });
+    expect(plan.packs.filter((pack) => pack.startsWith('auth-'))).toEqual(['auth-nestjs', ...packs]);
+    expect(plan.later.join()).not.toContain('auth');
+    expect(plan.unsupported).toEqual([]);
   });
 
   it('refuses to render a built module for a stack without a pack', () => {
-    const plan = planScaffold(preset('nest-next-expo-pg'), { built: ['auth'] });
-    expect(plan.unsupported.join()).toContain('auth');
+    const plan = planScaffold(preset('nest-next-pg', (m) => void (m.frontend.framework = 'sveltekit')), { built: ['auth'] });
+    expect(plan.unsupported.join()).toContain('auth (part of this project)');
   });
 });
 
@@ -203,8 +205,11 @@ describe('cc-ai-stack add auth self-jwt', () => {
   });
 
   it('[C-ADD-AUTH-07] refuses a stack without a pack', async () => {
-    const root = await project({ manifest: preset('nest-nuxt-pg', noAuth) });
+    const root = await unbuilt();
+    write(root, '.claude-stack/project.yaml', read(root, '.claude-stack/project.yaml').replace('framework: nextjs', 'framework: sveltekit'));
+    commit(root);
     await expect(run(root, 'auth', 'self-jwt')).rejects.toThrow(/No tested stack pack/);
+    expect(status(root)).toBe('');
   });
 
   it('[C-ADD-AUTH-07] refuses a project that was not scaffolded', async () => {
@@ -314,10 +319,55 @@ describe('cc-ai-stack add auth self-jwt', () => {
     for (const part of ['<<<<<<<', "@Version('1')", '@Public()', '>>>>>>>']) expect(merged).toContain(part);
   });
 
-  it('[C-ADD-AUTH-14] does not add a mobile app yet, and leaves the project as it was', async () => {
+  it('[C-ADD-AUTH-14] adds a mobile app with its sign-in screen', async () => {
     const root = await project({ manifest: preset() });
-    await expect(run(root, 'mobile', 'expo')).rejects.toThrow(/auth/);
+    expect(await run(root, 'mobile', 'expo')).toBe(0);
+    expect(read(root, 'apps/mobile/src/auth/gate.tsx')).toContain('signOut');
+    await expectScaffolded(root, preset('nest-next-pg', (m) => void (m.mobile = 'expo')));
+  });
+});
+
+// The same files whether the module came with "scaffold" or with "add", on the screens and targets too.
+describe('add auth on the other screens and targets', () => {
+  const aws = (m: Manifest) => { m.infra.target = 'aws-ecs'; m.infra.iac = 'terraform'; };
+
+  it.each([
+    ['nest-vue-pg', () => {}],
+    ['nest-nuxt-pg', bilingual],
+    ['nest-next-expo-pg', () => {}],
+    ['nest-next-expo-pg', bilingual],
+    ['nest-next-pg', aws],
+    ['spring-next-pg', aws],
+  ] as const)('[C-ADD-AUTH-01] %s gets the files of a scaffold', async (name, change) => {
+    vi.mocked(modulesToBuild).mockReturnValueOnce([]);
+    const root = await project({ manifest: preset(name, change) });
+    expect(await run(root, 'auth', 'self-jwt')).toBe(0);
+    await expectScaffolded(root, preset(name, change));
+  });
+
+  it('[C-ADD-AUTH-10] asks for "terraform apply" first on AWS, and the deploy script insists on it', async () => {
+    vi.mocked(modulesToBuild).mockReturnValueOnce([]);
+    const root = await project({ manifest: preset('nest-next-pg', aws) });
+    expect(await run(root, 'auth', 'self-jwt')).toBe(0);
+    expect(text()).toContain('terraform plan');
+    expect(text()).not.toContain('on every server');
+    expect(read(root, 'scripts/aws-deploy.sh')).toContain('has no JWT_SECRET');
+  });
+
+  it('[C-ADD-AUTH-12] refuses a mobile app without the places of sign-in', async () => {
+    vi.mocked(modulesToBuild).mockReturnValueOnce([]);
+    const root = await project({ manifest: preset('nest-next-expo-pg') });
+    write(root, 'apps/mobile/src/items/api.ts', 'export const listItems = () => fetch("/api/items");\n');
+    commit(root);
+    await expect(run(root, 'auth', 'self-jwt')).rejects.toThrow(/apps\/mobile\/src\/items\/api\.ts/);
     expect(status(root)).toBe('');
+  });
+
+  it('[C-SCF-AUTH-04] puts the texts into the mobile app too', async () => {
+    const root = await project({ manifest: preset('nest-next-expo-pg', bilingual) });
+    const vi = JSON.parse(read(root, 'apps/mobile/src/i18n/messages/vi.json')) as { auth: { signIn: string } };
+    expect(vi.auth.signIn).toBe('Đăng nhập');
+    expect(JSON.parse(read(root, 'apps/mobile/package.json')).dependencies['expo-secure-store']).toBeDefined();
   });
 });
 
