@@ -12,6 +12,7 @@ Nếu task cần plan mà plan chưa được duyệt thì viết plan (`plan.md
 
 - Dùng lại component và icon của dự án; không thêm thư viện thứ hai. Thiếu component shadcn/ui thì chạy `pnpm dlx shadcn@latest add <name>` rồi đọc diff và ghim phiên bản gói được thêm.
 - Màu lấy từ biến, không viết giá trị trực tiếp.
+- Logic của màn đặt trong `src/<tính năng>`, không đặt trong file trang hay route: coverage không đo các file đó.
 - Gọi API qua hàm chung; form dùng thư viện form và schema của dự án, server vẫn là nơi quyết định.
 - Chữ lấy từ `src/i18n` nếu app có: thêm khoá ở mọi ngôn ngữ, không viết cứng trong màn hình.
 - Toast chỉ báo kết quả thao tác; lỗi nhập liệu nằm cạnh ô nhập.
