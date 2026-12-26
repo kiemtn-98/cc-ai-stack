@@ -87,12 +87,16 @@ Deploy dừng trước khi container mới được chạy, nên bản cũ vẫn
 ## Backup và khôi phục
 
 - Mỗi lần deploy tạo `backups/<timestamp>.dump` (giữ `BACKUP_KEEP` bản gần nhất) và kiểm tra bản dump đọc được. Chạy `bash scripts/backup.sh` bất cứ lúc nào. Đặt `BACKUP_REMOTE` trong `.env` để chép dump ra ngoài server, và hẹn giờ `backup.sh` bằng cron.
-- Khôi phục sẽ **thay dữ liệu**; chỉ làm sau khi chủ dự án xác nhận, tốt nhất thử vào database tạm trước:
+- Khôi phục sẽ **thay dữ liệu**; chỉ làm sau khi chủ dự án xác nhận:
   `bash scripts/db-role.sh restore backups/<file>.dump`
   Script khôi phục bằng `app`, trong một transaction, và giữ quyền của `app_api` đúng như trong dump. Đừng dùng `pg_restore` trực tiếp: nó trả lại cho `app_api` những quyền migration đã thu hồi. Dump tạo trước khi có `app_api` được cấp quyền như bình thường.
+- Bảng được thêm sau thời điểm dump không bị xoá. Hãy xoá chúng trước (`DROP TABLE` bằng `app`, sau khi chạy `bash scripts/backup.sh`): bảng tham chiếu tới bảng được khôi phục sẽ chặn việc khôi phục (khi đó không có gì thay đổi), bảng còn lại làm migration tạo ra nó lỗi ở lần deploy sau.
 - Trên server mới: chép các file deploy lên (xem "`prod` bằng tay"), tạo `.env`, chạy `docker compose -f docker-compose.prod.yml up -d --wait db`, khôi phục như trên, rồi deploy (deploy cho `app_api` đăng nhập).
 - Không bao giờ chạy `docker compose down -v`, `docker volume rm`, `docker volume prune` trên server: chúng xoá database.
-- Hãy thử khôi phục vào database tạm trước khi cần đến, rồi ghi ngày thử vào `docs/infra.md`.
+- Hãy thử khôi phục vào database tạm trước khi cần đến, rồi ghi ngày thử vào `docs/infra.md`. `db-role.sh restore` luôn thay dữ liệu thật, nên ở đây dùng thẳng `pg_restore`:
+  `docker compose -f docker-compose.prod.yml exec -T db createdb -U app scratch`
+  `docker compose -f docker-compose.prod.yml exec -T db pg_restore -U app -d scratch --exit-on-error < backups/<file>.dump`
+  Xong thì `docker compose -f docker-compose.prod.yml exec -T db dropdb -U app scratch`.
 
 ## Biến môi trường và secret (chỉ ghi tên)
 

@@ -1,6 +1,6 @@
 # Plan: API production không dùng tài khoản superuser của database (F-02)
 
-- **Trạng thái:** Đã triển khai 2026-12-26 trên branch `feat/db-runtime-role` (tách từ `fix/ci-artifact-coverage`), chưa push, chưa review độc lập
+- **Trạng thái:** Đã triển khai 2026-12-26 trên branch `feat/db-runtime-role` (tách từ `fix/ci-artifact-coverage`), đã review độc lập
 - **Ngày tạo:** 2026-12-26
 - **Nguồn:** phát hiện F-02 ở [`plan-pilot-a7.md`](plan-pilot-a7.md) mục 8
 - **Cỡ task:** **M**, một PR, có review độc lập (đụng quyền database và đường deploy)
@@ -150,10 +150,10 @@ Quên bước 2 thì deploy dừng với thông báo, bản cũ vẫn chạy.
 
 | Loại | Kết quả |
 |---|---|
-| CLI (vitest) | 1463/1463 (100%) |
+| CLI (vitest) | 1467/1467 (100%) |
 | Hook, release | 328/328, 30/30 |
 | Lint, typecheck, `validate.sh` | Sạch (gitleaks chưa cài nên bỏ qua) |
-| `ci/deploy-e2e.sh`, preset `nest-next-pg` | Pass toàn bộ |
+| `ci/deploy-e2e.sh`, preset `nest-next-pg` | Pass toàn bộ (chạy lại sau khi sửa theo review) |
 
 Coverage của CLI: câu lệnh 97,02%, nhánh 92,93%, hàm 98,51%, dòng 98,46%. Script bash không nằm trong số đo này; chúng được kiểm bằng test hành vi với docker giả và bằng `deploy-e2e`.
 
@@ -170,3 +170,13 @@ Kết quả theo case: DR-01 đến DR-15 pass (DR-05 đến DR-10, DR-13, DR-15
 **Vận hành:** thêm `API_DB_PASSWORD` vào `.env` của từng server trước lần deploy kế tiếp; merge compose, `scripts/` và `.env.prod.example` cùng nhau; khôi phục bằng `db-role.sh restore`.
 
 **Còn lại:** `app_api` vẫn ghi được vào bảng lịch sử migration (`_prisma_migrations`, `flyway_schema_history`, …); AWS chưa đổi.
+
+### Review độc lập (2026-12-26): "Fix then merge"
+
+| Phát hiện | Xử lý |
+|---|---|
+| Skill `dev-deploy` còn chỉ khôi phục bằng `pg_restore` | Đã sửa |
+| Khôi phục khi database có bảng mới hơn dump: có khoá ngoại thì dừng (không đổi gì), không có thì bảng còn lại làm lần deploy sau lỗi | Ghi cách xử lý vào runbook, thêm thông báo lỗi. Tự xoá bảng thừa: **chờ quyết định**, vì là xoá dữ liệu |
+| Runbook khuyên thử vào database tạm nhưng `restore` chỉ ghi vào `app` | Thêm lệnh cho database tạm |
+| Khôi phục dump cũ cấp lại quyền cho bảng mới hơn đã bị `REVOKE` | Đã sửa: chỉ cấp cho bảng `app_api` chưa có quyền nào; thêm case vào `deploy-e2e` |
+| Merge thiếu file (`deploy.sh` cũ với compose mới) làm API mất kết nối | Chưa xử lý: chỉ có cảnh báo trong runbook và CHANGELOG |

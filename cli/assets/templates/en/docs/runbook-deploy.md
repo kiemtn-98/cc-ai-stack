@@ -87,12 +87,16 @@ The deploy stops before the new containers start, so the old release keeps runni
 ## Backup and restore
 
 - Each deploy dumps the database to `backups/<timestamp>.dump` (the last `BACKUP_KEEP` are kept) and checks the dump can be read. Run `bash scripts/backup.sh` any time. Set `BACKUP_REMOTE` in `.env` to copy dumps off the server, and schedule `backup.sh` with cron.
-- Restore **replaces the data**; do it only after confirming with the owner, ideally into a scratch database first:
+- Restore **replaces the data**; do it only after confirming with the owner:
   `bash scripts/db-role.sh restore backups/<file>.dump`
   It restores as `app`, in one transaction, and keeps the rights of `app_api` as the dump has them. Do not use a plain `pg_restore`: it gives `app_api` back rights a migration revoked. A dump taken before `app_api` existed gets the usual rights.
+- Tables added after the dump was taken are not removed. Drop them first (`DROP TABLE` as `app`, after a `bash scripts/backup.sh`): one that refers to a restored table stops the restore, which then changes nothing, and any other makes the migration that creates it fail on the next deploy.
 - On a new server: copy the deploy files (see "`prod` by hand"), create `.env`, then `docker compose -f docker-compose.prod.yml up -d --wait db`, restore as above, then deploy (the deploy lets `app_api` log in).
 - Never run `docker compose down -v`, `docker volume rm` or `docker volume prune` on the server: they delete the database.
-- Try a restore into a scratch database before you need it, and write the date in `docs/infra.md`.
+- Try a restore into a scratch database before you need it, and write the date in `docs/infra.md`. `db-role.sh restore` always replaces the real data, so here use `pg_restore` itself:
+  `docker compose -f docker-compose.prod.yml exec -T db createdb -U app scratch`
+  `docker compose -f docker-compose.prod.yml exec -T db pg_restore -U app -d scratch --exit-on-error < backups/<file>.dump`
+  Then `docker compose -f docker-compose.prod.yml exec -T db dropdb -U app scratch`.
 
 ## Variables and secrets (names only)
 

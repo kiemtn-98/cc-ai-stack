@@ -397,6 +397,30 @@ echo "curl $*" >> "${log}"
     expect(calls()).toBe('');
   });
 
+  it('[DR-12] does not restore while a deploy holds the lock', async () => {
+    const { root, calls } = await setup();
+    mkdirSync(join(root, '.deploy'), { recursive: true });
+    writeFileSync(join(root, 'old.dump'), 'PGDMP fake');
+    const result = spawnSync('bash', ['-c', 'exec 9> .deploy/lock; flock -n 9; bash scripts/db-role.sh restore old.dump; exit $?'], {
+      cwd: root, encoding: 'utf8', env: { PATH: `${join(root, '.fakebin')}:${process.env.PATH}`, HOME: root },
+    });
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('a deploy is running');
+    expect(calls()).toBe('');
+  });
+
+  it('[DR-12] says nothing was restored when pg_restore fails', async () => {
+    const { root, run } = await setup();
+    writeFileSync(join(root, 'old.dump'), 'PGDMP fake');
+    expect(run('db-role.sh', ['restore', 'old.dump'], { FAIL: 'pg_restore -U app' }).stderr).toContain('nothing was restored');
+  });
+
+  it.each([[[]], [['drop']]])('refuses db-role.sh %j', async (args) => {
+    const { run, calls } = await setup();
+    expect(run('db-role.sh', args).stderr).toContain('usage:');
+    expect(calls()).toBe('');
+  });
+
   it('is idempotent: the same tag again keeps "previous"', async () => {
     const { run, state } = await setup();
     run('deploy.sh', ['dev', 'aaa'], PREFIX);

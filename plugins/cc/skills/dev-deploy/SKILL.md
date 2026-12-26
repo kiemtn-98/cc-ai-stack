@@ -53,7 +53,7 @@ If the project has `.github/workflows/deploy.yml` plus `scripts/deploy.sh` (gene
 - This pipeline's environments are `dev` (push to `main`) and `prod` (a `v*` tag), not the branch defaults above.
 - Deploy through the workflow: after the gate, `gh workflow run deploy.yml -f environment=<env>` (add `-f ref=<ref>`), then follow the run with `gh run watch`. A `prod` run waits for a human reviewer on GitHub; tell the user and do not try to approve it. Without that path, `prod` is deployed by hand: give the user the commands of "`prod` by hand" in `docs/runbook-deploy.md`; they run them.
 - Step 2 (backup) is done by `scripts/deploy.sh` before the migration; check the run log says `backup:` and read the dump size, not the data. Step 4 checks and the gates stay as above.
-- Rollback is `bash scripts/rollback.sh` on the server (image only, never the database). It needs its own gate. Restoring a dump is a separate gate with the exact `pg_restore` command and impact stated.
+- Rollback is `bash scripts/rollback.sh` on the server (images only, never the data). It needs its own gate. Restoring a dump is a separate gate with the exact command (`bash scripts/db-role.sh restore <dump>`, never a plain `pg_restore` on the live database) and impact stated.
 
 ## Projects deployed to AWS (`aws-ecs`)
 

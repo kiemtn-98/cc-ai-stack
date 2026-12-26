@@ -13,13 +13,34 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 # SQL comes on stdin, so no password is ever on a command line.
 sql() { compose exec -T db psql -q -X -v ON_ERROR_STOP=1 -v VERBOSITY=terse -U app -d app; }
 
-# Everything that exists. Only for a new account and for a dump without rights: it would undo a REVOKE of a migration.
+# Everything that exists. Only for a new account: it would undo a REVOKE of a migration.
 grant_existing="
     FOR s IN SELECT nspname FROM pg_namespace WHERE nspname !~ '^pg_' AND nspname <> 'information_schema' LOOP
       EXECUTE format('GRANT USAGE ON SCHEMA %I TO app_api', s);
       EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA %I TO app_api', s);
       EXECUTE format('GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA %I TO app_api', s);
     END LOOP;"
+
+# After a dump without rights: only what app_api has no right on, such as the tables just restored. A newer table that
+# survived the restore keeps what its migration left.
+grant_restored="
+DO \$\$
+DECLARE r record;
+BEGIN
+  FOR r IN SELECT nspname FROM pg_namespace WHERE nspname !~ '^pg_' AND nspname <> 'information_schema' LOOP
+    EXECUTE format('GRANT USAGE ON SCHEMA %I TO app_api', r.nspname);
+  END LOOP;
+  FOR r IN SELECT c.oid::regclass AS name, c.relkind AS kind FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname !~ '^pg_' AND n.nspname <> 'information_schema' AND c.relkind IN ('r', 'p', 'v', 'm', 'f', 'S')
+      AND NOT EXISTS (SELECT 1 FROM aclexplode(c.relacl) a WHERE a.grantee = 'app_api'::regrole)
+  LOOP
+    IF r.kind = 'S' THEN
+      EXECUTE format('GRANT USAGE, SELECT ON SEQUENCE %s TO app_api', r.name);
+    ELSE
+      EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE %s TO app_api', r.name);
+    END IF;
+  END LOOP;
+END \$\$;"
 
 prepare() {
   # What "app" creates later is covered by the default privileges.
@@ -68,15 +89,9 @@ ALTER DEFAULT PRIVILEGES FOR ROLE app REVOKE ALL ON TABLES FROM app_api;
 ALTER DEFAULT PRIVILEGES FOR ROLE app REVOKE ALL ON SEQUENCES FROM app_api;
 ALTER DEFAULT PRIVILEGES FOR ROLE app REVOKE ALL ON SCHEMAS FROM app_api;
 SQL
-    compose exec -T db pg_restore -U app -d app --clean --if-exists --single-transaction < "$file"
-    if [ "$grants" = 0 ]; then
-      sql <<SQL
-DO \$\$
-DECLARE s text;
-BEGIN$grant_existing
-END \$\$;
-SQL
-    fi
+    compose exec -T db pg_restore -U app -d app --clean --if-exists --single-transaction < "$file" \
+      || die "nothing was restored. If a table newer than the dump refers to a restored one, see \"Backup and restore\" in docs/runbook-deploy.md"
+    [ "$grants" != 0 ] || sql <<< "$grant_restored"
     echo "restored: $file"
     ;;
   *) die "usage: db-role.sh prepare | enable | restore <dump>" ;;

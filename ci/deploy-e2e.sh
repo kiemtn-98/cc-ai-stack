@@ -360,5 +360,7 @@ refused "DELETE FROM e2e_log"
 say "a dump taken before app_api is readable after the restore"
 ssh_vps "cd $DEPLOY_PATH && bash scripts/db-role.sh restore /home/deploy/before-app-api.dump" || fail "the older dump cannot be restored"
 [ "$(items)" = 1 ] || fail "the API does not read the records of the older dump"
+# e2e_log is newer than that dump, survives the restore, and keeps what its migration revoked.
+refused "DELETE FROM e2e_log"
 
 say "A5b passed"
