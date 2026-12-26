@@ -71,6 +71,9 @@ export function planScaffold(manifest: Manifest): Plan {
   const mobile = MOBILES[manifest.mobile];
   const webMobile = manifest.type === 'web-mobile';
   const target = TARGETS[manifest.infra.target];
+  const shadcn = frontend.ui.includes('shadcn') ? web.shadcn : undefined;
+  // Realtime comes on top of REST and has no pack: the REST part is still generated.
+  const restApi = backend.api.includes('rest') && backend.api.every((id) => id === 'rest' || id === 'realtime');
   const required: [string, unknown, string[]][] = [
     ['type', manifest.type, ['fullstack', 'web-mobile']],
     ['layout.kind', layout.kind, ['monorepo']],
@@ -78,7 +81,7 @@ export function planScaffold(manifest: Manifest): Plan {
     ['layout.packageManager', layout.packageManager, ['pnpm']],
     ['language', manifest.language, [api.language]],
     ['backend.framework', backend.framework, Object.keys(BACKENDS)],
-    ['backend.api', backend.api.join(', '), ['rest']],
+    ['backend.api', restApi ? 'rest' : backend.api.join(', '), ['rest']],
     ['frontend.framework', frontend.framework, Object.keys(WEBS)],
     ['mobile', manifest.mobile, webMobile ? Object.keys(MOBILES) : ['none', ...Object.keys(MOBILES)]],
     ['data.db', data.db, ['postgres']],
@@ -105,7 +108,9 @@ export function planScaffold(manifest: Manifest): Plan {
     ['data.queue', [data.queue]],
     ['data.search', [data.search]],
     ['data.storage', [data.storage]],
-    ['frontend.ui', frontend.ui.filter((id) => id !== 'tailwind' || frontend.framework !== 'nextjs')],
+    ['backend.api', restApi ? backend.api.filter((id) => id !== 'rest') : []],
+    // Tailwind is part of every web pack.
+    ['frontend.ui', frontend.ui.filter((id) => id !== 'tailwind' && !(id === 'shadcn' && shadcn))],
     ['frontend.state', frontend.state.filter((id) => id !== 'tanstack-query')],
     ['aiFeatures', [manifest.aiFeatures]],
     ['infra.target (no deploy pipeline is generated)', target ? [] : [manifest.infra.target]],
@@ -152,6 +157,8 @@ export function planScaffold(manifest: Manifest): Plan {
       WEB_DOCKER_IGNORES: web.ignores?.docker ?? '',
       TEST_RUNNER: api.testRunner,
       WEB_CONTAINER_PORT: web.port,
+      SHADCN_CSS: shadcn?.css ?? '',
+      SHADCN_RSC: String(shadcn?.rsc ?? false),
       ...sentryWiring,
       ENV_CORS: cors.ENV_CORS,
       API_COMPOSE_ENV: `${sentryWiring.API_COMPOSE_ENV ?? ''}${cors.API_COMPOSE_ENV}`,
@@ -169,6 +176,8 @@ export function planScaffold(manifest: Manifest): Plan {
       'web-e2e',
       web.common,
       ...(mobile ? [mobile.pack] : []),
+      // Replaces the plain components of the web app.
+      ...(shadcn ? ['ui-shadcn'] : []),
       'infra-vps-compose',
       ...(sentry ? [api.sentry.pack, web.sentry.pack, ...(mobile ? [mobile.sentry.pack] : [])] : []),
       ...(target?.packs ?? []),

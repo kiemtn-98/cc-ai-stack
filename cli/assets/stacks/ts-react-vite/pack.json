@@ -1,7 +1,22 @@
 {
   "target": "apps/web",
-  "remove": ["README.md", "src/App.tsx", "src/App.css", "src/assets/hero.png", "src/assets/react.svg", "src/assets/vite.svg", "public/icons.svg", ".gitignore"],
+  "remove": [
+    "README.md",
+    "src/App.tsx",
+    "src/App.css",
+    "src/assets/hero.png",
+    "src/assets/react.svg",
+    "src/assets/vite.svg",
+    "public/icons.svg",
+    ".gitignore"
+  ],
   "package": {
-    "scripts": { "typecheck": "tsc -b" }
+    "scripts": {
+      "typecheck": "tsc -b"
+    },
+    "devDependencies": {
+      "@tailwindcss/vite": "4.3.5",
+      "tailwindcss": "4.3.5"
+    }
   }
 }

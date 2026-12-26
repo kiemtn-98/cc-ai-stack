@@ -7,4 +7,6 @@ export default defineConfigWithVueTs(
   globalIgnores(['**/.nuxt/**', '**/.output/**', '**/coverage/**', '**/playwright-report/**', '**/test-results/**']),
   ...pluginVue.configs['flat/essential'],
   vueTsConfigs.recommended,
+  // Nuxt names these files.
+  { files: ['app/pages/**/*.vue', 'app/error.vue'], rules: { 'vue/multi-word-component-names': 'off' } },
 );

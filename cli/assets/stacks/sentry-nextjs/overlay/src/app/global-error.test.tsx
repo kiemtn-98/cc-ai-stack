@@ -14,7 +14,7 @@ describe('error reporting for render errors', () => {
   // The component renders <html>, which React reports as misplaced inside the test container; that is only noise here.
   const mount = (error: Error) => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    return render(<GlobalError error={error} />);
+    return render(<GlobalError error={error} retry={() => {}} />);
   };
 
   it('[C-SEN-02] reports the render error once and shows a fallback', () => {
@@ -27,13 +27,18 @@ describe('error reporting for render errors', () => {
     expect(view.baseElement.textContent).not.toContain('render failed');
   });
 
+  it('leaves an error of the server to the server', () => {
+    mount(Object.assign(new Error('render failed'), { digest: '123' }));
+    expect(Sentry.captureException).not.toHaveBeenCalled();
+  });
+
   it('[C-SEN-02] reports a new error when the error changes, not on a plain re-render', () => {
     const first = new Error('first');
     const view = mount(first);
-    view.rerender(<GlobalError error={first} />);
+    view.rerender(<GlobalError error={first} retry={() => {}} />);
     expect(Sentry.captureException).toHaveBeenCalledTimes(1);
     const second = new Error('second');
-    view.rerender(<GlobalError error={second} />);
+    view.rerender(<GlobalError error={second} retry={() => {}} />);
     expect(Sentry.captureException).toHaveBeenCalledTimes(2);
     expect(Sentry.captureException).toHaveBeenLastCalledWith(second);
   });

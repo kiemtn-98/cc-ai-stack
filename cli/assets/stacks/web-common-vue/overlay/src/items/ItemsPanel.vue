@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { QueryClient, useMutation, useQuery } from '@tanstack/vue-query';
 import { onMounted, onUnmounted, ref } from 'vue';
+import { toast } from 'vue-sonner';
+import UiAlert from '../components/ui/UiAlert.vue';
 import { createItem, listItems } from './api';
+import ItemForm from './ItemForm.vue';
+import ItemList from './ItemList.vue';
 
 // Passed to the hooks directly, so the panel needs no plugin and works in any app and in tests.
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1 } } });
@@ -13,19 +17,21 @@ onMounted(() => {
 });
 onUnmounted(() => queryClient.unmount());
 
-const title = ref('');
 // Set at once, before the button is disabled by the next render: too late for a double click.
 let sending = false;
 // Not on the server either, where the relative URL of the API cannot be fetched.
 const { data, isPending, isError } = useQuery({ queryKey: ['items'], queryFn: listItems, enabled: ready }, queryClient);
 const add = useMutation(
   {
-    mutationFn: createItem,
+    mutationFn: ({ title }: { title: string; clear: () => void }) => createItem(title),
     onSettled: () => {
       sending = false;
     },
-    onSuccess: () => {
-      title.value = '';
+    onSuccess: async (_item, { clear }) => {
+      clear();
+      toast.success('Item added.');
+      // A first load still on its way was asked before the save: without this, its old answer would be kept.
+      await queryClient.cancelQueries({ queryKey: ['items'] });
       return queryClient.invalidateQueries({ queryKey: ['items'] });
     },
   },
@@ -33,27 +39,17 @@ const add = useMutation(
 );
 const { isPending: isAdding, isError: addFailed } = add;
 
-function submit() {
-  const value = title.value.trim();
-  if (!value || sending) return;
+function submit(title: string, clear: () => void) {
+  if (sending) return;
   sending = true;
-  add.mutate(value);
+  add.mutate({ title, clear });
 }
 </script>
 
 <template>
-  <section>
-    <form @submit.prevent="submit">
-      <label for="title">New item</label>{{ ' ' }}
-      <input id="title" v-model="title" maxlength="200" :disabled="!ready" />{{ ' ' }}
-      <button type="submit" :disabled="!ready || isAdding">Add</button>
-    </form>
-    <p v-if="addFailed" role="alert">Could not add the item.</p>
-    <p v-if="isPending">Loading…</p>
-    <p v-if="isError" role="alert">Could not reach the API.</p>
-    <p v-if="data && data.length === 0">No items yet.</p>
-    <ul>
-      <li v-for="item in data" :key="item.id" style="overflow-wrap: anywhere">{{ item.title }}</li>
-    </ul>
+  <section class="flex flex-col gap-4">
+    <ItemForm :ready="ready" :sending="isAdding" @submit="submit" />
+    <UiAlert v-if="addFailed" variant="destructive">Could not add the item.</UiAlert>
+    <ItemList :items="data" :loading="isPending" :failed="isError" />
   </section>
 </template>

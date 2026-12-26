@@ -1,0 +1,130 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { QUESTIONS } from '../../src/catalog/catalog';
+import { writeFiles } from '../../src/fs/writer';
+import type { Manifest } from '../../src/manifest/schema';
+import { loadPreset } from '../../src/presets';
+import { choices, defaultValue } from '../../src/questions/engine';
+import { projectFiles } from '../../src/render/project';
+import { planScaffold } from '../../src/scaffold/plan';
+import { runScaffold, type Generate } from '../../src/scaffold/run';
+import { WEBS } from '../../src/scaffold/stacks';
+import { tempDir } from './helpers';
+
+type Ui = Manifest['frontend']['ui'];
+const manifestFor = (framework: string, ui: Ui = ['tailwind']) => {
+  const manifest = loadPreset('nest-next-pg', { name: 'demo', lang: 'en' });
+  manifest.frontend.framework = framework as Manifest['frontend']['framework'];
+  manifest.frontend.ui = ui;
+  return manifest;
+};
+
+const fakeGenerate: Generate = async (step, cwd) => {
+  mkdirSync(join(cwd, step.app), { recursive: true });
+  writeFileSync(join(cwd, step.app, 'package.json'), JSON.stringify({ name: 'generated', scripts: {} }));
+};
+
+const scaffold = async (manifest: Manifest) => {
+  const root = tempDir();
+  writeFiles(root, projectFiles(manifest));
+  await runScaffold(root, manifest, fakeGenerate);
+  const read = (path: string) => readFileSync(join(root, 'apps/web', path), 'utf8');
+  return { read, has: (path: string) => existsSync(join(root, 'apps/web', path)), pkg: () => JSON.parse(read('package.json')) };
+};
+
+const REACT = ['nextjs', 'react-vite'];
+const ALL = Object.keys(WEBS);
+
+describe('web UI', () => {
+  it.each(ALL)('[UI-01] %s has Tailwind, so it is not left for later', (framework) => {
+    const { later, unsupported } = planScaffold(manifestFor(framework));
+    expect(unsupported).toEqual([]);
+    expect(later.join()).not.toContain('frontend.ui');
+  });
+
+  it.each(REACT)('[UI-02] %s with shadcn gets its components and components.json', async (framework) => {
+    const manifest = manifestFor(framework, ['tailwind', 'shadcn']);
+    expect(planScaffold(manifest).later.join()).not.toContain('frontend.ui');
+    const { read, has, pkg } = await scaffold(manifest);
+    const config = JSON.parse(read('components.json'));
+    expect(has(config.tailwind.css)).toBe(true);
+    expect(config.rsc).toBe(framework === 'nextjs');
+    expect(read('src/components/ui/button.tsx')).toContain('buttonVariants');
+    expect(pkg().dependencies).toMatchObject({ 'radix-ui': expect.any(String), cn: expect.any(String) });
+  });
+
+  it.each(REACT)('[UI-02] %s without shadcn keeps the plain components', async (framework) => {
+    const { read, has, pkg } = await scaffold(manifestFor(framework));
+    expect(has('components.json')).toBe(false);
+    expect(read('src/components/ui/button.tsx')).not.toContain('buttonVariants');
+    expect(pkg().dependencies).not.toHaveProperty('radix-ui');
+  });
+
+  it.each(['vue-vite', 'nuxt'])('[UI-03] %s reports shadcn as not generated', (framework) => {
+    const plan = planScaffold(manifestFor(framework, ['tailwind', 'shadcn']));
+    expect(plan.later).toContain('frontend.ui: shadcn');
+    expect(plan.packs).not.toContain('ui-shadcn');
+  });
+
+  it.each([
+    ['nextjs', true],
+    ['react-vite', true],
+    ['vue-vite', false],
+    ['nuxt', false],
+  ])('[UI-03] the wizard with %s offers and suggests shadcn: %s', (framework, offered) => {
+    const question = QUESTIONS.find((q) => q.field === 'frontend.ui')!;
+    const answers = { 'frontend.framework': framework };
+    expect(choices(question, answers).some((c) => c.id === 'shadcn')).toBe(offered);
+    expect((defaultValue(question, answers) as string[]).includes('shadcn')).toBe(offered);
+  });
+
+  // A choice marked as tested has to be generated, so it cannot silently end up in the "for later" list again.
+  it('[UI-07] generates every T1 choice of frontend.*', () => {
+    const tested = (field: string) => QUESTIONS.find((q) => q.field === field)!.options!.filter((o) => o.tier === 'T1').map((o) => o.id);
+    expect(tested('frontend.framework').sort()).toEqual([...ALL].sort());
+    for (const framework of tested('frontend.framework')) {
+      for (const field of ['frontend.ui', 'frontend.state'] as const) {
+        for (const id of tested(field).filter((id) => id !== 'shadcn' || REACT.includes(framework))) {
+          const manifest = manifestFor(framework);
+          manifest.frontend[field.split('.')[1] as 'ui' | 'state'] = [id] as never;
+          expect(planScaffold(manifest).later.filter((l) => l.startsWith('frontend.')), `${framework} ${id}`).toEqual([]);
+        }
+      }
+    }
+  });
+
+  it.each(['nest-next-pg', 'nest-react-pg', 'fastapi-next-pg', 'spring-next-pg', 'gin-next-pg', 'nest-next-aws', 'nest-next-expo-pg'])(
+    'the React preset %s uses shadcn',
+    (preset) => {
+      expect(loadPreset(preset, { name: 'demo', lang: 'en' }).frontend.ui).toEqual(['tailwind', 'shadcn']);
+    },
+  );
+});
+
+describe('realtime', () => {
+  const api = (values: Manifest['backend']['api']) => {
+    const manifest = manifestFor('nextjs');
+    manifest.backend.api = values;
+    return planScaffold(manifest);
+  };
+
+  it('[RT-01] next to REST it is left for later and does not stop the scaffold', () => {
+    const plan = api(['rest', 'realtime']);
+    expect(plan.unsupported).toEqual([]);
+    expect(plan.later).toContain('backend.api: realtime');
+  });
+
+  it.each([[['realtime']], [['rest', 'graphql']], [['rest', 'trpc']], [['grpc']], [['rest', 'realtime', 'grpc']], [[]]])(
+    '[RT-02] %j is still unsupported',
+    (values) => {
+      expect(api(values as Manifest['backend']['api']).unsupported.join()).toContain('backend.api');
+    },
+  );
+
+  it('[RT-03] plain REST leaves nothing about the API', () => {
+    const plan = api(['rest']);
+    expect(plan.unsupported).toEqual([]);
+    expect(plan.later.join()).not.toContain('backend.api');
+  });
+});

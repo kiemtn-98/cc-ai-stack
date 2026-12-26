@@ -2,53 +2,48 @@
 
 import { QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
+import { toast } from 'sonner';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { createItem, listItems } from './api';
+import { ItemForm } from './item-form';
+import { ItemList } from './item-list';
 
 function Items() {
   const queryClient = useQueryClient();
-  const [title, setTitle] = useState('');
   // isPending only updates on the next render, too late for a double click.
   const sending = useRef(false);
   const items = useQuery({ queryKey: ['items'], queryFn: listItems });
   const add = useMutation({
-    mutationFn: createItem,
+    mutationFn: ({ title }: { title: string; clear: () => void }) => createItem(title),
     onSettled: () => {
       sending.current = false;
     },
-    onSuccess: () => {
-      setTitle('');
+    onSuccess: async (_item, { clear }) => {
+      clear();
+      toast.success('Item added.');
+      // A first load still on its way was asked before the save: without this, its old answer would be kept.
+      await queryClient.cancelQueries({ queryKey: ['items'] });
       return queryClient.invalidateQueries({ queryKey: ['items'] });
     },
   });
 
   return (
-    <section>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (!title.trim() || sending.current) return;
+    <div className="flex flex-col gap-4">
+      <ItemForm
+        sending={add.isPending}
+        onSubmit={(title, clear) => {
+          if (sending.current) return;
           sending.current = true;
-          add.mutate(title.trim());
+          add.mutate({ title, clear });
         }}
-      >
-        <label htmlFor="title">New item</label>{' '}
-        <input id="title" value={title} maxLength={200} onChange={(event) => setTitle(event.target.value)} />{' '}
-        <button type="submit" disabled={add.isPending}>
-          Add
-        </button>
-      </form>
-      {add.isError && <p role="alert">Could not add the item.</p>}
-      {items.isPending && <p>Loading…</p>}
-      {items.isError && <p role="alert">Could not reach the API.</p>}
-      {items.data && items.data.length === 0 && <p>No items yet.</p>}
-      <ul>
-        {items.data?.map((item) => (
-          <li key={item.id} style={{ overflowWrap: 'anywhere' }}>
-            {item.title}
-          </li>
-        ))}
-      </ul>
-    </section>
+      />
+      {add.isError && (
+        <Alert variant="destructive">
+          <AlertDescription>Could not add the item.</AlertDescription>
+        </Alert>
+      )}
+      <ItemList items={items.data} loading={items.isPending} failed={items.isError} />
+    </div>
   );
 }
 

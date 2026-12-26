@@ -45,6 +45,8 @@ export type WebPack = {
   pack: string;
   /** Items screen and its tests, shared by the frameworks of one UI library. */
   common: string;
+  /** Set when shadcn/ui can be generated: the stylesheet it writes to, and whether components run on the server. */
+  shadcn?: { css: string; rsc: boolean };
   sentry: {
     pack: string;
     /** Environment variable holding the DSN that is built into the web bundle. */
@@ -214,6 +216,7 @@ export const WEBS: Record<string, WebPack> = {
     },
     pack: 'ts-nextjs',
     common: 'web-common',
+    shadcn: { css: 'src/app/globals.css', rsc: true },
     sentry: { pack: 'sentry-nextjs', dsnVariable: 'NEXT_PUBLIC_SENTRY_DSN' },
     port: '3000',
   },
@@ -221,6 +224,7 @@ export const WEBS: Record<string, WebPack> = {
     generator: { name: 'create-vite', args: ['web', '--template', 'react-ts', '--eslint', '--no-immediate', '--no-interactive'] },
     pack: 'ts-react-vite',
     common: 'web-common',
+    shadcn: { css: 'src/index.css', rsc: false },
     sentry: { pack: 'sentry-react-vite', dsnVariable: 'VITE_SENTRY_DSN' },
     port: '80',
   },
