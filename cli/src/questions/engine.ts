@@ -21,7 +21,8 @@ function matches(condition: Condition, answers: Answers): boolean {
     const value = valueOf(field, answers);
     if (value === undefined) return true;
     const id = String(value);
-    return (!rule.in || rule.in.includes(id)) && !rule.not?.includes(id);
+    const has = (wanted: string) => [value].flat().map(String).includes(wanted);
+    return (!rule.in || rule.in.includes(id)) && !rule.not?.includes(id) && (rule.all?.every(has) ?? true);
   });
 }
 
@@ -92,7 +93,7 @@ export function validateAnswer(question: Question, value: Value): string | null 
     const list = [value].flat().map(String);
     if (list.length > 1 && list.some((id) => id === 'auto' || id === 'none')) return 'error.exclusive';
     // Lists without "none" (environments, agents) need at least one entry.
-    if (!list.length && !question.extra) return 'error.required';
+    if (!list.length && !question.extra && !question.optional) return 'error.required';
   }
   return null;
 }
@@ -109,6 +110,10 @@ export function buildManifest(answers: Answers, notes: Notes = {}): Manifest {
     for (const part of path) target = (target[part] ??= {}) as Record<string, unknown>;
     target[key] = value;
   }
+  // No language chosen leaves the field out; with one, that one is the default.
+  const i18n = result.i18n as { locales: string[]; defaultLocale?: string } | undefined;
+  if (!i18n?.locales.length) delete result.i18n;
+  else if (i18n.locales.length === 1) i18n.defaultLocale = i18n.locales[0];
   const parsed = parseManifest({ ...result, notes });
   if (!parsed.ok) throw new Error(`Invalid answers:\n  ${parsed.errors.join('\n  ')}`);
   return parsed.manifest;

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { reportRenderError } from '../report-error';
 import { ErrorBoundary } from './error-boundary';
+import { messages } from '../i18n';
 
 vi.mock('../report-error', () => ({ reportRenderError: vi.fn() }));
 
@@ -26,12 +27,12 @@ describe('ErrorBoundary', () => {
         <Screen />
       </ErrorBoundary>,
     );
-    expect(screen.getByRole('alert').textContent).toContain('Something went wrong');
+    expect(screen.getByRole('alert').textContent).toContain(messages.error.title);
     expect(view.baseElement.textContent).not.toContain('secret detail');
     expect(reportRenderError).toHaveBeenCalledTimes(1);
 
     broken = false;
-    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await userEvent.click(screen.getByRole('button', { name: messages.error.retry }));
     expect(screen.getByText('Working')).toBeTruthy();
   });
 });

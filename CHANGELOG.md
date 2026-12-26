@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- `init` can give the web app Vietnamese and English (`i18n` in `project.yaml`): translations, a language switcher, `/en/…` addresses on Next.js and Nuxt, the browser language on Vite. Without a choice the app stays English and gets no new dependency. The mobile app is not covered yet. A CLI older than this one does not read a manifest with `i18n`: use `cc-ai-stack@latest`.
 - File storage: `data.storage` accepts `local-volume` (the server's disk, offered for `vps-compose`, `coolify` and `dokploy`) and `seaweedfs` (self-hosted, S3 API). `doctor` warns when `local-volume` meets a target without a durable disk, such as `aws-ecs`. Nothing is generated for either: the upload code, volume and file backup are tasks of the project.
 - `cc` plugin: `discovery` asks about files only when the product has them; `architecture` chooses where they live and records the rules for the code; `infra` and `infra-reviewer` check that they are backed up off the server (`scripts/backup.sh` dumps the database only).
 

@@ -35,7 +35,7 @@ describe('catalog', () => {
       for (const condition of all) {
         for (const [field, rule] of Object.entries(condition)) {
           expect(seen.has(field), `${q.field} depends on later or unknown ${field}`).toBe(true);
-          for (const id of rule.in ?? rule.not ?? []) expect(allowed(field), `${field}=${id}`).toContain(id);
+          for (const id of rule.in ?? rule.not ?? rule.all ?? []) expect(allowed(field), `${field}=${id}`).toContain(id);
         }
       }
       seen.add(q.field);

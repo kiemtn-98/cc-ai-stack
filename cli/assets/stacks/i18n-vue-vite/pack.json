@@ -1,0 +1,11 @@
+{
+  "target": "apps/web",
+  "package": {
+    "dependencies": {
+      "vue-i18n": "11.5.1"
+    },
+    "devDependencies": {
+      "@intlify/eslint-plugin-vue-i18n": "4.5.1"
+    }
+  }
+}

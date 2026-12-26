@@ -1,5 +1,5 @@
-import Link from 'next/link';
 import { useT } from '@/i18n';
+import Link from '@/i18n/link';
 
 export default function NotFound() {
   const t = useT();

@@ -1,7 +1,7 @@
 // Decides, from the manifest alone, whether a tested stack pack covers the project and what will run.
 import { readAsset } from '../assets-dir';
 import type { Manifest } from '../manifest/schema';
-import { BACKENDS, MOBILES, TARGETS, WEBS, type Generator } from './stacks';
+import { BACKENDS, MOBILES, TARGETS, WEBS, type Generator, type WebPack } from './stacks';
 
 export type Step = { app: 'api' | 'web' | 'mobile'; command: string; args: string[] };
 
@@ -50,6 +50,28 @@ function sentryValues(enabled: boolean, variable: string): Record<string, string
   };
   return enabled ? wiring : Object.fromEntries(Object.keys(wiring).map((key) => [key, '']));
 }
+
+const keyValues = (messages: object, prefix = ''): Record<string, string> =>
+  Object.entries(messages).reduce<Record<string, string>>((all, [key, value]) => {
+    const name = `${prefix}_${key.replace(/[A-Z]/g, '_$&').toUpperCase()}`;
+    return Object.assign(all, typeof value === 'string' ? { [name]: value } : keyValues(value as object, name));
+  }, {});
+
+/** Language settings, and the texts the browser tests look for, in the default language: "T_ITEMS_ADD". */
+function i18nValues({ i18n }: Manifest, web: WebPack): Record<string, string> {
+  const defaultLocale = i18n?.defaultLocale ?? 'en';
+  const pack = defaultLocale === 'en' ? web.common : web.i18n.pack;
+  return {
+    ...keyValues(JSON.parse(readAsset(`stacks/${pack}/overlay/src/i18n/messages/${defaultLocale}.json`)) as object, 'T'),
+    APP_LOCALE: defaultLocale,
+    APP_LOCALES: (i18n?.locales ?? ['en']).join(','),
+    // Without languages the configuration of the browser tests stays as it was.
+    PLAYWRIGHT_LOCALE: hasLanguagePack(i18n) ? `, locale: '${defaultLocale === 'vi' ? 'vi-VN' : 'en-US'}'` : '',
+  };
+}
+
+/** English alone is what every pack already writes. */
+const hasLanguagePack = (i18n: Manifest['i18n']): boolean => Boolean(i18n?.locales.some((locale) => locale !== 'en'));
 
 /** Wiring of CORS_ORIGINS into the local stack. The production compose file never receives it. */
 function corsValues(enabled: boolean): { ENV_CORS: string; API_COMPOSE_ENV: string } {
@@ -123,6 +145,9 @@ export function planScaffold(manifest: Manifest): Plan {
     ['workflow.commitHooks', [workflow.commitHooks]],
     ['workflow.dependencyBot', [workflow.dependencyBot]],
   ];
+  const languages = hasLanguagePack(manifest.i18n);
+  // The mobile app has no language pack yet.
+  if (languages && mobile) optional.push(['i18n (mobile)', manifest.i18n!.locales]);
   const later = optional.flatMap(([field, values]) => {
     const declared = values.filter((value) => value !== 'none');
     return declared.length ? [`${field}: ${declared.join(', ')}`] : [];
@@ -167,7 +192,8 @@ export function planScaffold(manifest: Manifest): Plan {
       ...(sentry ? api.sentry.values : {}),
       ...mobile?.values(manifest.name),
       ...(mobile ? Object.fromEntries(Object.entries(mobile.sentry.values).map(([key, value]) => [key, sentry ? value : ''])) : {}),
-      ALLOW_BUILDS: `${web.allowBuilds ?? ''}${sentry ? (mobile?.sentry.values.ALLOW_BUILDS ?? '') : ''}`,
+      ...i18nValues(manifest, web),
+      ALLOW_BUILDS: `${web.allowBuilds ?? ''}${languages ? (web.i18n.allowBuilds ?? '') : ''}${sentry ? (mobile?.sentry.values.ALLOW_BUILDS ?? '') : ''}`,
     },
     // Order matters: later packs add to what earlier ones wrote.
     packs: [
@@ -183,6 +209,8 @@ export function planScaffold(manifest: Manifest): Plan {
       ...(forms ? [forms] : []),
       'infra-vps-compose',
       ...(sentry ? [api.sentry.pack, web.sentry.pack, ...(mobile ? [mobile.sentry.pack] : [])] : []),
+      // After every pack that writes a page, so it can move them.
+      ...(languages ? [web.i18n.pack] : []),
       ...(target?.packs ?? []),
       ...(github ? ['ci-github'] : []),
       ...(github ? (target?.githubPacks ?? []) : []),

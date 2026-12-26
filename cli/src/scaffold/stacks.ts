@@ -54,6 +54,8 @@ export type WebPack = {
     /** Environment variable holding the DSN that is built into the web bundle. */
     dsnVariable: string;
   };
+  /** Added when the app has another language than English; it replaces "src/i18n" and configuration, never a screen. */
+  i18n: { pack: string; allowBuilds?: string };
   /** Port the web container listens on. */
   port: string;
   /** Extra "allowBuilds" lines of pnpm-workspace.yaml; each starts with a newline. */
@@ -220,6 +222,7 @@ export const WEBS: Record<string, WebPack> = {
     common: 'web-common',
     forms: { id: 'react-hook-form', pack: 'forms-react' },
     shadcn: { css: 'src/app/globals.css', rsc: true },
+    i18n: { pack: 'i18n-nextjs', allowBuilds: "\n  # Ships prebuilt binaries.\n  '@swc/core': false" },
     sentry: { pack: 'sentry-nextjs', dsnVariable: 'NEXT_PUBLIC_SENTRY_DSN' },
     port: '3000',
   },
@@ -229,6 +232,7 @@ export const WEBS: Record<string, WebPack> = {
     common: 'web-common',
     forms: { id: 'react-hook-form', pack: 'forms-react' },
     shadcn: { css: 'src/index.css', rsc: false },
+    i18n: { pack: 'i18n-react-vite' },
     sentry: { pack: 'sentry-react-vite', dsnVariable: 'VITE_SENTRY_DSN' },
     port: '80',
   },
@@ -238,6 +242,7 @@ export const WEBS: Record<string, WebPack> = {
     pack: 'ts-vue-vite',
     common: 'web-common-vue',
     forms: { id: 'tanstack-form', pack: 'forms-vue' },
+    i18n: { pack: 'i18n-vue-vite' },
     sentry: { pack: 'sentry-vue', dsnVariable: 'VITE_SENTRY_DSN' },
     port: '80',
     // It only switches between Vue 2 and 3, and Vue 3 is what it ships with.
@@ -252,6 +257,7 @@ export const WEBS: Record<string, WebPack> = {
     pack: 'ts-nuxt',
     common: 'web-common-vue',
     forms: { id: 'tanstack-form', pack: 'forms-vue' },
+    i18n: { pack: 'i18n-nuxt' },
     sentry: { pack: 'sentry-nuxt', dsnVariable: 'NUXT_PUBLIC_SENTRY_DSN' },
     port: '3000',
     allowBuilds: "\n  # Only needed for Vue 2.\n  vue-demi: false\n  # Ships prebuilt binaries.\n  esbuild: false",

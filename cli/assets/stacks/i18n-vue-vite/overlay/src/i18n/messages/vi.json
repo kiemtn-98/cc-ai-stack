@@ -1,0 +1,29 @@
+{
+  "common": {
+    "loading": "Đang tải…"
+  },
+  "error": {
+    "title": "Đã xảy ra lỗi",
+    "retry": "Thử lại"
+  },
+  "notFound": {
+    "title": "Không tìm thấy trang",
+    "home": "Về trang chủ"
+  },
+  "items": {
+    "newItem": "Mục mới",
+    "add": "Thêm",
+    "added": "Đã thêm mục.",
+    "addFailed": "Không thêm được mục.",
+    "unreachable": "Không kết nối được tới API.",
+    "empty": "Chưa có mục nào.",
+    "title": "Tiêu đề",
+    "loadMore": "Xem tiếp",
+    "loadMoreFailed": "Không tải tiếp được danh sách."
+  },
+  "form": {
+    "titleRequired": "Nhập tiêu đề.",
+    "titleTooLong": "Dùng tối đa 200 ký tự.",
+    "titleNul": "Xoá ký tự NUL."
+  }
+}

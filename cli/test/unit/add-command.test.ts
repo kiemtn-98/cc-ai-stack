@@ -86,6 +86,7 @@ describe('cc-ai-stack add sentry', () => {
     expect(await run(root, 'sentry')).toBe(0);
     expect(read(root, 'apps/web/src/app/global-error.tsx')).toContain("from '../i18n'");
     expect(has(root, 'apps/web/src/i18n/index.ts')).toBe(true);
+    expect(has(root, 'apps/web/src/i18n/standalone.tsx')).toBe(true);
     expect(has(root, 'apps/web/src/i18n/messages/en.json')).toBe(true);
   });
 
