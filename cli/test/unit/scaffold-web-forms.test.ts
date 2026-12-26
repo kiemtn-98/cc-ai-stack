@@ -1,11 +1,15 @@
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
+import { readAsset } from '../../src/assets-dir';
 import { QUESTIONS } from '../../src/catalog/catalog';
 import { IDS } from '../../src/catalog/ids';
 import { detect } from '../../src/detect/detect';
 import { memoryRepo } from '../../src/detect/repo';
 import { writeFiles } from '../../src/fs/writer';
+import { MANIFEST_PATH, serializeManifest } from '../../src/manifest/io';
 import { parseManifest, type Manifest } from '../../src/manifest/schema';
 import { loadPreset, PRESETS } from '../../src/presets';
 import { choices, defaultValue } from '../../src/questions/engine';
@@ -94,5 +98,58 @@ describe('web forms', () => {
   ])('detects %s as %s', (dependency, forms) => {
     const files: Record<string, string> = { 'package.json': JSON.stringify({ dependencies: { react: '19.0.0', [dependency]: '1.0.0' } }) };
     expect(detect(memoryRepo(files), { name: 'demo', lang: 'en' }).fields['frontend.forms']!.value).toBe(forms);
+  });
+});
+
+type Row = { name: string; preset: string; web?: string; mobile?: string; observability?: string; plain?: boolean; noforms?: boolean };
+const workflow = parse(readFileSync(join(__dirname, '../../../.github/workflows/scaffold-e2e.yml'), 'utf8'));
+const scaffoldJob = workflow.jobs.scaffold;
+
+// The lines of the job that turn a preset into the variant of the row, run here as CI runs them.
+const variant = (row: Row): Manifest => {
+  const script: string = scaffoldJob.steps.find((step: { run?: string }) => step.run?.includes('manifest=')).run;
+  const edits = script.slice(script.indexOf('manifest='), script.indexOf('node "$cli" scaffold'));
+  const root = tempDir();
+  writeFiles(root, [{ path: MANIFEST_PATH, content: serializeManifest(loadPreset(row.preset, { name: 'app', lang: 'en' })) }]);
+  execFileSync('bash', ['-euo', 'pipefail', '-c', edits], {
+    cwd: root,
+    env: {
+      PATH: process.env.PATH,
+      OBSERVABILITY: row.observability ?? '',
+      WEB: row.web ?? '',
+      MOBILE: row.mobile ?? '',
+      PLAIN: row.plain ? 'true' : '',
+      NOFORMS: row.noforms ? 'true' : '',
+    },
+  });
+  const parsed = parseManifest(parse(readFileSync(join(root, MANIFEST_PATH), 'utf8')));
+  if (!parsed.ok) throw new Error(`${row.name}: invalid manifest`);
+  return parsed.manifest;
+};
+
+describe('scaffold-e2e matrix', () => {
+  it.each(scaffoldJob.strategy.matrix.include as Row[])('$name builds the form pack of its web app', (row) => {
+    const manifest = variant(row);
+    expect(manifest.frontend.forms).toBe(row.noforms ? 'none' : LIBRARY[manifest.frontend.framework]);
+    expect(planScaffold(manifest).later.join()).not.toContain('frontend.forms');
+  });
+});
+
+describe('form packs', () => {
+  it.each(['src/items/schema.ts', 'e2e/forms.spec.ts'])('share the same %s', (path) => {
+    expect(readAsset(`stacks/forms-react/overlay/${path}`)).toBe(readAsset(`stacks/forms-vue/overlay/${path}`));
+  });
+});
+
+describe('project profile', () => {
+  it.each(['en', 'vi'] as const)('%s names the form library, and nothing without one', (lang) => {
+    const frontend = (forms: Forms) => {
+      const manifest = loadPreset('nest-next-pg', { name: 'demo', lang });
+      manifest.frontend.forms = forms;
+      const content = projectFiles(manifest).find((file) => file.path === 'CLAUDE.md')!.content;
+      return String(content).split('\n').find((line) => line.startsWith('- **Frontend:**'))!;
+    };
+    expect(frontend('react-hook-form')).toContain(', react-hook-form');
+    expect(frontend('none')).not.toContain('none');
   });
 });

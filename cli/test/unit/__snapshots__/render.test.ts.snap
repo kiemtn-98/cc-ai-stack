@@ -218,7 +218,7 @@ The declared stack is in \`.claude-stack/project.yaml\`. Read it instead of gues
 
 - **Type:** fullstack (typescript)
 - **Backend:** nestjs, API: rest
-- **Frontend:** nextjs, tailwind, shadcn, tanstack-query
+- **Frontend:** nextjs, tailwind, shadcn, tanstack-query, react-hook-form
 - **Data:** postgres with prisma
 - **Auth:** self-jwt
 - **Repository:** monorepo (turborepo), pnpm
@@ -531,7 +531,7 @@ Stack đã khai báo nằm ở \`.claude-stack/project.yaml\`. Đọc file này 
 
 - **Loại:** fullstack (typescript)
 - **Backend:** nestjs, API: rest
-- **Frontend:** nextjs, tailwind, shadcn, tanstack-query
+- **Frontend:** nextjs, tailwind, shadcn, tanstack-query, react-hook-form
 - **Dữ liệu:** postgres với prisma
 - **Xác thực:** self-jwt
 - **Repo:** monorepo (turborepo), pnpm
@@ -844,7 +844,7 @@ The declared stack is in \`.claude-stack/project.yaml\`. Read it instead of gues
 
 - **Type:** fullstack (typescript)
 - **Backend:** nestjs, API: rest
-- **Frontend:** react-vite, tailwind, shadcn, tanstack-query
+- **Frontend:** react-vite, tailwind, shadcn, tanstack-query, react-hook-form
 - **Data:** postgres with prisma
 - **Auth:** self-jwt
 - **Repository:** monorepo (turborepo), pnpm
@@ -1157,7 +1157,7 @@ Stack đã khai báo nằm ở \`.claude-stack/project.yaml\`. Đọc file này 
 
 - **Loại:** fullstack (typescript)
 - **Backend:** nestjs, API: rest
-- **Frontend:** react-vite, tailwind, shadcn, tanstack-query
+- **Frontend:** react-vite, tailwind, shadcn, tanstack-query, react-hook-form
 - **Dữ liệu:** postgres với prisma
 - **Xác thực:** self-jwt
 - **Repo:** monorepo (turborepo), pnpm

@@ -376,7 +376,21 @@ Round 3 phát hiện nút Add lệch 3 px khi form báo lỗi (bản shadcn); đ
 
 Case: FM-01..08 đạt (FM-08 đạt ở máy, hai job CI mới chưa chạy lần nào).
 
-**Chưa test:** image Docker và compose, `scaffold-e2e` trên CI, `forms.spec.ts` với backend FastAPI, Spring, Gin, preset Expo, biến thể Sentry, review độc lập.
+**Chưa test:** image Docker và compose, `scaffold-e2e` trên CI, `forms.spec.ts` với backend FastAPI, Spring, Gin, preset Expo, biến thể Sentry, Next.js không form.
+
+### Review độc lập
+
+| # | Phát hiện | Xử lý |
+|---|---|---|
+| 1 | CI: 4 dòng đổi web sang Vue/Nuxt vẫn giữ `forms: react-hook-form`, nên không chạy `forms-vue` | Sửa workflow. Test chạy đúng đoạn lệnh sửa manifest cho từng dòng matrix |
+| 2, 3 | `forms.spec.ts` chạy axe khi chưa tắt transition, chỉ ở theme sáng | Tắt transition, chạy cả sáng và tối |
+| 4 | Bấm đúp chậm khi API trả nhanh có thể hiện "Enter a title." sau khi đã lưu (suy luận từ code) | Không sửa: gửi ô trống báo lỗi là đúng thiết kế |
+| 5 | `CLAUDE.md` của project không ghi thư viện form | Thêm vào dòng Frontend, có test |
+| 6 | `schema.ts`, `forms.spec.ts` của hai pack có thể lệch nhau | Test so sánh hai file |
+
+Bổ sung thêm test dán ký tự NUL vào form (FM-02).
+
+Sau khi sửa: CLI 1247/1247 (100%), coverage không đổi (96,97 / 92,58 / 98,47 / 98,39). Next.js, Next.js không `shadcn`, React, Vue, Nuxt đạt lint, typecheck, unit, build; e2e 43/43 (9, 9, 8, 8, 9). Không chạy lại hai biến thể không form vì không dùng pack form.
 
 ### Lưu ý vận hành
 

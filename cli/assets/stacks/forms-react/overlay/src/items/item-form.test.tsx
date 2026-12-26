@@ -36,6 +36,15 @@ describe('ItemForm', () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  it('explains a pasted NUL character and sends nothing', async () => {
+    const { onSubmit, input } = setup();
+    await userEvent.click(input);
+    await userEvent.paste('a\0b');
+    await userEvent.click(screen.getByRole('button', { name: 'Add' }));
+    expect((await screen.findByRole('alert')).textContent).toBe('Remove the NUL character.');
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
   it('stops typing at the limit of the API', () => {
     expect(setup().input.maxLength).toBe(200);
   });

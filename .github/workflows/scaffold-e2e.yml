@@ -129,6 +129,11 @@ jobs:
             if [ -n "$WEB" ]; then
               sed -i "s/framework: nextjs/framework: $WEB/" "$manifest"
               grep -q "framework: $WEB" "$manifest"
+              # The form library follows the web app: without this a Vue row would keep the React form.
+              if [ "$WEB" = vue-vite ] || [ "$WEB" = nuxt ]; then
+                sed -i 's/^  forms: react-hook-form$/  forms: tanstack-form/' "$manifest"
+                grep -q '^  forms: tanstack-form$' "$manifest"
+              fi
             fi
             if [ -n "$MOBILE" ]; then
               sed -i "s/^mobile: none/mobile: $MOBILE/" "$manifest"

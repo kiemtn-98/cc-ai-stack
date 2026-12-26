@@ -42,6 +42,13 @@ describe('ItemForm', () => {
     expect(wrapper.emitted('submit')).toBeUndefined();
   });
 
+  it('explains a pasted NUL character and sends nothing', async () => {
+    const { wrapper, submit } = setup();
+    await submit('a\0b');
+    expect(wrapper.get('[role="alert"]').text()).toBe('Remove the NUL character.');
+    expect(wrapper.emitted('submit')).toBeUndefined();
+  });
+
   it('stops typing at the limit of the API', () => {
     expect(setup().wrapper.get('input').attributes('maxlength')).toBe('200');
   });
