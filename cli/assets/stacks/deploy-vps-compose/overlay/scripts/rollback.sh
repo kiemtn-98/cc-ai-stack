@@ -10,7 +10,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 previous=$(cat .deploy/previous 2>/dev/null || true)
 [ -n "$previous" ] || die "no previous release recorded"
 current=$(cat .deploy/current 2>/dev/null || true)
-require_api_db_password
+require_api_db_password__DEPLOY_AUTH_CHECK__
 
 exec 9> .deploy/lock
 flock -n 9 || die "a deploy is running"

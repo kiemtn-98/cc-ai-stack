@@ -1,10 +1,12 @@
 // The modules "add" knows: each one is a change of the manifest, with its conditions.
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { IDS } from '../catalog/ids';
 import type { Manifest } from '../manifest/schema';
 import { dependencyBotFiles } from '../render/github';
+import { listFiles } from '../scaffold/overlay';
 import { planScaffold } from '../scaffold/plan';
+import { BACKENDS, WEBS } from '../scaffold/stacks';
 
 export const MODULES: Record<string, readonly string[]> = {
   sentry: [],
@@ -12,12 +14,13 @@ export const MODULES: Record<string, readonly string[]> = {
   deploy: ['aws-ecs'],
   agent: IDS.agent,
   'dependency-bot': IDS.dependencyBot,
+  auth: ['self-jwt'],
 };
 
 export const usage = (): string[] =>
   Object.entries(MODULES).map(([name, ids]) => (ids.length ? `${name} <${ids.join('|')}>` : name));
 
-export type Project = { root: string; manifest: Manifest; adopted: boolean; code: boolean };
+export type Project = { root: string; manifest: Manifest; adopted: boolean; code: boolean; built: string[] };
 
 export type Change =
   | { kind: 'already' }
@@ -28,18 +31,20 @@ export type Change =
       /** Part of the branch name. */
       slug: string;
       manifest: Manifest;
-      /** The one field to write into project.yaml. */
-      edit: { path: string[]; value: string; append?: boolean; /** Fields written together with it. */ also?: { path: string[]; value: string }[] };
+      /** The modules built into the code once this one is added. */
+      built: string[];
+      /** The one field to write into project.yaml; none when the manifest already says it. */
+      edit?: { path: string[]; value: string; append?: boolean; /** Fields written together with it. */ also?: { path: string[]; value: string }[] };
     };
 
 const refused = (key: string, values?: Record<string, string>): Change => ({ kind: 'refused', key, values });
 
-function change(manifest: Manifest, slug: string, path: string[], value: string, append = false): Change {
+function change({ manifest, built }: Project, slug: string, path: string[], value: string, append = false): Change {
   const next = structuredClone(manifest);
   const parent = path.slice(0, -1).reduce<Record<string, unknown>>((o, key) => o[key] as Record<string, unknown>, next);
   const key = path.at(-1)!;
   parent[key] = append ? [...(parent[key] as string[]), value] : value;
-  return { kind: 'change', slug, manifest: next, edit: { path, value, append } };
+  return { kind: 'change', slug, manifest: next, built, edit: { path, value, append } };
 }
 
 /** For modules that change code: only a project "scaffold" built from tested packs can take them. */
@@ -47,8 +52,71 @@ function codeChange(project: Project, result: Change): Change {
   if (project.adopted) return refused('add.adopted');
   if (!project.code) return refused('add.notScaffolded');
   if (result.kind !== 'change') return result;
-  const unsupported = [...new Set([...planScaffold(project.manifest).unsupported, ...planScaffold(result.manifest).unsupported])];
+  const unsupported = [
+    ...new Set([
+      ...planScaffold(project.manifest, { built: project.built }).unsupported,
+      ...planScaffold(result.manifest, { built: result.built }).unsupported,
+    ]),
+  ];
   return unsupported.length ? refused('add.unsupported', { fields: unsupported.join('; ') }) : result;
+}
+
+const readIfThere = (root: string, path: string): string | undefined =>
+  existsSync(join(root, path)) ? readFileSync(join(root, path), 'utf8') : undefined;
+
+/** What shows that the project has its own authentication; writing over it would break it. */
+function ownAuth({ root, manifest }: Project): string[] {
+  const own = BACKENDS[manifest.backend.framework]?.auth?.own;
+  if (!own) return [];
+  const directory = join(root, own.directory);
+  const found = existsSync(directory)
+    ? listFiles(directory)
+        .filter((name) => {
+          if (!own.files.includes(name)) return true;
+          // The empty module of the foundation, not one the user filled in.
+          return !/@Module\(\{\}\)/.test(readFileSync(join(directory, name), 'utf8'));
+        })
+        .map((name) => `${own.directory}/${name}`)
+    : [];
+  if (own.dependencies.test(readIfThere(root, own.manifest) ?? '')) found.push(own.manifest);
+  const models = join(root, own.models.directory);
+  for (const name of existsSync(models) ? readdirSync(models) : []) {
+    const path = `${own.models.directory}/${name}`;
+    if (name.endsWith('.prisma') && own.models.pattern.test(readIfThere(root, path) ?? '')) found.push(path);
+  }
+  return found;
+}
+
+/** The empty places the auth packs replace; projects generated before they existed do not have them. */
+function missingFoundation({ root, manifest }: Project): string[] {
+  const parts = [BACKENDS[manifest.backend.framework]?.auth, WEBS[manifest.frontend.framework]?.auth];
+  return parts
+    .flatMap((part) => part?.foundation ?? [])
+    .filter(([path, mention]) => {
+      const text = readIfThere(root, path);
+      return text === undefined || (mention !== undefined && !text.includes(mention));
+    })
+    .map(([path]) => path);
+}
+
+function authChange(project: Project): Change {
+  const { manifest, built } = project;
+  if (built.includes('auth')) return { kind: 'already' };
+  if (!['self-jwt', 'none', 'auto'].includes(manifest.auth)) return refused('add.taken', { field: 'auth', value: manifest.auth });
+  const declared = manifest.auth === 'self-jwt';
+  const next: Change = {
+    kind: 'change',
+    slug: 'auth-self-jwt',
+    manifest: { ...structuredClone(manifest), auth: 'self-jwt' },
+    built: [...built, 'auth'],
+    edit: declared ? undefined : { path: ['auth'], value: 'self-jwt' },
+  };
+  const result = codeChange(project, next);
+  if (result.kind !== 'change') return result;
+  const own = ownAuth(project);
+  if (own.length) return refused('add.authExists', { found: own.join(', ') });
+  const missing = missingFoundation(project);
+  return missing.length ? refused('add.authFoundation', { files: missing.join(', ') }) : result;
 }
 
 /** `id` has been checked against MODULES. */
@@ -56,12 +124,14 @@ export function moduleChange(name: string, id: string, project: Project): Change
   const { manifest, root } = project;
   const { workflow, infra, ai } = manifest;
 
+  if (name === 'auth') return authChange(project);
+
   if (name === 'sentry') {
     if (infra.observability === 'sentry') return { kind: 'already' };
     if (!['none', 'auto'].includes(infra.observability)) {
       return refused('add.taken', { field: 'infra.observability', value: infra.observability });
     }
-    return codeChange(project, change(manifest, 'sentry', ['infra', 'observability'], 'sentry'));
+    return codeChange(project, change(project, 'sentry', ['infra', 'observability'], 'sentry'));
   }
 
   if (name === 'mobile') {
@@ -69,24 +139,24 @@ export function moduleChange(name: string, id: string, project: Project): Change
     if (manifest.mobile === id) return { kind: 'already' };
     if (!['none', 'auto'].includes(manifest.mobile)) return refused('add.taken', { field: 'mobile', value: manifest.mobile });
     if (exists) return refused('add.mobileExists');
-    return codeChange(project, change(manifest, `mobile-${id}`, ['mobile'], id));
+    return codeChange(project, change(project, `mobile-${id}`, ['mobile'], id));
   }
 
   if (name === 'deploy') {
     if (infra.target === id) return { kind: 'already' };
     if (!['none', 'auto'].includes(infra.target)) return refused('add.taken', { field: 'infra.target', value: infra.target });
     if (!['none', 'auto', 'terraform'].includes(infra.iac)) return refused('add.taken', { field: 'infra.iac', value: infra.iac });
-    const result = change(manifest, `deploy-${id}`, ['infra', 'target'], id);
+    const result = change(project, `deploy-${id}`, ['infra', 'target'], id);
     if (result.kind === 'change') {
       result.manifest.infra.iac = 'terraform';
-      result.edit.also = [{ path: ['infra', 'iac'], value: 'terraform' }];
+      result.edit!.also = [{ path: ['infra', 'iac'], value: 'terraform' }];
     }
     return codeChange(project, result);
   }
 
   if (name === 'agent') {
     if ((ai.agents as string[]).includes(id)) return { kind: 'already' };
-    return change(manifest, `agent-${id}`, ['ai', 'agents'], id, true);
+    return change(project, `agent-${id}`, ['ai', 'agents'], id, true);
   }
 
   if (workflow.dependencyBot === id) return { kind: 'already' };
@@ -94,7 +164,7 @@ export function moduleChange(name: string, id: string, project: Project): Change
     return refused('add.taken', { field: 'workflow.dependencyBot', value: workflow.dependencyBot });
   }
   if (workflow.git !== 'github') return refused('add.notGithub', { git: workflow.git });
-  const result = change(manifest, `dependency-bot-${id}`, ['workflow', 'dependencyBot'], id);
+  const result = change(project, `dependency-bot-${id}`, ['workflow', 'dependencyBot'], id);
   if (result.kind === 'change' && !dependencyBotFiles(result.manifest).length) {
     return refused('add.noBotConfig', { language: manifest.language });
   }

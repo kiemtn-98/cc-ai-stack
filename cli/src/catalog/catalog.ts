@@ -470,7 +470,7 @@ export const QUESTIONS: Question[] = [
         'firebase-auth': 'Firebase Auth',
         cognito: 'AWS Cognito',
       },
-      { t1: ['self-jwt', 'self-session'], t2: ['better-auth'] },
+      { t1: ['self-jwt'], t2: ['self-session', 'better-auth'] },
     ),
   },
   {

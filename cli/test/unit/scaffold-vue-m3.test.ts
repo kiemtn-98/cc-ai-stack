@@ -4,7 +4,7 @@ import { QUESTIONS } from '../../src/catalog/catalog';
 import { detect } from '../../src/detect/detect';
 import type { RepoView } from '../../src/detect/repo';
 import { loadPreset, PRESETS } from '../../src/presets';
-import { planScaffold } from '../../src/scaffold/plan';
+import { planFor } from './helpers';
 
 const frontend = QUESTIONS.find((q) => q.field === 'frontend.framework')!.options!;
 const option = (id: string) => frontend.find((o) => o.id === id)!;
@@ -27,7 +27,7 @@ describe.each([['nest-vue-pg', 'vue-vite'], ['nest-nuxt-pg', 'nuxt']])('preset %
     const manifest = loadPreset(name, { name: 'demo', lang: 'vi' });
     expect(manifest.frontend).toMatchObject({ framework, state: ['tanstack-query'] });
     expect(manifest.backend.framework).toBe('nestjs');
-    expect(planScaffold(manifest).unsupported).toEqual([]);
+    expect(planFor(manifest).unsupported).toEqual([]);
   });
 
   // shadcn/ui is for React only, so the Vue presets list Tailwind alone.

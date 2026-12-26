@@ -18,7 +18,7 @@ environment=${1:-}; tag=${2:-}
 server_environment=$(env_get DEPLOY_ENV | tr -d "\"' \t\r")
 [ -n "$server_environment" ] || die "DEPLOY_ENV is not set in $PWD/.env; add the line DEPLOY_ENV=$environment if this is the $environment server"
 [ "$server_environment" = "$environment" ] || die "asked to deploy '$environment', but this server is '$server_environment' (DEPLOY_ENV in .env); nothing was changed"
-require_api_db_password
+require_api_db_password__DEPLOY_AUTH_CHECK__
 
 exec 9> .deploy/lock
 flock -n 9 || die "another deploy is running"

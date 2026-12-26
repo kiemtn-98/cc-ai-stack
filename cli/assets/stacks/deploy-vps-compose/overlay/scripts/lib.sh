@@ -22,7 +22,7 @@ require_api_db_password() {
   [ -n "$value" ] || die "API_DB_PASSWORD is not set in $PWD/.env; add the line API_DB_PASSWORD=<password> $hint"
   [[ $value =~ ^[A-Za-z0-9._~-]+$ ]] || die "API_DB_PASSWORD in .env may only contain letters, digits and . _ ~ - $hint"
   [ "$value" != "$owner" ] || die "API_DB_PASSWORD in .env must differ from POSTGRES_PASSWORD $hint"
-}
+}__DEPLOY_AUTH_LIB__
 
 # Image prefix and tag of the running release; the caller may override them in the environment.
 if [ -f .deploy/env ]; then

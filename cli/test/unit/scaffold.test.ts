@@ -4,9 +4,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { readManaged, writeFiles } from '../../src/fs/writer';
 import { loadPreset } from '../../src/presets';
 import { projectFiles } from '../../src/render/project';
-import { nodeSatisfies, planScaffold, type Step } from '../../src/scaffold/plan';
+import { nodeSatisfies, type Step } from '../../src/scaffold/plan';
 import { runScaffold, type Generate } from '../../src/scaffold/run';
-import { tempDir } from './helpers';
+import { planFor, tempDir } from './helpers';
 
 const preset = (name = 'nest-next-pg', lang: 'en' | 'vi' = 'en') => loadPreset(name, { name: 'demo', lang });
 const read = (root: string, path: string) => readFileSync(join(root, path), 'utf8');
@@ -37,7 +37,7 @@ const initialized = (name = 'nest-next-pg', lang: 'en' | 'vi' = 'en') => {
 
 describe('scaffold plan', () => {
   it.each(['nest-next-pg', 'nest-react-pg'])('supports the preset %s', (name) => {
-    const plan = planScaffold(preset(name));
+    const plan = planFor(preset(name));
     expect(plan.unsupported).toEqual([]);
     expect(plan.packs).toContain(name === 'nest-next-pg' ? 'ts-nextjs' : 'ts-react-vite');
     expect(plan.packs).toContain('ci-github');
@@ -50,7 +50,7 @@ describe('scaffold plan', () => {
     manifest.backend.framework = 'fastify';
     manifest.data.db = 'auto';
     manifest.backend.api = ['rest', 'graphql'];
-    const fields = planScaffold(manifest).unsupported.map((r) => r.split(' ')[0]);
+    const fields = planFor(manifest).unsupported.map((r) => r.split(' ')[0]);
     expect(fields).toEqual(['backend.framework', 'backend.api', 'data.db']);
   });
 
@@ -59,8 +59,8 @@ describe('scaffold plan', () => {
     manifest.data.cache = 'redis';
     manifest.frontend.ui = ['tailwind', 'shadcn'];
     manifest.workflow.git = 'gitlab';
-    const plan = planScaffold(manifest);
-    expect(plan.later).toEqual(['auth: self-jwt', 'data.cache: redis', 'workflow.ci: github-actions']);
+    const plan = planFor(manifest);
+    expect(plan.later).toEqual(['data.cache: redis', 'workflow.ci: github-actions']);
     expect(plan.packs).not.toContain('ci-github');
   });
 

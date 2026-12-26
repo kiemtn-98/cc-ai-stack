@@ -5,10 +5,9 @@ import { writeFiles } from '../../src/fs/writer';
 import type { Manifest } from '../../src/manifest/schema';
 import { loadPreset } from '../../src/presets';
 import { projectFiles } from '../../src/render/project';
-import { planScaffold } from '../../src/scaffold/plan';
 import { runScaffold, type Generate } from '../../src/scaffold/run';
 import { appIdentifier, MOBILES } from '../../src/scaffold/stacks';
-import { tempDir } from './helpers';
+import { planFor, tempDir } from './helpers';
 
 const manifest = (change: (m: Manifest) => void = () => {}, preset = 'nest-next-pg', name = 'demo') => {
   const result = loadPreset(preset, { name, lang: 'en' });
@@ -52,7 +51,7 @@ describe('[C-PL-02] plan with Expo', () => {
     ['nest-react-pg', 'ts-nestjs', 'ts-react-vite'],
     ['fastapi-next-pg', 'py-fastapi', 'ts-nextjs'],
   ])('%s plus mobile', (preset, backend, web) => {
-    const plan = planScaffold(manifest(() => {}, preset));
+    const plan = planFor(manifest(() => {}, preset));
     expect(plan.unsupported).toEqual([]);
     expect(plan.later.filter((entry) => entry.startsWith('mobile'))).toEqual([]);
     expect(plan.packs).toEqual(expect.arrayContaining([backend, web, 'ts-expo']));
@@ -64,13 +63,13 @@ describe('[C-PL-02] plan with Expo', () => {
 
   it('supports FastAPI with Vite and Expo', () => {
     const project = manifest((m) => { m.frontend.framework = 'react-vite'; }, 'fastapi-next-pg');
-    expect(planScaffold(project).unsupported).toEqual([]);
+    expect(planFor(project).unsupported).toEqual([]);
   });
 });
 
 describe('[C-PL-03] a mobile stack without a pack', () => {
   it.each(['flutter', 'native', 'kmp', 'auto'] as const)('refuses %s', (mobile) => {
-    const plan = planScaffold(manifest((m) => { m.mobile = mobile; }));
+    const plan = planFor(manifest((m) => { m.mobile = mobile; }));
     expect(plan.unsupported).toEqual([`mobile = ${mobile} (tested: none, expo)`]);
     expect(plan.packs).not.toContain('ts-expo');
   });
@@ -78,18 +77,18 @@ describe('[C-PL-03] a mobile stack without a pack', () => {
 
 describe('[C-PL-04] [C-PL-05] type web-mobile', () => {
   it('needs a mobile app and says what to change', () => {
-    const plan = planScaffold(manifest((m) => { m.type = 'web-mobile'; m.mobile = 'none'; }));
+    const plan = planFor(manifest((m) => { m.type = 'web-mobile'; m.mobile = 'none'; }));
     expect(plan.unsupported).toEqual(['mobile = none (tested: expo, or set type: fullstack)']);
   });
 
   it('does not suggest fullstack when the mobile stack itself has no pack', () => {
-    const plan = planScaffold(manifest((m) => { m.type = 'web-mobile'; m.mobile = 'flutter'; }));
+    const plan = planFor(manifest((m) => { m.type = 'web-mobile'; m.mobile = 'flutter'; }));
     expect(plan.unsupported).toEqual(['mobile = flutter (tested: expo)']);
   });
 
   it('gives the same result as fullstack when mobile is expo', () => {
-    const { packs, steps, unsupported } = planScaffold(manifest((m) => { m.type = 'web-mobile'; }));
-    const fullstack = planScaffold(manifest());
+    const { packs, steps, unsupported } = planFor(manifest((m) => { m.type = 'web-mobile'; }));
+    const fullstack = planFor(manifest());
     expect(unsupported).toEqual([]);
     expect({ packs, steps }).toEqual({ packs: fullstack.packs, steps: fullstack.steps });
   });

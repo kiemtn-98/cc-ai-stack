@@ -77,7 +77,8 @@ describe('[C-UPD-01] update of an AWS project', () => {
 });
 
 describe('[C-ADD-01] add deploy aws-ecs', () => {
-  const noTarget = (m: Manifest) => { m.infra.target = 'none'; m.infra.iac = 'none'; };
+  // The auth module has no Terraform for its secret yet, so this project is without it.
+  const noTarget = (m: Manifest) => { m.infra.target = 'none'; m.infra.iac = 'none'; m.auth = 'none'; };
 
   it('adds the pack, one directory per environment, and sets the target and the tool', async () => {
     const root = await project({ manifest: aws(noTarget) });

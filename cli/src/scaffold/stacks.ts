@@ -6,7 +6,21 @@
  */
 export type Generator = { name: string; args: string[] };
 
+/** The part of one app in the auth module (self-jwt). */
+export type AuthPart = {
+  pack: string;
+  /** What the app needs to have before the pack fits: a file, and what it has to mention. */
+  foundation: [path: string, mention?: string][];
+};
+
 export type BackendPack = {
+  /** Set when the backend has a tested auth pack. */
+  auth?: AuthPart & {
+    /** Signs that the project has its own authentication: packages, the folder and the database models. */
+    own: { manifest: string; dependencies: RegExp; directory: string; files: string[]; models: { directory: string; pattern: RegExp } };
+    /** Runs the migrations of the project, for the steps left to the user. */
+    migrate: string;
+  };
   language: string;
   orm: string;
   unit: string;
@@ -41,6 +55,8 @@ export type BackendPack = {
 };
 
 export type WebPack = {
+  /** Set when the web app has a tested sign-in screen. */
+  auth?: AuthPart;
   generator: Generator;
   pack: string;
   /** Items screen and its tests, shared by the frameworks of one UI library. */
@@ -112,6 +128,23 @@ export const BACKENDS: Record<string, BackendPack> = {
     testRunner: 'Jest',
     postSteps: [],
     packs: ['ts-nestjs', 'pg-prisma'],
+    auth: {
+      pack: 'auth-nestjs',
+      foundation: [
+        ['apps/api/src/auth/auth.module.ts'],
+        ['apps/api/src/app.module.ts', 'AuthModule'],
+        ['apps/api/src/prisma/prisma.module.ts'],
+        ['apps/api/prisma.config.ts', "schema: 'prisma'"],
+      ],
+      own: {
+        manifest: 'apps/api/package.json',
+        dependencies: /"(@nestjs\/(jwt|passport)|passport[a-z-]*|jsonwebtoken|express-jwt|express-session|jose|bcrypt|bcryptjs|argon2|@node-rs\/argon2|better-auth)"\s*:/,
+        directory: 'apps/api/src/auth',
+        files: ['auth.module.ts'],
+        models: { directory: 'apps/api/prisma', pattern: /^model\s+(User|RefreshToken)\s*\{/m },
+      },
+      migrate: 'pnpm --filter api db:deploy',
+    },
     cors: 'cors-nestjs',
     sentry: { pack: 'sentry-nestjs', values: {} },
     values: {
@@ -217,6 +250,17 @@ export const BACKENDS: Record<string, BackendPack> = {
   },
 };
 
+const REACT_AUTH: AuthPart = {
+  pack: 'auth-web-react',
+  foundation: [
+    ['apps/web/src/auth/gate.tsx'],
+    ['apps/web/src/auth/session.ts'],
+    ['apps/web/src/lib/api.ts', 'renewSession'],
+    ['apps/web/src/components/app-shell.tsx', 'AuthGate'],
+    ['apps/web/e2e/fixtures.ts'],
+  ],
+};
+
 export const WEBS: Record<string, WebPack> = {
   nextjs: {
     generator: {
@@ -228,6 +272,7 @@ export const WEBS: Record<string, WebPack> = {
     },
     pack: 'ts-nextjs',
     common: 'web-common',
+    auth: REACT_AUTH,
     forms: { id: 'react-hook-form', pack: 'forms-react' },
     shadcn: { css: 'src/app/globals.css', rsc: true },
     i18n: { pack: 'i18n-nextjs', allowBuilds: "\n  # Ships prebuilt binaries.\n  '@swc/core': false" },
@@ -238,6 +283,7 @@ export const WEBS: Record<string, WebPack> = {
     generator: { name: 'create-vite', args: ['web', '--template', 'react-ts', '--eslint', '--no-immediate', '--no-interactive'] },
     pack: 'ts-react-vite',
     common: 'web-common',
+    auth: REACT_AUTH,
     forms: { id: 'react-hook-form', pack: 'forms-react' },
     shadcn: { css: 'src/index.css', rsc: false },
     i18n: { pack: 'i18n-react-vite' },
@@ -325,6 +371,8 @@ export const MOBILES: Record<string, MobilePack> = {
 
 /** What a deploy target adds to the project. A target missing from TARGETS has no tested pipeline. */
 export type DeployTarget = {
+  /** Set when the target passes the secrets of the auth module to the API. */
+  auth?: boolean;
   /** Set when the target works with one infrastructure-as-code tool only: any other value is unsupported. */
   requiresIac?: string;
   /** Applied after the local compose pack, in this order. */
@@ -336,6 +384,6 @@ export type DeployTarget = {
 };
 
 export const TARGETS: Record<string, DeployTarget> = {
-  'vps-compose': { packs: ['deploy-vps-compose'], githubPacks: ['deploy-github-vps'] },
+  'vps-compose': { auth: true, packs: ['deploy-vps-compose'], githubPacks: ['deploy-github-vps'] },
   'aws-ecs': { requiresIac: 'terraform', packs: ['infra-aws-terraform'], githubPacks: ['deploy-github-aws'], envPack: 'infra-aws-terraform' },
 };

@@ -7,10 +7,9 @@ import { writeFiles } from '../../src/fs/writer';
 import type { Manifest } from '../../src/manifest/schema';
 import { loadPreset } from '../../src/presets';
 import { projectFiles } from '../../src/render/project';
-import { planScaffold } from '../../src/scaffold/plan';
 import { runScaffold, type Generate } from '../../src/scaffold/run';
 import { BACKENDS } from '../../src/scaffold/stacks';
-import { tempDir } from './helpers';
+import { planFor, tempDir } from './helpers';
 
 const fakeGenerate: Generate = async (step, cwd) => {
   const app = join(cwd, step.app);
@@ -33,7 +32,7 @@ describe('[C-PL-01] NestJS output is unchanged', () => {
     writeFiles(root, projectFiles(manifest));
     const { written } = await runScaffold(root, manifest, fakeGenerate);
     const files = written.sort().map((path) => `${path} ${createHash('sha256').update(readFileSync(join(root, path))).digest('hex')}`);
-    const { packs, steps } = planScaffold(manifest);
+    const { packs, steps } = planFor(manifest);
     expect({ packs, steps, files }).toMatchSnapshot();
   });
 });

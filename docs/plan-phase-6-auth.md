@@ -283,3 +283,64 @@ Nút đăng xuất do `AuthGate` tự vẽ, nên header không cần điểm n�
 **Vận hành:** không thêm biến môi trường, migration hay config; `update` không đổi gì ở dự án cũ. Chưa commit.
 
 **Review độc lập (2026-12-26):** 4 phát hiện, đều đã xử lý: (1) `add mobile expo` trên FastAPI sinh trước M0 tạo `main.py` import `auth_setup` không tồn tại → `update/add.ts` tạo file đi kèm còn thiếu, test C-ADD-AUTH-15; (2) câu sai về phạm vi unit test → đã sửa; (3) test Vue chưa kiểm template → đã bổ sung; (4) `PrismaService` không inject được vào `AuthModule` → thêm `PrismaModule`. Sau sửa: CLI 1479/1479, coverage 98,46% lines / 92,92% branches; nest-next-expo (Sentry) chạy lại `exercise-project.sh` PASS.
+
+### M1 — NestJS + React (branch `feat/auth-nest-react`, tách từ `feat/auth-foundation`)
+
+**Đã làm:**
+
+- CLI: `planScaffold(manifest, { built })`, `modulesToBuild`, `modules` trong `managed.json`, `update` render theo `built`, `add auth self-jwt`, gộp `json` vào file JSON, catalog (`self-session` chuyển sang tier 2).
+- Pack `auth-nestjs` (register/login/refresh/logout/me, Argon2id, cookie hoặc token, giới hạn thử, migration) và `auth-web-react` (form, gate, làm mới phiên một lần giữa nhiều tab, fixture Playwright có đăng nhập).
+- Hạ tầng VPS + CI: `JWT_SECRET`, `AUTH_REGISTRATION` trong `.env*` và compose, `require_jwt_secret` trong deploy/rollback, runbook en/vi.
+- `ci/deploy-e2e.sh`: đăng nhập khi project có auth; kiểm thiếu `JWT_SECRET`, `401`, cookie không `Secure` trên HTTP, giả mạo `X-Forwarded-For`.
+- `scaffold-e2e.yml`: job `upgrade (add)` đặt `auth: none` trước khi `add mobile expo`.
+
+**Khác với plan:**
+
+- Chỉ dựng auth cho NestJS + Next.js/React, không mobile, target không có hoặc `vps-compose`. Chỗ khác vẫn để `later`.
+- Pack auth đứng **sau** pack ngôn ngữ (cần `vi.json` có sẵn; auth không viết trang nên không cần i18n xử lý lại).
+- App xin token bằng header `X-Auth-Mode: token`; refresh token chỉ đọc từ body, trả `200`.
+- `add mobile` và `add deploy aws-ecs` bị từ chối trên project đã dựng auth cho tới M3.
+- `AuthGate` render trang (ẩn) trong lúc kiểm tra phiên: nếu không, địa chỉ không tồn tại trả `200` thay vì `404`.
+- `api.test.ts` của web mock `renewSession`. **PR #122 (M0) cần cùng sửa đổi này** nếu M0 được phát hành trước M1: sau `add auth`, test bản M0 sẽ đỏ.
+
+**Kết quả test (2026-12-26):**
+
+| Phần | Kết quả |
+|---|---|
+| Round 1 — CLI | 1525/1525 (100%); coverage 97,07% statements, 92,96% branches, 98,57% functions, 98,5% lines; lint, typecheck sạch |
+| Round 1 — project sinh ra | `exercise-project.sh` PASS: nest-next (Sentry, vi/en): API 85/85 (99,06% lines, 88,53% branches), web 79/79 (95,62% lines), e2e API 12/12, Playwright dev 29 pass/4 skip, compose 32 pass/1 skip. nest-react (en): API 82/82, web 63/63 (99,35% lines), e2e API 12/12, Playwright 20/3 skip và 23. `add auth` trên nest-next: API 82/82, web 64/64, e2e 12/12, Playwright 21/3 skip và 24. nest-vue (không auth): lint, typecheck, web 47/47 |
+| Migration | `prisma migrate diff` so với schema: không khác biệt |
+| Deploy giả lập | `ci/deploy-e2e.sh` trên nest-react có auth: A5b PASS |
+| Round 2 — Claude in Chrome | nest-next: tạo tài khoản, thêm item, tải lại, đổi ngôn ngữ, đăng xuất; JavaScript không đọc được cookie, sau đăng xuất `401`; không lỗi console của app |
+| Round 3 — Playwright MCP | nest-react: bấm đúp chỉ tạo một tài khoản; hai tab hết hạn cùng lúc chỉ refresh một lần; dùng lại refresh token cũ thì phiên bị thu hồi; email trùng, lần thử thứ 11 `429`; gửi form `415`, email chứa NUL `400`; 320px không tràn |
+
+**Bug tìm được khi test, đã sửa:** 404 trả `200` (spec Playwright 404 có sẵn là test tái hiện, thêm kiểm trong `gate.test.tsx`); chuỗi literal giống secret trong hai file spec của API làm gitleaks báo.
+
+**Chưa kiểm:** CI trên GitHub (chưa push); job `upgrade (add)` sau khi sửa; `add auth` trên project sinh bởi bản đã phát hành; chưa có job CI `add auth` (plan đặt ở M3); Server hạ tầng thật, HTTPS thật.
+
+**Lỗi có sẵn, ngoài phạm vi M1:** bước gitleaks trong CI của project sinh ra báo `generic-api-key`/`sentry-access-token` trên các hash trong `.claude-stack/managed.json` (dự án sinh từ `main`: 5 chỗ; project có auth: 17 chỗ). Nên sửa bằng allowlist `.gitleaks.toml` ở một PR riêng.
+
+**Vận hành:**
+
+- Biến mới: `JWT_SECRET` (tối thiểu 32 byte, API không khởi động nếu thiếu), `AUTH_REGISTRATION` (`closed` để chặn đăng ký). Trên server phải thêm vào `.env` trước lần deploy đầu; đổi `JWT_SECRET` làm access token cũ mất hiệu lực.
+- Migration mới `20260102000000_auth` (bảng `users`, `refresh_tokens`).
+- Giới hạn đăng nhập nằm trong bộ nhớ, đếm theo IP do proxy ghi: API phải đứng sau proxy đặt `X-Forwarded-For`. Rewrite của Next.js ở môi trường dev chuyển nguyên header này.
+- Một PR riêng cho M1, base là `feat/auth-foundation` (PR #122).
+
+**Review độc lập M1 (2026-12-26):** 8 phát hiện.
+
+| # | Phát hiện | Xử lý |
+|---|---|---|
+| 1 | Logout hoặc token dùng lại chạy cùng lúc với refresh để lại một token còn sống | Sửa: refresh và revoke khoá dòng `users` (`FOR NO KEY UPDATE`). Hai test e2e tái hiện, đỏ trước khi sửa |
+| 2 | Chưa test log và định dạng lỗi (C-API-16, 22) | Thêm test |
+| 3 | Test logout của app không kiểm được gì | Sửa test |
+| 4 | Thiếu test `remove` (C-ADD-AUTH-09) | Thêm test |
+| 5 | Thiếu test file bị sửa (C-ADD-AUTH-13) | Thêm test: ghép không được thì có conflict marker, exit 2 |
+| 6 | Màn đăng nhập ở `/en` chưa có test (C-WEB-11) | Thêm test vào `e2e/auth.spec.ts` |
+| 7 | `JWT_SECRET` chứa `$` bị compose thay giá trị | Sửa: deploy/rollback chỉ nhận chữ, số và `. _ ~ + / = -` |
+| 8 | Thiếu test catalog (C-CAT-01) | Thêm test |
+
+Thêm cho C-ADD-AUTH-07 (dự án `adopt`) và C-ADD-AUTH-08 (working tree bẩn, chạy hai lần).
+
+Sau sửa: CLI 1532/1532 (coverage 98,5% lines, 92,96% branches). Project nest-next có vi/en: `exercise-project.sh` PASS (API unit 83/83, web 71/71, e2e API 14/14, Playwright 30 pass/4 skip và 33 pass/1 skip).
+

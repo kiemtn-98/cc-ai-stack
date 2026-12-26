@@ -14,10 +14,9 @@ import { parseManifest, type Manifest } from '../../src/manifest/schema';
 import { loadPreset, PRESETS } from '../../src/presets';
 import { choices, defaultValue } from '../../src/questions/engine';
 import { projectFiles } from '../../src/render/project';
-import { planScaffold } from '../../src/scaffold/plan';
 import { runScaffold, type Generate } from '../../src/scaffold/run';
 import { WEBS } from '../../src/scaffold/stacks';
-import { tempDir } from './helpers';
+import { planFor, tempDir } from './helpers';
 
 type Forms = Manifest['frontend']['forms'];
 const LIBRARY: Record<string, Forms> = { nextjs: 'react-hook-form', 'react-vite': 'react-hook-form', 'vue-vite': 'tanstack-form', nuxt: 'tanstack-form' };
@@ -48,7 +47,7 @@ const formFile = (framework: string) => (LIBRARY[framework] === 'react-hook-form
 describe('web forms', () => {
   it.each(Object.keys(WEBS))('%s with its form library validates the item form with a schema', async (framework) => {
     const manifest = manifestFor(framework, LIBRARY[framework]!);
-    expect(planScaffold(manifest).later.join()).not.toContain('frontend.forms');
+    expect(planFor(manifest).later.join()).not.toContain('frontend.forms');
     const { read, pkg } = await scaffold(manifest);
     expect(read(formFile(framework))).toContain('itemSchema');
     expect(read('src/items/schema.ts')).toContain('max(200');
@@ -66,7 +65,7 @@ describe('web forms', () => {
     ['nextjs', 'tanstack-form'],
     ['vue-vite', 'react-hook-form'],
   ] as const)('%s with %s reports it as not generated', (framework, forms) => {
-    const plan = planScaffold(manifestFor(framework, forms));
+    const plan = planFor(manifestFor(framework, forms));
     expect(plan.later).toContain(`frontend.forms: ${forms}`);
     expect(plan.packs.join()).not.toContain('forms-');
   });
@@ -133,7 +132,7 @@ describe('scaffold-e2e matrix', () => {
   it.each(scaffoldJob.strategy.matrix.include as Row[])('$name builds the form pack of its web app', (row) => {
     const manifest = variant(row);
     expect(manifest.frontend.forms).toBe(row.noforms ? 'none' : LIBRARY[manifest.frontend.framework]);
-    expect(planScaffold(manifest).later.join()).not.toContain('frontend.forms');
+    expect(planFor(manifest).later.join()).not.toContain('frontend.forms');
   });
 });
 
@@ -141,7 +140,7 @@ describe('scaffold-e2e matrix', () => {
 describe('scaffold-e2e matrix: languages', () => {
   it('builds each web stack with a language pack once', () => {
     const rows = (scaffoldJob.strategy.matrix.include as Row[]).filter((row) => row.i18n && !row.locales && !row.preset.includes('expo'));
-    const built = rows.map((row) => planScaffold(variant(row)).packs.find((pack) => pack.startsWith('i18n-')));
+    const built = rows.map((row) => planFor(variant(row)).packs.find((pack) => pack.startsWith('i18n-')));
     expect(built.sort()).toEqual(Object.values(WEBS).map((web) => web.i18n.pack).sort());
   });
 

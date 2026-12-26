@@ -6,9 +6,9 @@ import { parse as parseYaml } from 'yaml';
 import { writeFiles } from '../../src/fs/writer';
 import { loadPreset } from '../../src/presets';
 import { projectFiles } from '../../src/render/project';
-import { planScaffold, versions } from '../../src/scaffold/plan';
+import { versions } from '../../src/scaffold/plan';
 import { runScaffold, type Generate } from '../../src/scaffold/run';
-import { tempDir } from './helpers';
+import { planFor, tempDir } from './helpers';
 
 type Manifest = ReturnType<typeof loadPreset>;
 type Eas = { build: Record<string, { env?: { EXPO_PUBLIC_API_URL?: string } }> };
@@ -132,13 +132,13 @@ describe('[C-EAS-01] mobile-release.yml', () => {
 
 describe('which projects get the release workflow', () => {
   it('adds it last, for a mobile app with GitHub Actions', () => {
-    expect(planScaffold(preset()).packs.at(-1)).toBe('eas-github');
-    expect(planScaffold(preset(() => {}, 'nest-next-pg')).packs).not.toContain('eas-github');
+    expect(planFor(preset()).packs.at(-1)).toBe('eas-github');
+    expect(planFor(preset(() => {}, 'nest-next-pg')).packs).not.toContain('eas-github');
   });
 
   it('keeps eas.json but adds no workflow without GitHub Actions', async () => {
     const manifest = preset((m) => (m.workflow.git = 'gitlab'));
-    expect(planScaffold(manifest).packs).not.toContain('eas-github');
+    expect(planFor(manifest).packs).not.toContain('eas-github');
     const root = await scaffold(manifest);
     expect(existsSync(join(root, 'apps/mobile/eas.json'))).toBe(true);
     expect(existsSync(join(root, WORKFLOW))).toBe(false);

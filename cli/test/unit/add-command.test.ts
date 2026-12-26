@@ -276,6 +276,9 @@ describe('cc-ai-stack add sentry', () => {
 });
 
 describe('cc-ai-stack add mobile expo', () => {
+  // The auth module has no mobile screen yet, so these projects are without it (see scaffold-auth.test.ts).
+  const noAuth = (m: Manifest) => void (m.auth = 'none');
+  const plain = () => project({ manifest: preset('nest-next-pg', noAuth) });
   it.each([
     ['nest-next-pg', false],
     ['fastapi-next-pg', false],
@@ -285,7 +288,10 @@ describe('cc-ai-stack add mobile expo', () => {
     ['gin-next-pg', true],
     ['nest-vue-pg', true],
   ])('[C-ADD-04] gives %s (Sentry: %s) the files of a scaffold with Expo', async (name, sentry) => {
-    const observe = (m: Manifest) => void (m.infra.observability = sentry ? 'sentry' : 'none');
+    const observe = (m: Manifest) => {
+      m.infra.observability = sentry ? 'sentry' : 'none';
+      noAuth(m);
+    };
     const root = await project({ manifest: preset(name, observe) });
     expect(await run(root, 'mobile', 'expo')).toBe(0);
     await expectScaffolded(root, preset(name, (m) => {
@@ -319,11 +325,12 @@ describe('cc-ai-stack add mobile expo', () => {
   });
 
   it('works after add sentry', async () => {
-    const root = await project();
+    const root = await plain();
     await run(root, 'sentry');
     commit(root);
     expect(await run(root, 'mobile', 'expo', { noBranch: true })).toBe(0);
     await expectScaffolded(root, preset('nest-next-pg', (m) => {
+      noAuth(m);
       m.infra.observability = 'sentry';
       m.mobile = 'expo';
     }));
@@ -332,6 +339,7 @@ describe('cc-ai-stack add mobile expo', () => {
   // The Jest settings of the mobile app are shared by Sentry and the languages.
   it.each(['sentry', 'mobile'])('[C-ADD-01] add %s to a project with languages gives the files of a scaffold', async (module) => {
     const base = (m: Manifest) => {
+      noAuth(m);
       m.i18n = { locales: ['vi', 'en'], defaultLocale: 'vi' };
       if (module === 'sentry') m.mobile = 'expo';
     };
@@ -347,12 +355,12 @@ describe('cc-ai-stack add mobile expo', () => {
   });
 
   it('[C-ADD-05] refuses an apps/mobile of the user, and reports it as enabled once added', async () => {
-    const root = await project();
+    const root = await plain();
     write(root, 'apps/mobile/index.ts', '');
     commit(root);
     await expect(run(root, 'mobile', 'expo')).rejects.toThrow('apps/mobile already exists');
 
-    const added = await project();
+    const added = await plain();
     await run(added, 'mobile', 'expo');
     commit(added);
     expect(await run(added, 'mobile', 'expo')).toBe(0);
@@ -360,14 +368,14 @@ describe('cc-ai-stack add mobile expo', () => {
   });
 
   it('leaves the project as it was when the generator fails', async () => {
-    const root = await project();
+    const root = await plain();
     await expect(run(root, 'mobile', 'expo', {}, () => Promise.reject(new Error('offline')))).rejects.toThrow('offline');
     expect(status(root)).toBe('');
     expect(git(root, 'branch', '--format=%(refname:short)').trim()).toBe('main');
   });
 
   it('does not run the generator in a dry run, and checks the Node version before a real one', async () => {
-    const root = await project();
+    const root = await plain();
     const generate = vi.fn(fakeGenerate);
     vi.mocked(plan.nodeSatisfies).mockReturnValue(false);
     expect(await run(root, 'mobile', 'expo', { dryRun: true }, generate)).toBe(0);

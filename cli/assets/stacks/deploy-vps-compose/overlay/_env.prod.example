@@ -8,7 +8,7 @@ DEPLOY_ENV=
 # Leave empty for plain HTTP. Point DNS at the server first, then set the domain.
 DOMAIN=
 # Empty disables error reporting.
-SENTRY_DSN=
+SENTRY_DSN=__ENV_PROD_AUTH__
 # How many database dumps to keep in backups/.
 BACKUP_KEEP=7
 # Optional: copy each dump off the server with rsync, e.g. user@backup-host:/srv/backups/app/

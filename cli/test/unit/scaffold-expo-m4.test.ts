@@ -6,9 +6,8 @@ import { writeFiles } from '../../src/fs/writer';
 import type { Manifest } from '../../src/manifest/schema';
 import { loadPreset } from '../../src/presets';
 import { projectFiles } from '../../src/render/project';
-import { planScaffold } from '../../src/scaffold/plan';
 import { runScaffold, type Generate } from '../../src/scaffold/run';
-import { tempDir } from './helpers';
+import { planFor, tempDir } from './helpers';
 
 const manifestFor = (observability: Manifest['infra']['observability']) => {
   const manifest = loadPreset('nest-next-expo-pg', { name: 'demo', lang: 'en' });
@@ -31,7 +30,7 @@ const scaffold = async (observability: Manifest['infra']['observability']) => {
 
 describe('Sentry in the Expo app', () => {
   it('[C-SEN-02] without Sentry: no dependency, an empty hook file, no mention', async () => {
-    expect(planScaffold(manifestFor('none')).packs).not.toContain('sentry-expo');
+    expect(planFor(manifestFor('none')).packs).not.toContain('sentry-expo');
     const { written, read } = await scaffold('none');
     for (const path of written.filter((p) => p.startsWith('apps/mobile/'))) expect(read(path), path).not.toMatch(/sentry/i);
     expect(read('apps/mobile/src/observability.ts')).toContain('export {};');
@@ -44,7 +43,7 @@ describe('Sentry in the Expo app', () => {
   });
 
   it('with Sentry: the pack overwrites the hook of the app pack', () => {
-    const { packs } = planScaffold(manifestFor('sentry'));
+    const { packs } = planFor(manifestFor('sentry'));
     expect(packs.indexOf('sentry-expo')).toBeGreaterThan(packs.indexOf('ts-expo'));
   });
 

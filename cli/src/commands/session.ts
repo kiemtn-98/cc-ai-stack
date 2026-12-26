@@ -32,6 +32,8 @@ export type Session = {
   adopted: boolean;
   /** "scaffold" is the only way this tool creates files under apps/. */
   code: boolean;
+  /** Modules built into the code. */
+  built: string[];
 };
 
 const MARKS: Record<Status, string> = {
@@ -59,6 +61,7 @@ export function openProject(options: ChangeOptions): Session {
     previous: managed.generator?.version,
     adopted: Boolean(managed.blocks?.['CLAUDE.md']) || manifest?.origin === 'adopt',
     code: Object.keys(managed.files).some((path) => path.startsWith('apps/')),
+    built: managed.modules ?? [],
   };
 }
 

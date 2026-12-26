@@ -10,9 +10,8 @@ import { memoryRepo } from '../../src/detect/repo';
 import { writeFiles } from '../../src/fs/writer';
 import { loadPreset, PRESETS } from '../../src/presets';
 import { projectFiles } from '../../src/render/project';
-import { planScaffold } from '../../src/scaffold/plan';
 import { runScaffold, type Generate } from '../../src/scaffold/run';
-import { tempDir } from './helpers';
+import { planFor, tempDir } from './helpers';
 
 const preset = (name = 'nest-next-expo-pg') => loadPreset(name, { name: 'demo', lang: 'en' });
 
@@ -43,7 +42,7 @@ describe('preset nest-next-expo-pg', () => {
     expect(PRESETS).toContain('nest-next-expo-pg');
     const manifest = preset();
     expect([manifest.type, manifest.mobile]).toEqual(['web-mobile', 'expo']);
-    expect(planScaffold(manifest).unsupported).toEqual([]);
+    expect(planFor(manifest).unsupported).toEqual([]);
   });
 });
 
@@ -61,10 +60,10 @@ describe('[C-CORS-01] CORS is wired only for a project with a mobile app', () =>
     ['nest-next-pg', 'cors-nestjs', 'apps/api/src/configure-app.ts', 'apps/api/src/cors.spec.ts', 'enableCors'],
     ['fastapi-next-pg', 'cors-fastapi', 'apps/api/src/app/main.py', 'apps/api/tests/unit/test_cors.py', 'CORSMiddleware'],
   ])('%s', async (name, pack, entry, test, call) => {
-    expect(planScaffold(preset(name)).packs).not.toContain(pack);
+    expect(planFor(preset(name)).packs).not.toContain(pack);
     const mobile = preset(name);
     mobile.mobile = 'expo';
-    expect(planScaffold(mobile).packs).toContain(pack);
+    expect(planFor(mobile).packs).toContain(pack);
 
     const read = await withMobile(name);
     expect(read(entry)).toContain(call);

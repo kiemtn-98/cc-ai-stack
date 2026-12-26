@@ -21,6 +21,8 @@ export type Managed = {
   json?: Record<string, ManagedJson>;
   /** The CLI version that last wrote files. Absent in projects set up before 0.10.0. */
   generator?: { version: string };
+  /** Modules built into the code, such as "auth": the manifest may declare one that is not built. */
+  modules?: string[];
 };
 
 export type OutputFile = { path: string; content: string | Buffer };
@@ -60,8 +62,9 @@ function isManaged(data: unknown): data is Managed {
   if (!isRecord(data) || data.schemaVersion !== 1 || !isRecord(data.files)) return false;
   const every = (record: unknown, valid: (entry: Record<string, unknown>) => boolean) =>
     record === undefined || (isRecord(record) && Object.values(record).every((e) => isRecord(e) && valid(e)));
-  const { generator } = data;
+  const { generator, modules } = data;
   return (
+    (modules === undefined || (Array.isArray(modules) && modules.every((m) => typeof m === 'string'))) &&
     (generator === undefined || (isRecord(generator) && typeof generator.version === 'string')) &&
     every(data.blocks, (b) => typeof b.hash === 'string' && (b.style === 'html' || b.style === 'hash')) &&
     every(data.json, (j) =>

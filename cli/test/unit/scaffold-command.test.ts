@@ -97,6 +97,7 @@ describe('scaffold command', () => {
     const text = output.join('\n');
     expect(text).toContain('.gitignore');
     expect(text).toContain('no "Commands" placeholder');
-    expect(text).toContain('auth: self-jwt');
+    // nest-next builds auth, so nothing is left for later here.
+    expect(text).not.toContain('auth:');
   });
 });

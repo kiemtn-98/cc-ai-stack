@@ -56,7 +56,24 @@ export IMAGE_PREFIX=registry:5000/app SSH_PRIVATE_KEY SSH_KNOWN_HOSTS
 SSH_PRIVATE_KEY=$(cat "$work/key"); SSH_KNOWN_HOSTS=$(cat "$work/known_hosts")
 deploy() { bash scripts/ci-deploy.sh dev "$1"; }
 base="http://127.0.0.1:$http_port"
-items() { curl --fail --silent "$base/api/items?limit=100" | jq '.items | length'; }
+# With the auth module the items need a sign-in. The account is made on whichever server the request reaches.
+auth=false
+if grep -q '^JWT_SECRET=' .env.prod.example; then auth=true; fi
+jwt_line=''
+if [ "$auth" = true ]; then jwt_line="JWT_SECRET=$(openssl rand -hex 32)"; fi
+account='{"email":"deploy@example.test","password":"e2e-password-1234"}'
+json=(-H 'content-type: application/json')
+# signed <curl arguments>: curl --fail --silent, signed in when the project asks for it.
+signed() {
+  if [ "$auth" = true ]; then
+    curl --silent --output /dev/null "${json[@]}" -d "$account" "$base/api/auth/register" || true
+    curl --fail --silent --retry 20 --retry-all-errors --retry-delay 1 --output /dev/null --cookie-jar "$work/cookies" "${json[@]}" -d "$account" "$base/api/auth/login"
+    curl --fail --silent --cookie "$work/cookies" "$@"
+  else
+    curl --fail --silent "$@"
+  fi
+}
+items() { signed "$base/api/items?limit=100" | jq '.items | length'; }
 
 say "a wrong host key must stop the deploy"
 ssh-keygen -q -t ed25519 -N '' -f "$work/other"
@@ -89,6 +106,14 @@ grep -q "API_DB_PASSWORD is not set" "$work/nopw.log" || { cat "$work/nopw.log";
 [ -z "$(ssh_vps "docker ps -aq")" ] || fail "a refused deploy started containers"
 api_password=e2e-api-first
 ssh_vps "echo API_DB_PASSWORD=$api_password >> '$DEPLOY_PATH/.env'"
+
+if [ "$auth" = true ]; then
+  # C-E2E-VPS: without the secret that signs the tokens, nothing is started either.
+  if deploy t1 > "$work/nojwt.log" 2>&1; then fail "deploy succeeded without JWT_SECRET"; fi
+  grep -q "JWT_SECRET is not set" "$work/nojwt.log" || { cat "$work/nojwt.log"; fail "the missing JWT_SECRET was not what stopped the deploy"; }
+  [ -z "$(ssh_vps "docker ps -aq")" ] || fail "a refused deploy started containers"
+  ssh_vps "echo $jwt_line >> '$DEPLOY_PATH/.env'"
+fi
 
 env_sum=$(ssh_vps "md5sum < '$DEPLOY_PATH/.env'")
 running_tag() { ssh_vps "cd $DEPLOY_PATH && docker inspect --format '{{index .Config.Labels \"e2e.tag\"}}' \$(docker compose -f docker-compose.prod.yml ps -q api)"; }
@@ -130,10 +155,24 @@ deploy t1
 [ "$(running_tag)" = t1 ] || fail "the running api image is not t1"
 curl --fail --silent "$base/api/health" | jq -e '.status == "ok"' > /dev/null
 curl --fail --silent --output /dev/null "$base/"
-curl --fail --silent -X POST -H 'content-type: application/json' -d '{"title":"e2e-keep-me"}' "$base/api/items" > /dev/null
+signed -X POST "${json[@]}" -d '{"title":"e2e-keep-me"}' "$base/api/items" > /dev/null
+if [ "$auth" = true ]; then
+  [ "$(curl --silent --output /dev/null --write-out '%{http_code}' "$base/api/items")" = 401 ] || fail "the items are open without a sign-in"
+  # C-API-20: a server without a domain serves plain HTTP, so its cookies must not be "Secure".
+  cookies=$(curl --fail --silent --dump-header - --output /dev/null "${json[@]}" -d "$account" "$base/api/auth/login" | grep -i '^set-cookie:')
+  [ "$(grep -c . <<< "$cookies")" = 2 ] || fail "sign-in does not set two cookies"
+  ! grep -qi 'secure' <<< "$cookies" || fail "a cookie is Secure over plain HTTP"
+  # C-API-19: the proxy says which address is asking; what the caller claims changes nothing.
+  status=''
+  for i in $(seq 1 11); do
+    status=$(curl --silent --output /dev/null --write-out '%{http_code}' "${json[@]}" -H "X-Forwarded-For: 10.9.0.$i" \
+      -d '{"email":"guess@example.test","password":"wrong-password"}' "$base/api/auth/login")
+  done
+  [ "$status" = 429 ] || fail "a made-up X-Forwarded-For avoids the limit on sign-in attempts (last answer $status)"
+fi
 # LG-05: a request leaves one JSON line in the log of the api container, with the id it was given.
 request_id="deploy-e2e-$$"
-curl --fail --silent --dump-header - --output /dev/null -H "X-Request-Id: $request_id" "$base/api/items" \
+signed --dump-header - --output /dev/null -H "X-Request-Id: $request_id" "$base/api/items" \
   | tr -d '\r' | grep -iqx "x-request-id: $request_id"
 ssh_vps "cd $DEPLOY_PATH && docker compose -f docker-compose.prod.yml logs --no-log-prefix api" \
   | grep -F "$request_id" | jq -es 'length == 1 and .[0].path == "/api/items" and .[0].status == 200' > /dev/null
@@ -254,7 +293,7 @@ curl --fail --silent "$base/api/health" | jq -e '.status == "ok"' > /dev/null
 [ "$(applied_migration)" = "$migration" ] || fail "the failed migration was recorded as applied"
 # The running release still has the old password, and can open new connections with it.
 ssh_vps "cd $DEPLOY_PATH && docker compose -f docker-compose.prod.yml restart api" > /dev/null 2>&1
-curl --fail --silent --retry 20 --retry-all-errors --retry-delay 1 "$base/api/items" > /dev/null || fail "the old release cannot reach the database after a failed password change"
+signed --retry 20 --retry-all-errors --retry-delay 1 "$base/api/items" > /dev/null || fail "the old release cannot reach the database after a failed password change"
 
 say "a rollback after the failed deploy is harmless"
 ssh_vps "cd $DEPLOY_PATH && bash scripts/rollback.sh"
@@ -321,9 +360,9 @@ cp -r docker-compose.prod.yml Caddyfile .env.prod.example scripts "$work/older/"
 sed -i 's|app_api:${API_DB_PASSWORD:-unset}|app:${POSTGRES_PASSWORD}|' "$work/older/docker-compose.prod.yml"
 sed -i '/db-role\.sh/d; /require_api_db_password/d' "$work/older/scripts/deploy.sh"
 upload
-ssh_vps "printf 'POSTGRES_PASSWORD=e2e-secret\nDOMAIN=\nBACKUP_KEEP=2\nDEPLOY_ENV=dev\n' > '$DEPLOY_PATH/.env'"
+ssh_vps "printf 'POSTGRES_PASSWORD=e2e-secret\nDOMAIN=\nBACKUP_KEEP=2\nDEPLOY_ENV=dev\n$jwt_line\n' > '$DEPLOY_PATH/.env'"
 (cd "$work/older" && bash "$project_dir/scripts/ci-deploy.sh" dev t1)
-curl --fail --silent -X POST -H 'content-type: application/json' -d '{"title":"from-before"}' "$base/api/items" > /dev/null
+signed -X POST "${json[@]}" -d '{"title":"from-before"}' "$base/api/items" > /dev/null
 [ "$(sql "SELECT count(*) FROM pg_roles WHERE rolname = \$\$app_api\$\$")" = 0 ] || fail "the older files made app_api"
 if deploy t1 > "$work/move.log" 2>&1; then fail "the move started without API_DB_PASSWORD"; fi
 grep -q "API_DB_PASSWORD is not set" "$work/move.log" || { cat "$work/move.log"; fail "the move stopped for another reason"; }
@@ -334,7 +373,7 @@ ssh_vps "cp \$(ls -1t $DEPLOY_PATH/backups/*.dump | head -n 1) /home/deploy/befo
 ssh_vps "echo API_DB_PASSWORD=$api_password >> '$DEPLOY_PATH/.env'"
 deploy t1
 [ "$(items)" = 1 ] || fail "records were lost in the move"
-curl --fail --silent -X POST -H 'content-type: application/json' -d '{"title":"after"}' "$base/api/items" > /dev/null
+signed -X POST "${json[@]}" -d '{"title":"after"}' "$base/api/items" > /dev/null
 [ "$(items)" = 2 ] || fail "the API cannot write after the move"
 api_uses_own_account
 no_password_logged
@@ -343,7 +382,7 @@ say "a new server: a failing role step logs no password, then the dump is restor
 stop_stack
 export DEPLOY_PATH=/home/deploy/restored
 upload
-ssh_vps "printf 'POSTGRES_PASSWORD=e2e-secret\nAPI_DB_PASSWORD=$api_password\nDOMAIN=\nBACKUP_KEEP=2\nDEPLOY_ENV=dev\n' > '$DEPLOY_PATH/.env'"
+ssh_vps "printf 'POSTGRES_PASSWORD=e2e-secret\nAPI_DB_PASSWORD=$api_password\nDOMAIN=\nBACKUP_KEEP=2\nDEPLOY_ENV=dev\n$jwt_line\n' > '$DEPLOY_PATH/.env'"
 ssh_vps "cd $DEPLOY_PATH && docker compose -f docker-compose.prod.yml up -d --wait db" > /dev/null 2>&1
 # The account does not exist yet, so the statement that carries the password fails.
 if ssh_vps "cd $DEPLOY_PATH && bash scripts/db-role.sh enable" > "$work/enable.log" 2>&1; then fail "enable succeeded without the account"; fi

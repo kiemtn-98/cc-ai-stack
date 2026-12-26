@@ -84,7 +84,18 @@ The deploy stops before the new containers start, so the old release keeps runni
 - Flyway (Spring Boot): on PostgreSQL the migration runs in a transaction and is undone, and nothing is recorded, so no repair is needed. Fix the file and deploy again. Statements that cannot run in a transaction (such as `CREATE INDEX CONCURRENTLY`) are the exception: check them by hand. Never edit a migration that was already applied (the checksum no longer matches and the next deploy is refused): add a new `V<n>__name.sql`.
 {{#if goose}}- goose (Gin): on PostgreSQL each migration runs in a transaction and is undone, and nothing is recorded in `goose_db_version`, so no repair is needed. Fix the file and deploy again. A statement that cannot run in a transaction (such as `CREATE INDEX CONCURRENTLY`) needs `-- +goose NO TRANSACTION` and is the exception: check it by hand. goose does not compare the content of a migration that was already applied, so never edit one: add a new `<number>_name.sql` (the next number, five digits). Migrations only go forward; there is no `Down`.
 {{/if}}
-## Backup and restore
+{{#if authModule}}## Sign-in
+
+The API signs the access tokens with `JWT_SECRET` and does not start without it; `deploy.sh` stops before it changes anything when `.env` lacks it, has fewer than 32 characters or has the development value of `.env.example`.
+
+- Make one per server: `openssl rand -hex 32`, as `JWT_SECRET=<value>` in `.env`.
+- Change it by editing `.env` and deploying. Signed-in users stay signed in: the web app renews its access token, which lasts 15 minutes, with a refresh token that does not depend on the secret.
+- To sign everyone out, for example after a leak: change the secret and run `docker compose -f docker-compose.prod.yml exec -T db psql -U app -d app -c 'DELETE FROM refresh_tokens'`.
+- `AUTH_REGISTRATION=closed` in `.env` refuses new accounts. Anyone can register while it is empty, so close it once the accounts exist if the app is not public.
+- With an empty `DOMAIN` the site is plain HTTP: passwords and cookies cross the network unencrypted. Set a domain before real users sign in.
+- Sign-in attempts are limited to 10 per 15 minutes for one address and email, counted in the memory of one API process: they are not shared between instances and start again after a restart. The address is the one Caddy writes: keep a proxy that sets `X-Forwarded-For` in front of the API, or the limit can be avoided.
+
+{{/if}}## Backup and restore
 
 - Each deploy dumps the database to `backups/<timestamp>.dump` (the last `BACKUP_KEEP` are kept) and checks the dump can be read. Run `bash scripts/backup.sh` any time. Set `BACKUP_REMOTE` in `.env` to copy dumps off the server, and schedule `backup.sh` with cron.
 - Restore **replaces the data**; do it only after confirming with the owner:

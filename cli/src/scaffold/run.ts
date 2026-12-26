@@ -4,10 +4,10 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execa } from 'execa';
-import { readManaged, writeFiles } from '../fs/writer';
+import { readManaged, saveManaged, writeFiles } from '../fs/writer';
 import type { Manifest } from '../manifest/schema';
 import { listFiles } from './overlay';
-import { planScaffold, type Plan, type Step } from './plan';
+import { modulesToBuild, planScaffold, type Plan, type Step } from './plan';
 import { applyTemplates } from './templates';
 
 export type Generate = (step: Step, cwd: string) => Promise<void>;
@@ -59,7 +59,7 @@ function recordCommands(root: string, manifest: Manifest, plan: Plan): boolean {
 }
 
 export async function runScaffold(root: string, manifest: Manifest, generate: Generate = execGenerate) {
-  const plan = planScaffold(manifest);
+  const plan = planScaffold(manifest, { built: modulesToBuild(manifest) });
   if (plan.unsupported.length) {
     throw new Error(`No tested stack pack for:\n  ${plan.unsupported.join('\n  ')}\nUse /cc:scaffold in Claude Code.`);
   }
@@ -78,6 +78,7 @@ export async function runScaffold(root: string, manifest: Manifest, generate: Ge
     const files = listFiles(staging).map((path) => ({ path, content: readFileSync(join(staging, path)) }));
     const overwrite = new Set(files.map((f) => f.path).filter((path) => isPristine(root, managed, path)));
     const { written, skipped } = writeFiles(root, files, { overwrite });
+    if (plan.built.length) saveManaged(root, { ...readManaged(root), modules: plan.built });
     return { written, kept: skipped, later: plan.later, commandsRecorded: recordCommands(root, manifest, plan) };
   } finally {
     rmSync(staging, { recursive: true, force: true });

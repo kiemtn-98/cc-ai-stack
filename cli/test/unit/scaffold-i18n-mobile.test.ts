@@ -9,9 +9,8 @@ import type { Manifest } from '../../src/manifest/schema';
 import { loadPreset } from '../../src/presets';
 import { projectFiles } from '../../src/render/project';
 import { listFiles } from '../../src/scaffold/overlay';
-import { planScaffold } from '../../src/scaffold/plan';
 import { runScaffold, type Generate } from '../../src/scaffold/run';
-import { tempDir } from './helpers';
+import { planFor, tempDir } from './helpers';
 
 type Languages = Manifest['i18n'];
 const BOTH: Languages = { locales: ['vi', 'en'], defaultLocale: 'vi' };
@@ -43,11 +42,11 @@ const variables = (text: string) => [...text.matchAll(/\{(\w+)/g)].map((match) =
 
 describe('the language pack of the mobile app', () => {
   it('is added for a language other than English, after the mobile packs, and no longer listed as missing', () => {
-    const { packs, later } = planScaffold(manifestOf(BOTH, true));
+    const { packs, later } = planFor(manifestOf(BOTH, true));
     expect(packs.indexOf('i18n-expo')).toBeGreaterThan(packs.indexOf('sentry-expo'));
     expect(later.join()).not.toContain('i18n');
-    expect(planScaffold(manifestOf()).packs).not.toContain('i18n-expo');
-    expect(planScaffold(manifestOf({ locales: ['en'], defaultLocale: 'en' })).packs).not.toContain('i18n-expo');
+    expect(planFor(manifestOf()).packs).not.toContain('i18n-expo');
+    expect(planFor(manifestOf({ locales: ['en'], defaultLocale: 'en' })).packs).not.toContain('i18n-expo');
   });
 
   it('[I18N-05] writes no screen', () => {

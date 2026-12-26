@@ -7,10 +7,9 @@ import type { Manifest } from '../../src/manifest/schema';
 import { loadPreset } from '../../src/presets';
 import { choices, defaultValue } from '../../src/questions/engine';
 import { projectFiles } from '../../src/render/project';
-import { planScaffold } from '../../src/scaffold/plan';
 import { runScaffold, type Generate } from '../../src/scaffold/run';
 import { WEBS } from '../../src/scaffold/stacks';
-import { tempDir } from './helpers';
+import { planFor, tempDir } from './helpers';
 
 type Ui = Manifest['frontend']['ui'];
 const manifestFor = (framework: string, ui: Ui = ['tailwind']) => {
@@ -40,14 +39,14 @@ const ALL = Object.keys(WEBS);
 
 describe('web UI', () => {
   it.each(ALL)('[UI-01] %s has Tailwind, so it is not left for later', (framework) => {
-    const { later, unsupported } = planScaffold(manifestFor(framework));
+    const { later, unsupported } = planFor(manifestFor(framework));
     expect(unsupported).toEqual([]);
     expect(later.join()).not.toContain('frontend.ui');
   });
 
   it.each(REACT)('[UI-02] %s with shadcn gets its components and components.json', async (framework) => {
     const manifest = manifestFor(framework, ['tailwind', 'shadcn']);
-    expect(planScaffold(manifest).later.join()).not.toContain('frontend.ui');
+    expect(planFor(manifest).later.join()).not.toContain('frontend.ui');
     const { read, has, pkg } = await scaffold(manifest);
     const config = JSON.parse(read('components.json'));
     expect(has(config.tailwind.css)).toBe(true);
@@ -64,7 +63,7 @@ describe('web UI', () => {
   });
 
   it.each(['vue-vite', 'nuxt'])('[UI-03] %s reports shadcn as not generated', (framework) => {
-    const plan = planScaffold(manifestFor(framework, ['tailwind', 'shadcn']));
+    const plan = planFor(manifestFor(framework, ['tailwind', 'shadcn']));
     expect(plan.later).toContain('frontend.ui: shadcn');
     expect(plan.packs).not.toContain('ui-shadcn');
   });
@@ -90,14 +89,14 @@ describe('web UI', () => {
         for (const id of tested(field).filter((id) => id !== 'shadcn' || REACT.includes(framework))) {
           const manifest = manifestFor(framework);
           manifest.frontend[field.split('.')[1] as 'ui' | 'state'] = [id] as never;
-          expect(planScaffold(manifest).later.filter((l) => l.startsWith('frontend.')), `${framework} ${id}`).toEqual([]);
+          expect(planFor(manifest).later.filter((l) => l.startsWith('frontend.')), `${framework} ${id}`).toEqual([]);
         }
       }
       const question = QUESTIONS.find((q) => q.field === 'frontend.forms')!;
       for (const { id } of choices(question, { 'frontend.framework': framework }).filter((c) => tested('frontend.forms').includes(c.id))) {
         const manifest = manifestFor(framework);
         manifest.frontend.forms = id as Manifest['frontend']['forms'];
-        expect(planScaffold(manifest).later.filter((l) => l.startsWith('frontend.')), `${framework} ${id}`).toEqual([]);
+        expect(planFor(manifest).later.filter((l) => l.startsWith('frontend.')), `${framework} ${id}`).toEqual([]);
       }
     }
   });
@@ -114,7 +113,7 @@ describe('realtime', () => {
   const api = (values: Manifest['backend']['api']) => {
     const manifest = manifestFor('nextjs');
     manifest.backend.api = values;
-    return planScaffold(manifest);
+    return planFor(manifest);
   };
 
   it('[RT-01] next to REST it is left for later and does not stop the scaffold', () => {
