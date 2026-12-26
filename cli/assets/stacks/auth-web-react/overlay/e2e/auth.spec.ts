@@ -15,18 +15,31 @@ test.describe('without a session', () => {
     expect(violations.filter(({ impact }) => impact === 'serious' || impact === 'critical')).toEqual([]);
   });
 
-  test('[C-WEB-11] the sign-in screen speaks the language of the address', async ({ page }) => {
+  // Through the switcher, which a project with one language does not have: Next.js puts the language in the
+  // address, Vite keeps the choice of the visitor.
+  test('[C-WEB-11] the sign-in screen speaks the chosen language, also after a reload', async ({ page }) => {
     const texts = 'src/i18n/messages';
-    test.skip(!existsSync(texts), 'one language, written in the page');
+    test.skip(!existsSync(texts), 'no translations');
+    const names: Record<string, string> = { vi: 'Tiếng Việt', en: 'English' };
+    const signIn = (locale: string) => {
+      const { auth } = JSON.parse(readFileSync(`${texts}/${locale}.json`, 'utf8')) as { auth: { signIn: string } };
+      return page.getByRole('button', { name: auth.signIn, exact: true });
+    };
     await page.goto('/');
-    const shown = await page.locator('html').getAttribute('lang');
-    for (const file of readdirSync(texts)) {
-      const locale = file.replace('.json', '');
+    await expect(page.getByLabel('__T_AUTH_EMAIL__')).toBeVisible();
+    const shown = (await page.locator('html').getAttribute('lang'))!;
+    for (const locale of readdirSync(texts).map((file) => file.replace('.json', ''))) {
       if (locale === shown) continue;
-      const { auth } = JSON.parse(readFileSync(`${texts}/${file}`, 'utf8')) as { auth: { signIn: string } };
-      await page.goto(`/${locale}`);
+      const switcher = page.getByRole('link', { name: names[locale] }).or(page.getByRole('button', { name: names[locale] }));
+      test.skip((await switcher.count()) === 0, 'one language');
+      const href = await switcher.getAttribute('href');
+      await switcher.click();
+      await expect(signIn(locale)).toBeVisible();
+      // The address changes after the language does: a reload before that asks for the old page.
+      if (href) await expect.poll(() => new URL(page.url()).pathname).toBe(href);
+      await page.reload();
       await expect(page.locator('html')).toHaveAttribute('lang', locale);
-      await expect(page.getByRole('button', { name: auth.signIn, exact: true })).toBeVisible();
+      await expect(signIn(locale)).toBeVisible();
     }
   });
 
