@@ -39,7 +39,7 @@ jobs:
           - { name: nest-next-pg, preset: nest-next-pg }
           - { name: nest-react-pg, preset: nest-react-pg }
           # Not a preset: without shadcn/ui, so the built-in components are linted and built too.
-          - { name: nest-react-plain, preset: nest-react-pg, ui: tailwind }
+          - { name: nest-react-plain, preset: nest-react-pg, plain: true }
           - { name: nest-vue-pg, preset: nest-vue-pg }
           - { name: nest-nuxt-pg, preset: nest-nuxt-pg }
           - { name: fastapi-next-pg, preset: fastapi-next-pg }
@@ -107,7 +107,7 @@ jobs:
           OBSERVABILITY: ${{ matrix.observability }}
           WEB: ${{ matrix.web }}
           MOBILE: ${{ matrix.mobile }}
-          UI: ${{ matrix.ui }}
+          PLAIN: ${{ matrix.plain }}
         run: |
           set -euo pipefail
           cli="$PWD/cli/dist/index.js"
@@ -130,9 +130,9 @@ jobs:
               sed -i "s/^mobile: none/mobile: $MOBILE/" "$manifest"
               grep -q "^mobile: $MOBILE" "$manifest"
             fi
-            if [ -n "$UI" ]; then
-              sed -i "s/ui: \[tailwind, shadcn\]/ui: [$UI]/" "$manifest"
-              grep -q "ui: \[$UI\]" "$manifest"
+            if [ -n "$PLAIN" ]; then
+              sed -i '/^    - shadcn$/d' "$manifest"
+              if grep -q -- '- shadcn' "$manifest"; then exit 1; fi
             fi
             node "$cli" scaffold
             bash "$GITHUB_WORKSPACE/ci/exercise-project.sh" "$PWD"

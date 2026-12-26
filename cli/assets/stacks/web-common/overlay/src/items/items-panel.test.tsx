@@ -80,6 +80,25 @@ describe('ItemsPanel', () => {
     await vi.waitFor(() => expect(input.value).toBe(''));
   });
 
+  it('shows an item added before the first load of the list ended', async () => {
+    const answers: ((response: Response) => void)[] = [];
+    const items: { id: number; title: string }[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
+      if (init?.method === 'POST') {
+        items.push({ id: 1, title: 'early' });
+        return json(items[0], 201);
+      }
+      // The first load was asked before the save and answers after it, with the old list.
+      if (!answers.length) return new Promise<Response>((resolve) => answers.push(resolve));
+      return json(items);
+    }));
+    render(<ItemsPanel />);
+    await userEvent.type(screen.getByLabelText('New item'), 'early{Enter}');
+    await vi.waitFor(() => expect(items).toHaveLength(1));
+    answers[0]!(json([]));
+    expect(await screen.findByText('early')).toBeTruthy();
+  });
+
   it('does not send a blank title', async () => {
     const fetch = stubApi();
     render(<ItemsPanel />);

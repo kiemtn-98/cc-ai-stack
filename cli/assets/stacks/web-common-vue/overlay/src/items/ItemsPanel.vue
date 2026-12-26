@@ -27,9 +27,11 @@ const add = useMutation(
     onSettled: () => {
       sending = false;
     },
-    onSuccess: (_item, { clear }) => {
+    onSuccess: async (_item, { clear }) => {
       clear();
       toast.success('Item added.');
+      // A first load still on its way was asked before the save: without this, its old answer would be kept.
+      await queryClient.cancelQueries({ queryKey: ['items'] });
       return queryClient.invalidateQueries({ queryKey: ['items'] });
     },
   },

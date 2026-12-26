@@ -326,3 +326,15 @@ Subagent `cc:independent-reviewer` báo 9 điểm, tất cả được xử lý.
 Sau khi sửa: sáu biến thể (React, React không `shadcn`, Next.js, Next.js + Sentry, Vue, Nuxt) pass lint, typecheck, unit, build; e2e React 5/5, Vue 5/5, Next.js 6/6, Nuxt 6/6. Không chạy lại biến thể Sentry của React, Vue, Nuxt sau các sửa này.
 
 **Còn lại:** UI-12 chỉ kiểm bằng axe; UI-15 kiểm bằng hai nửa có mock, chưa có test nối boundary với Sentry thật.
+
+### CI của PR #110 (2026-12-26): 3 job fail
+
+| Job | Nguyên nhân | Sửa |
+|---|---|---|
+| `nest-react-plain` | `sed` viết cho `ui: [...]` một dòng, còn `init` ghi dạng block | Xoá dòng `- shadcn` và dừng nếu còn |
+| `spring-vue-expo-sentry` | Lỗi của màn mẫu, có từ trước: thêm item khi lần tải danh sách đầu chưa xong thì TanStack Query dùng lại request cũ, item không hiện | `cancelQueries` trước `invalidateQueries`, có test tái hiện |
+| `spring-vite-sentry` | Suy đoán: axe đo lúc nút đang từ mờ sang rõ | `ui.spec.ts` tắt transition và chờ nút bật lại |
+
+**Đính chính:** các kết quả "React/Next.js không `shadcn`" ghi ở trên **sai**: lệnh `sed` khi thử local cũng không khớp nên project vẫn có `shadcn`. Đã kiểm lại với project thật sự không có `components.json`: lint, typecheck, unit, build đạt, e2e 5/5 (React) và 6/6 (Next.js).
+
+**Còn lại:** app Expo (`ts-expo/.../items-screen.tsx`) dùng cùng kiểu `invalidateQueries` nên có thể có cùng race; chưa kiểm, ngoài phạm vi 6g.
