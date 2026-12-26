@@ -2,10 +2,12 @@ package items
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -18,9 +20,17 @@ import (
 type fakeStore struct {
 	items []Item
 	err   error
+	// What the last List was asked for.
+	before int64
+	limit  int
+	listed bool
 }
 
-func (f *fakeStore) List(context.Context) ([]Item, error) { return f.items, f.err }
+// List holds the items newest first, as the database returns them.
+func (f *fakeStore) List(_ context.Context, before int64, limit int) ([]Item, error) {
+	f.before, f.limit, f.listed = before, limit, true
+	return f.items[:min(len(f.items), limit)], f.err
+}
 
 func (f *fakeStore) Create(_ context.Context, title string) (Item, error) {
 	if f.err != nil {
@@ -126,24 +136,67 @@ func TestCreateRejectsABodyThatIsTooLarge(t *testing.T) {
 	}
 }
 
-func TestListReturnsTheItemsAsJSON(t *testing.T) {
-	store := &fakeStore{items: []Item{{ID: 2, Title: "b", CreatedAt: time.Unix(0, 0)}, {ID: 1, Title: "a", CreatedAt: time.Unix(0, 0)}}}
+func get(handler http.Handler, query string) *httptest.ResponseRecorder {
 	recorder := httptest.NewRecorder()
-	engine(store).ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/api/items", nil))
-	var body []map[string]any
-	if err := json.Unmarshal(recorder.Body.Bytes(), &body); err != nil || recorder.Code != http.StatusOK {
-		t.Fatalf("got %d %s", recorder.Code, recorder.Body.String())
+	handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/api/items"+query, nil))
+	return recorder
+}
+
+func newest(count int) []Item {
+	items := make([]Item, count)
+	for i := range items {
+		items[i] = Item{ID: int64(count - i), Title: strconv.Itoa(count - i), CreatedAt: time.Unix(0, 0)}
 	}
-	if len(body) != 2 || body[0]["title"] != "b" || body[0]["createdAt"] != "1970-01-01T00:00:00Z" {
-		t.Fatalf("unexpected body %v", body)
+	return items
+}
+
+func TestListReturnsTheItemsAsJSON(t *testing.T) {
+	recorder := get(engine(&fakeStore{items: newest(2)}), "")
+	want := `{"items":[{"id":2,"title":"2","createdAt":"1970-01-01T00:00:00Z"},{"id":1,"title":"1","createdAt":"1970-01-01T00:00:00Z"}],"nextCursor":null}`
+	if recorder.Code != http.StatusOK || recorder.Body.String() != want {
+		t.Fatalf("got %d %s", recorder.Code, recorder.Body.String())
 	}
 }
 
-func TestListOfNothingIsAnEmptyArray(t *testing.T) {
-	recorder := httptest.NewRecorder()
-	engine(&fakeStore{items: []Item{}}).ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/api/items", nil))
-	if recorder.Body.String() != "[]" {
-		t.Fatalf("got %s", recorder.Body.String())
+// [PG-01] 0, 1, exactly the limit and one more than the limit.
+func TestListPages(t *testing.T) {
+	for count, more := range map[int]bool{0: false, 1: false, 2: false, 3: true} {
+		store := &fakeStore{items: newest(count)}
+		var body page
+		if err := json.Unmarshal(get(engine(store), "?limit=2").Body.Bytes(), &body); err != nil {
+			t.Fatal(err)
+		}
+		if store.limit != 3 || len(body.Items) != min(count, 2) || (body.NextCursor != nil) != more {
+			t.Errorf("%d items: got %+v, asked for %d", count, body, store.limit)
+		}
+		if more && *body.NextCursor != encodeCursor(body.Items[1].ID) {
+			t.Errorf("cursor %q", *body.NextCursor)
+		}
+	}
+}
+
+func TestListContinuesAfterTheCursor(t *testing.T) {
+	for query, want := range map[string][2]int64{"": {0, 21}, "?limit=100&cursor=" + encodeCursor(7): {7, 101}} {
+		store := &fakeStore{items: []Item{}}
+		if recorder := get(engine(store), query); recorder.Body.String() != `{"items":[],"nextCursor":null}` {
+			t.Errorf("got %s", recorder.Body.String())
+		}
+		if store.before != want[0] || int64(store.limit) != want[1] {
+			t.Errorf("%q: asked for %d, %d", query, store.before, store.limit)
+		}
+	}
+}
+
+// [PG-03] A wrong query answers 400 and reads nothing.
+func TestListRejectsAWrongQuery(t *testing.T) {
+	for _, query := range []string{
+		"limit=0", "limit=-1", "limit=101", "limit=ten", "limit=", "cursor=", "cursor=nonsense", "cursor=7",
+		"cursor=" + encodeCursor(0), "cursor=" + encodeCursor(7) + "%21", "cursor=" + base64.RawURLEncoding.EncodeToString([]byte("07")),
+	} {
+		store := &fakeStore{}
+		if recorder := get(engine(store), "?"+query); recorder.Code != http.StatusBadRequest || store.listed {
+			t.Errorf("%s: got %d %s", query, recorder.Code, recorder.Body.String())
+		}
 	}
 }
 

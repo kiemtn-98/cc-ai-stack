@@ -9,7 +9,14 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   return (await response.json()) as T;
 }
 
-export const listItems = () => call<Item[]>('/items');
+/** Newest first; "nextCursor" is null on the last page. Send it back as it is for the next one. */
+export type ItemPage = { items: Item[]; nextCursor: string | null };
+
+export async function listItems(cursor?: string): Promise<ItemPage> {
+  const body = await call<ItemPage | Item[]>(cursor ? `/items?cursor=${encodeURIComponent(cursor)}` : '/items');
+  // An API generated before lists had pages answers a plain array.
+  return Array.isArray(body) ? { items: body, nextCursor: null } : body;
+}
 
 export const createItem = (title: string) =>
   call<Item>('/items', {

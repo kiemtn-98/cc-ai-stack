@@ -1,6 +1,6 @@
 # Plan: Giai đoạn 6h — Nền tảng backend: log, lỗi, phân trang, cấu hình
 
-- **Trạng thái:** P0, P1 đã triển khai 2026-12-26 (PR 1); P2, P3 chưa làm
+- **Trạng thái:** P0, P1 (PR #113), P2 (PR 2) đã triển khai 2026-12-26; P3 chưa làm
 - **Ngày tạo:** 2026-12-15
 - **Plan tổng:** [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md) (giai đoạn 6)
 - **Liên quan:** [`plan-phase-6g-web-ui.md`](plan-phase-6g-web-ui.md) (làm trước, có `ApiError` ở web), [`plan-phase-6-auth.md`](plan-phase-6-auth.md) (làm sau, dùng lại log và định dạng lỗi)
@@ -205,3 +205,23 @@ Mỗi phần một PR, hoàn lại được riêng. Nếu phân trang (P2) vư�
 - NestJS vẫn nhận body `x-www-form-urlencoded`; cần xem lại khi làm auth (6a) vì liên quan CSRF.
 - `cc-ai-stack add mobile expo` trên dự án FastAPI cũ mang theo cấu hình bắt buộc `DATABASE_URL`; pack CORS kèm `tests/conftest.py` đặt giá trị giả cho unit test.
 - **Giới hạn của test (từ review độc lập):** LG-05 chỉ kiểm một dòng log trên bản deploy; job `upgrade` chỉ chạy NestJS.
+
+## 10. P2 — phân trang
+
+### Đã làm
+- `GET /api/items?limit=&cursor=` trả `{ items, nextCursor }` ở cả bốn backend; `limit` mặc định 20, tối đa 100; `cursor` là base64url của `id`, sai thì trả 400.
+- Web React, Vue và Expo có nút "Load more" (`useInfiniteQuery`); trang sau tải lỗi thì giữ danh sách và cho bấm lại.
+- App Expo đọc được cả API cũ trả mảng, vì `add mobile expo` thêm app vào dự án chưa có phân trang.
+- `openapi.yaml` của Gin, `ci/deploy-e2e.sh`, `api-contract.spec.ts` (PG-03), `CHANGELOG.md`.
+
+### Kết quả test
+- Repo: vitest 1247/1247, hooks 328/328, release 30/30; lint, typecheck, validate đạt.
+- Dự án sinh mới (5 tổ hợp): lint, typecheck, test, build đạt. NestJS 64 test (98,7% dòng), FastAPI 69 (98,6%), web 37–48 test (100% dòng), Expo 17 (100%). Gin: package `items` 84,3%, `app` 91,2%.
+- E2E trên compose và DB test, cả bốn backend: e2e của API (PG-02) và Playwright (PG-03, PG-05) đạt 100%.
+- Round 2 (Claude in Chrome, React + NestJS): 20 → 40 → 51 mục, thêm mục sau trang cuối ra 52, không trùng.
+- Round 3 (Playwright MCP, Vue + FastAPI): trang sau lỗi 502 rồi bấm lại; thêm mục khi đã tải hai trang; bấm Enter hai lần chỉ gửi một request; rộng 320px không tràn.
+- Không chạy: app Expo trên máy ảo (chỉ có unit test), `ci/deploy-e2e.sh` (CI chạy).
+
+### Lưu ý
+- Đổi định dạng của `GET /api/items`: chỉ dự án mới. `update` không sửa `src`.
+- Thử e2e trên máy phải đặt cổng trong `DATABASE_URL_TEST` trùng `DB_TEST_PORT`, nếu không test trỏ vào cổng 5433 mặc định.

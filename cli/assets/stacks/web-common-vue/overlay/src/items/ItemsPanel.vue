@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { QueryClient, useMutation, useQuery } from '@tanstack/vue-query';
-import { onMounted, onUnmounted, ref } from 'vue';
+import { QueryClient, useInfiniteQuery, useMutation } from '@tanstack/vue-query';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { toast } from 'vue-sonner';
 import UiAlert from '../components/ui/UiAlert.vue';
 import { createItem, listItems } from './api';
@@ -20,7 +20,18 @@ onUnmounted(() => queryClient.unmount());
 // Set at once, before the button is disabled by the next render: too late for a double click.
 let sending = false;
 // Not on the server either, where the relative URL of the API cannot be fetched.
-const { data, isPending, isError } = useQuery({ queryKey: ['items'], queryFn: listItems, enabled: ready }, queryClient);
+const { data, isPending, isError, isFetching, isFetchingNextPage, isFetchNextPageError, hasNextPage, fetchNextPage } =
+  useInfiniteQuery(
+    {
+      queryKey: ['items'],
+      queryFn: ({ pageParam }) => listItems(pageParam),
+      initialPageParam: undefined as string | undefined,
+      getNextPageParam: (page) => page.nextCursor ?? undefined,
+      enabled: ready,
+    },
+    queryClient,
+  );
+const items = computed(() => data.value?.pages.flatMap((page) => page.items));
 const add = useMutation(
   {
     mutationFn: ({ title }: { title: string; clear: () => void }) => createItem(title),
@@ -50,6 +61,16 @@ function submit(title: string, clear: () => void) {
   <section class="flex flex-col gap-4">
     <ItemForm :ready="ready" :sending="isAdding" @submit="submit" />
     <UiAlert v-if="addFailed" variant="destructive">Could not add the item.</UiAlert>
-    <ItemList :items="data" :loading="isPending" :failed="isError" />
+    <!-- "busy" also while the list is read again after an addition: a new request would cancel that one. -->
+    <ItemList
+      :items="items"
+      :loading="isPending"
+      :failed="isError && !isFetchNextPageError"
+      :has-more="hasNextPage"
+      :busy="isFetching"
+      :loading-more="isFetchingNextPage"
+      :more-failed="isFetchNextPageError"
+      @load-more="fetchNextPage()"
+    />
   </section>
 </template>

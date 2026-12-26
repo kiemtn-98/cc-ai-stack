@@ -1,12 +1,16 @@
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Spinner } from '@/components/ui/spinner';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import type { Item } from './api';
 
-type Props = { items?: Item[]; loading: boolean; failed: boolean };
+/** The pages after the ones shown. */
+type More = { available: boolean; busy: boolean; loading: boolean; failed: boolean; load: () => void };
+type Props = { items?: Item[]; loading: boolean; failed: boolean; more: More };
 
-export function ItemList({ items, loading, failed }: Props) {
+export function ItemList({ items, loading, failed, more }: Props) {
   return (
     <>
       {failed && (
@@ -42,6 +46,17 @@ export function ItemList({ items, loading, failed }: Props) {
             </Table>
           </CardContent>
         </Card>
+      )}
+      {more.failed && (
+        <Alert variant="destructive">
+          <AlertDescription>Could not load more items.</AlertDescription>
+        </Alert>
+      )}
+      {more.available && (
+        <Button className="self-center" disabled={more.busy} onClick={more.load}>
+          {more.loading && <Spinner aria-hidden="true" />}
+          Load more
+        </Button>
       )}
     </>
   );

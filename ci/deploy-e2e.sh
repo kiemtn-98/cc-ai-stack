@@ -55,7 +55,7 @@ export IMAGE_PREFIX=registry:5000/app SSH_PRIVATE_KEY SSH_KNOWN_HOSTS
 SSH_PRIVATE_KEY=$(cat "$work/key"); SSH_KNOWN_HOSTS=$(cat "$work/known_hosts")
 deploy() { bash scripts/ci-deploy.sh dev "$1"; }
 base="http://127.0.0.1:$http_port"
-items() { curl --fail --silent "$base/api/items" | jq length; }
+items() { curl --fail --silent "$base/api/items?limit=100" | jq '.items | length'; }
 
 say "a wrong host key must stop the deploy"
 ssh-keygen -q -t ed25519 -N '' -f "$work/other"

@@ -1,18 +1,25 @@
 package com.example.api.items;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.List;
+import java.util.stream.LongStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.data.domain.Limit;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -33,14 +40,68 @@ class ItemControllerTest {
         return item;
     }
 
+    private static String cursorOf(String text) {
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(text.getBytes(StandardCharsets.UTF_8));
+    }
+
     @Test
     void listsTheNewestItemsFirst() throws Exception {
-        when(items.findTop50ByOrderByIdDesc()).thenReturn(List.of(saved(2, "second"), saved(1, "first")));
+        when(items.findByIdLessThanOrderByIdDesc(Long.MAX_VALUE, Limit.of(21)))
+                .thenReturn(List.of(saved(2, "second"), saved(1, "first")));
         mvc.perform(get("/api/items"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].title").value("second"))
-                .andExpect(jsonPath("$[1].id").value(1))
-                .andExpect(jsonPath("$[0].createdAt").value(org.hamcrest.Matchers.matchesPattern(".*Z$")));
+                .andExpect(jsonPath("$.items[0].title").value("second"))
+                .andExpect(jsonPath("$.items[1].id").value(1))
+                .andExpect(jsonPath("$.items[0].createdAt").value(org.hamcrest.Matchers.matchesPattern(".*Z$")))
+                .andExpect(jsonPath("$.nextCursor").value(org.hamcrest.Matchers.nullValue()));
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, 1, 2})
+    void pg01AnswersTheLastPageWithoutACursor(int count) throws Exception {
+        when(items.findByIdLessThanOrderByIdDesc(Long.MAX_VALUE, Limit.of(3)))
+                .thenReturn(LongStream.range(0, count)
+                        .mapToObj(n -> saved(count - n, "item"))
+                        .toList());
+        mvc.perform(get("/api/items?limit=2"))
+                .andExpect(jsonPath("$.items.length()").value(count))
+                .andExpect(jsonPath("$.nextCursor").value(org.hamcrest.Matchers.nullValue()));
+    }
+
+    @Test
+    void pg01LeavesTheExtraItemToTheNextPage() throws Exception {
+        when(items.findByIdLessThanOrderByIdDesc(Long.MAX_VALUE, Limit.of(3)))
+                .thenReturn(List.of(saved(3, "c"), saved(2, "b"), saved(1, "a")));
+        mvc.perform(get("/api/items?limit=2"))
+                .andExpect(jsonPath("$.items.length()").value(2))
+                .andExpect(jsonPath("$.nextCursor").value(cursorOf("2")));
+    }
+
+    @Test
+    void continuesAfterTheCursorWithAtMost100Items() throws Exception {
+        mvc.perform(get("/api/items?limit=100&cursor=" + cursorOf("7"))).andExpect(status().isOk());
+        verify(items).findByIdLessThanOrderByIdDesc(7, Limit.of(101));
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "limit=0",
+                "limit=-1",
+                "limit=101",
+                "limit=ten",
+                "cursor=",
+                "cursor=nonsense",
+                "cursor=7",
+                "cursor=MA",
+                "cursor=Nw%3D%3D",
+                "cursor=%C3%A9"
+            })
+    void pg03RejectsAWrongQueryWith400(String query) throws Exception {
+        mvc.perform(get(URI.create("/api/items?" + query)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Bad Request"));
+        verifyNoInteractions(items);
     }
 
     @Test

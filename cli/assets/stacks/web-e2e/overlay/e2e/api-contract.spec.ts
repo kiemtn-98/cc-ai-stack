@@ -36,6 +36,14 @@ test('[LG-02] a well-formed request id is kept and any other is replaced', async
   expect(replaced.headers()['x-request-id']).toMatch(/^[A-Za-z0-9_-]{1,64}$/);
 });
 
+test('[PG-03] a wrong limit or cursor answers 400', async ({ request }) => {
+  for (const query of ['limit=0', 'limit=-1', 'limit=101', 'limit=ten', 'cursor=nonsense']) {
+    await expectError(await request.get(`/api/items?${query}`), [400]);
+  }
+  const page = await (await request.get('/api/items?limit=1')).json();
+  expect(page).toEqual({ items: expect.any(Array), nextCursor: page.nextCursor });
+});
+
 test('[ER-03] the health check keeps its own body', async ({ request }) => {
   const response = await request.get('/api/health');
   expect(response.status()).toBe(200);

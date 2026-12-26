@@ -33,7 +33,7 @@ type slowStore struct {
 	release chan struct{}
 }
 
-func (s *slowStore) List(context.Context) ([]items.Item, error) {
+func (s *slowStore) List(context.Context, int64, int) ([]items.Item, error) {
 	close(s.started)
 	<-s.release
 	return []items.Item{}, nil
@@ -174,7 +174,7 @@ func TestSIGTERMLetsTheRunningRequestFinish(t *testing.T) {
 	if code := <-done; code != 0 {
 		t.Fatalf("exit %d, stderr %q", code, h.err.String())
 	}
-	if status != http.StatusOK || body != "[]" {
+	if status != http.StatusOK || body != `{"items":[],"nextCursor":null}` {
 		t.Fatalf("the running request got %d %q", status, body)
 	}
 	if _, err := http.Get(url); err == nil {

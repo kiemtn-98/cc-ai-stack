@@ -1,10 +1,22 @@
 <script setup lang="ts">
 import UiAlert from '../components/ui/UiAlert.vue';
+import UiButton from '../components/ui/UiButton.vue';
 import UiCard from '../components/ui/UiCard.vue';
 import UiSkeleton from '../components/ui/UiSkeleton.vue';
+import UiSpinner from '../components/ui/UiSpinner.vue';
 import type { Item } from './api';
 
-defineProps<{ items?: Item[]; loading: boolean; failed: boolean }>();
+defineProps<{
+  items?: Item[];
+  loading: boolean;
+  failed: boolean;
+  /** The pages after the ones shown. */
+  hasMore?: boolean;
+  busy: boolean;
+  loadingMore: boolean;
+  moreFailed: boolean;
+}>();
+defineEmits<{ loadMore: [] }>();
 </script>
 
 <template>
@@ -30,4 +42,9 @@ defineProps<{ items?: Item[]; loading: boolean; failed: boolean }>();
       </tbody>
     </table>
   </UiCard>
+  <UiAlert v-if="moreFailed" variant="destructive">Could not load more items.</UiAlert>
+  <UiButton v-if="hasMore" class="self-center" :disabled="busy" @click="$emit('loadMore')">
+    <UiSpinner v-if="loadingMore" aria-hidden="true" />
+    Load more
+  </UiButton>
 </template>
