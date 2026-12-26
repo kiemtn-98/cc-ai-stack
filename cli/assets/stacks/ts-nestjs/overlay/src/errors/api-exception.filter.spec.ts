@@ -1,4 +1,4 @@
-import { ArgumentsHost, Body, Catch, ConflictException, Controller, ExceptionFilter, Get, INestApplication, InternalServerErrorException, Logger, Post, ServiceUnavailableException } from '@nestjs/common';
+import { ArgumentsHost, Body, Catch, ConflictException, Controller, ExceptionFilter, Get, INestApplication, InternalServerErrorException, Logger, Post, Query, ServiceUnavailableException } from '@nestjs/common';
 import { APP_FILTER } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
@@ -49,7 +49,8 @@ class ProbeController {
 @Controller('health')
 class HealthProbe {
   @Get()
-  check() {
+  check(@Query('down') down?: string) {
+    if (down) throw new ServiceUnavailableException({ status: 'error', database: 'down' });
     return { status: 'ok' };
   }
 }
@@ -185,5 +186,7 @@ describe('errors and logs', () => {
   it('logs the health check only when it fails', async () => {
     await server().get('/api/health').expect(200);
     expect(lines()).toEqual([]);
+    await server().get('/api/health?down=1').expect(503);
+    expect(lines()).toEqual([expect.objectContaining({ path: '/api/health', status: 503 })]);
   });
 });

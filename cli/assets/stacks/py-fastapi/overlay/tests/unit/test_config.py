@@ -58,7 +58,7 @@ def test_ev_01_stops_on_a_wrong_origin_without_printing_it(
     monkeypatch: pytest.MonkeyPatch, value: str
 ) -> None:
     monkeypatch.setenv("CORS_ORIGINS", value)
-    with pytest.raises(RuntimeError) as raised:
-        _ = load_settings().allowed_origins  # type: ignore[attr-defined]
+    with pytest.raises(ConfigError) as raised:
+        load_settings()
     assert "CORS_ORIGINS" in str(raised.value)
     assert "secret-pass" not in str(raised.value)

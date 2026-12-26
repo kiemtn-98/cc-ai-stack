@@ -1,15 +1,18 @@
 import asyncio
 import json
 import logging
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 
 import httpx2
 import pytest
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
+from sqlalchemy import Engine, create_engine
+from sqlalchemy.orm import Session
 
 from app import observability
 from app.config import get_settings
+from app.db import get_session
 from app.main import create_app
 
 Lines = list[dict[str, object]]
@@ -78,6 +81,25 @@ def test_er_01_answers_in_the_common_format(
     assert response.headers["x-request-id"]
     if status == 405:
         assert response.headers["allow"] == "GET"
+
+
+def test_lg_06_tags_the_events_of_a_request_with_its_id(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    tagged: list[str] = []
+    monkeypatch.setattr(observability, "tag", tagged.append)
+    client.get("/api/probe/server-error", headers={"x-request-id": "trace-tag"})
+    assert tagged == ["trace-tag"]
+
+
+def test_answers_a_status_without_a_standard_name(app: FastAPI) -> None:
+    @app.get("/api/probe/unusual")
+    def unusual() -> None:
+        raise HTTPException(499, "client went away")
+
+    response = TestClient(app).get("/api/probe/unusual")
+    assert response.status_code == 499
+    assert response.json() == {"statusCode": 499, "message": "client went away", "error": "Error"}
 
 
 @pytest.mark.parametrize("path", ["boom", "server-error"])
@@ -170,10 +192,22 @@ def test_lg_04_never_logs_the_query_the_body_cookies_or_the_authorization(
 
 
 def test_logs_the_health_check_only_when_it_fails(
-    client: TestClient, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+    app: FastAPI, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    client.get("/api/health/nothing")
-    assert [line["path"] for line in lines(capsys)] == ["/api/health/nothing"]
+    # A factory: a parameter of the dependency itself would be read from the request.
+    def sessions(engine: Engine) -> Callable[[], Iterator[Session]]:
+        def session() -> Iterator[Session]:
+            with Session(engine) as current:
+                yield current
+
+        return session
+
+    for url, status in (("sqlite://", 200), ("sqlite:////no/such/directory/app.db", 503)):
+        engine = create_engine(url, connect_args={"check_same_thread": False})
+        app.dependency_overrides[get_session] = sessions(engine)
+        assert TestClient(app).get("/api/health").status_code == status
+        engine.dispose()
+    assert [(x["path"], x["status"]) for x in lines(capsys)] == [("/api/health", 503)]
 
 
 def test_writes_readable_lines_on_a_developer_machine(

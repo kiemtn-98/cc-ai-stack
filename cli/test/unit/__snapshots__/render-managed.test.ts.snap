@@ -139,6 +139,7 @@ exports[`ownership of rendered files > the seed files of all stacks are the revi
   "apps/api/test/global-setup.js",
   "apps/api/test/jest-e2e.config.js",
   "apps/api/test/use-test-database.js",
+  "apps/api/tests/conftest.py",
   "apps/api/tests/e2e/conftest.py",
   "apps/api/tests/e2e/test_api.py",
   "apps/api/tests/unit/conftest.py",

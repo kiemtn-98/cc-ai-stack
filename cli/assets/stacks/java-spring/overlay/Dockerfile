@@ -12,8 +12,10 @@ RUN adduser -D app
 WORKDIR /app
 COPY --from=build /app/apps/api/target/app.jar app.jar
 USER app
-# The memory limit is an option of the commands below: JAVA_TOOL_OPTIONS would print a line that is not JSON.
+# Kept in the environment: the deploy files run their own "java" commands. The JVM prints one line about it,
+# the only one of the log that is not JSON.
 ENV LOG_FORMAT=json
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=60"
 EXPOSE 3001
 # Applies pending migrations, then starts. Suitable for a single instance.
-CMD ["sh", "-c", "java -XX:MaxRAMPercentage=60 -jar app.jar --spring.profiles.active=migrate && exec java -XX:MaxRAMPercentage=60 -jar app.jar"]
+CMD ["sh", "-c", "java -jar app.jar --spring.profiles.active=migrate && exec java -jar app.jar"]

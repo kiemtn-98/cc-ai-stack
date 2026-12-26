@@ -1,6 +1,7 @@
 package com.example.api.errors;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -28,8 +29,11 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.QueryTimeoutException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -91,6 +95,9 @@ class ErrorsAndLogsTest {
 
     @Autowired
     MockMvc mvc;
+
+    @MockitoBean
+    JdbcTemplate jdbc;
 
     /** The lines the containers would write. EnvironmentCheckTest covers that LOG_FORMAT=json picks the formatter. */
     private final List<String> written = new CopyOnWriteArrayList<>();
@@ -254,7 +261,9 @@ class ErrorsAndLogsTest {
 
     @Test
     void logsTheHealthCheckOnlyWhenItFails() throws Exception {
-        // No database answers here, so the check fails and is worth a line.
+        mvc.perform(get("/api/health").header("X-Request-Id", "health-up")).andExpect(status().isOk());
+        assertThat(lines("health-up")).isEmpty();
+        when(jdbc.queryForObject("SELECT 1", Integer.class)).thenThrow(new QueryTimeoutException("no answer"));
         mvc.perform(get("/api/health").header("X-Request-Id", "health-down"))
                 .andExpect(status().isServiceUnavailable());
         assertThat(lines("health-down")).anySatisfy(line -> assertThat(line).contains("\"status\":503"));

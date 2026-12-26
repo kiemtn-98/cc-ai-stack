@@ -17,7 +17,8 @@ def error_response(
     status: int, message: object = None, headers: Mapping[str, str] | None = None
 ) -> JSONResponse:
     """The cause of a 500 is logged, never sent."""
-    phrase = HTTPStatus(status).phrase
+    # An application may answer a code that has no standard name.
+    phrase = HTTPStatus(status).phrase if status in set(HTTPStatus) else "Error"
     if status == 500:
         message = "Internal server error"
     elif message is None:

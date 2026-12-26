@@ -33,19 +33,21 @@ class Settings(BaseSettings):
             raise ValueError("must be a postgresql:// URL")
         return value
 
+    @field_validator("cors_origins")
+    @classmethod
+    def a_list_of_origins(cls, value: str) -> str:
+        entries = (entry.strip() for entry in value.split(","))
+        if not all(
+            entry in ("", "*") or re.fullmatch(r"https?://[^/?#@\s]+/*", entry) for entry in entries
+        ):
+            raise ValueError("must list origins such as https://example.com, separated by commas")
+        return value
+
     @property
     def allowed_origins(self) -> list[str]:
         """Off unless CORS_ORIGINS names origins. "*" is ignored: every origin has to be listed."""
         entries = (entry.strip().rstrip("/") for entry in self.cors_origins.split(","))
-        origins = [entry for entry in entries if entry and entry != "*"]
-        for origin in origins:
-            scheme, _, host = origin.partition("://")
-            if scheme not in ("http", "https") or not host or set("/?#@ ") & set(host):
-                # The value is not shown, like for the other variables.
-                raise RuntimeError(
-                    "configuration error: CORS_ORIGINS must list origins such as https://example.com"
-                )
-        return origins
+        return [entry for entry in entries if entry and entry != "*"]
 
 
 def load_settings() -> Settings:

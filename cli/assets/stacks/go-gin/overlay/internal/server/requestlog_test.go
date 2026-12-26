@@ -2,6 +2,7 @@ package server
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"log/slog"
@@ -160,5 +161,14 @@ func TestAHealthyCheckIsNotLogged(t *testing.T) {
 	call(t, New(Options{Pinger: up(), Logger: slog.New(slog.NewJSONHandler(logs, nil))}), http.MethodGet, "/api/health")
 	if logs.out.Len() != 0 {
 		t.Fatalf("got %q", logs.out.String())
+	}
+}
+
+func TestAFailedHealthCheckIsLogged(t *testing.T) {
+	logs := &buffer{}
+	down := pinger(func(context.Context) error { return errors.New("connection refused") })
+	call(t, New(Options{Pinger: down, Logger: logging.New(logs, "json")}), http.MethodGet, "/api/health")
+	if lines := logs.lines(t); len(lines) != 1 || lines[0]["status"] != float64(503) {
+		t.Fatalf("got %v", lines)
 	}
 }

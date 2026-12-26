@@ -29,6 +29,7 @@ class RequestLogMiddleware:
         sent = Headers(scope=scope).get("x-request-id", "")
         current = sent if REQUEST_ID.fullmatch(sent) else uuid.uuid4().hex
         token = request_id.set(current)
+        observability.tag(current)
         started = time.perf_counter()
         status = 500
         answered = False
