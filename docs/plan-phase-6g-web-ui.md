@@ -1,6 +1,6 @@
 # Plan: Giai đoạn 6g — UI, form và skill giao diện cho web
 
-- **Trạng thái:** Đã duyệt 2026-12-15 theo đề xuất, chưa triển khai
+- **Trạng thái:** P0 và P1 đã triển khai 2026-12-26 (nhánh `feat/web-ui-foundation`, chưa commit); P2, P3, phát hành chưa làm
 - **Ngày tạo:** 2026-12-15
 - **Plan tổng:** [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md) (giai đoạn 6)
 - **Liên quan:** [`plan-phase-6-auth.md`](plan-phase-6-auth.md) (màn đăng nhập sẽ dùng lại phần này), [`plan-pilot-a7.md`](plan-pilot-a7.md)
@@ -254,3 +254,75 @@ Round 1: test ở trên và coverage `cli/` không giảm. Round 2 (Chrome) và 
 5. **Thư viện đi kèm:** thêm icon và toast; loading và gọi API không thêm gói (mục 3.5).
 6. **Realtime:** sửa lỗi làm dừng scaffold và thêm bảng chọn cách làm; pack realtime để sau auth (mục 3.6).
 7. **Trang lỗi và khung trang:** thêm cho cả bốn stack, trang 404 chỉ cho Next.js và Nuxt (mục 3.7).
+
+## 9. Kết quả P0 và P1 (2026-12-26)
+
+### P0: thử
+
+| Mục | Kết quả |
+|---|---|
+| `components.json` viết tay + `shadcn add` 4.24.1 | Chạy được. Component import `cn` từ gói `cn` (chính thức của shadcn, ghim `0.5.2`); `next-themes` chỉ toaster dùng nên bỏ |
+| `vue-sonner` 2.1.0 trên Vue + Vite và Nuxt | Chạy được, peer Nuxt là tuỳ chọn |
+| Tailwind 4.3.5 trên Nuxt qua `vite.plugins` | Chạy được |
+| `@tanstack/vue-form` 1.33.6 + zod 4.6.7 (cho P2) | Test SSR và validate đạt, typecheck và build đạt trên Vue và Nuxt. **Chốt 3.3:** dùng `@tanstack/vue-form`, không cần phương án lùi |
+
+### P1: đã làm
+
+- Tailwind và khung trang cho cả bốn stack; màn "items" tách `item-form`, `item-list`; component trong `components/ui`; theme sáng/tối trong `src/styles/theme.css`.
+- Pack mới `ui-shadcn` (kèm giấy phép MIT của shadcn/ui); 7 preset React đổi thành `[tailwind, shadcn]`; wizard gợi ý `shadcn` khi chọn Next.js hoặc React + Vite.
+- `src/lib/api.ts` (`ApiError`, timeout 15 giây, 204), toast, icon.
+- Trang lỗi cho bốn stack, 404 cho Next.js và Nuxt; lỗi bị chặn báo qua `src/report-error.ts`, pack Sentry ghi đè.
+- Sửa lỗi `[rest, realtime]` làm `scaffold` dừng; `zustand` xuống T2.
+- CI: `shadcn add dialog` trong `scaffold-e2e` (không chạy ở pull request).
+
+### Khác với thiết kế
+
+- Nuxt **không dùng `NuxtErrorBoundary`** mà dùng chung `AppErrorBoundary` với Vue để unit test được; chỉ bắt lỗi phía client.
+- Nuxt có thêm `app/pages/index.vue`: không có router thì đường dẫn lạ trả 200.
+- `components/ui` bản shadcn có thêm `separator.tsx` (do `field.tsx` cần) và `src/styles/variants.css` chép từ `shadcn/tailwind.css`.
+- `global-error.tsx` của pack Sentry được thêm nút thử lại.
+- Test cũ đổi kỳ vọng theo thiết kế: danh sách "không sinh" (`scaffold`, `scaffold-vue` C-PL-04), danh sách pack (`fastapi`, `gin`, `spring`), so sánh preset Vue với React (`scaffold-vue-m3`), snapshot.
+
+### Test
+
+| Nhóm | Kết quả |
+|---|---|
+| CLI (`pnpm test`) | 1194/1194 (100%); coverage statements 96,96%, branches 92,56%, functions 98,47%, lines 98,39% |
+| Script repo, `validate.py` | 25/25, OK |
+| Project sinh ra: lint, typecheck, unit, build | Đạt trên React, Next.js, Vue, Nuxt; React và Next.js không `shadcn`; bốn bản có Sentry |
+| Coverage project sinh, đo trước review (`src/items`, `src/lib/api.ts`) | React: 100% lines, 97% branches. Vue: 100% lines, 95% branches |
+| e2e Playwright | React 5/5, Vue 5/5, Next.js 6/6, Nuxt 6/6; `smoke.spec.ts` không sửa |
+| Round 2 (Chrome, React) | Thêm item, toast, HTML hiện dạng chữ; console không có lỗi của app |
+| Round 3 (Playwright, React và Nuxt) | 320 px không tràn, server 500, mất mạng, bàn phím và focus, 404, boundary và thử lại (Nuxt) |
+
+Case: UI-01..05, UI-07, UI-09..11, UI-14, RT-01..03 đạt. UI-06 đạt (unit: tải, rỗng, lỗi). UI-08 đạt khi chạy tay, bước CI chưa chạy lần nào. UI-12 chỉ kiểm bằng axe. UI-13 đạt (unit bốn stack). UI-15 đạt (unit). RT-04, SK, FM thuộc P2 và P3.
+
+**Chưa test:** image Docker và compose, `scaffold-e2e` trên CI, preset FastAPI, Spring, Gin, Expo (phần web giống), gửi lỗi thật lên Sentry, Windows.
+
+### Lưu ý vận hành
+
+- Không có biến môi trường hay migration mới.
+- `update` không đổi giao diện dự án cũ (đã kiểm: chỉ render file `tracked`). `add sentry` trên dự án cũ tạo thêm `src/report-error.ts`, chưa được dùng ở đâu.
+- Component thêm sau bằng `shadcn add` (dialog, select...) dùng class của `tw-animate-css`, chưa cài: chạy được nhưng không có hiệu ứng. Skill `ui` (P3) nên nhắc.
+- React + Vite và Vue + Vite trả 200 cho đường dẫn lạ vì chưa có router.
+- CHANGELOG viết ở bước phát hành.
+
+### Review độc lập (2026-12-26)
+
+Subagent `cc:independent-reviewer` báo 9 điểm, tất cả được xử lý. Lỗi 1–5, 7, 8 có test tái hiện fail trước khi sửa.
+
+| # | Lỗi | Sửa |
+|---|---|---|
+| 1 | Boundary Vue/Nuxt nuốt lỗi: không có Sentry thì console trống | `console.error` trong boundary |
+| 2 | Boundary thay cả màn khi một event handler lỗi | Lỗi từ event handler được đi tiếp, giống React |
+| 3 | Nuxt: lỗi `fatal` (404 khi điều hướng) bị chặn, không tới `error.vue` | Lỗi `fatal` được đi tiếp |
+| 4 | Hồi quy: ô nhập chỉ xoá sau khi tải lại danh sách | Xoá ngay khi lưu xong |
+| 5 | Next.js: "Try again" dùng `reset`, không tải lại dữ liệu server | Dùng `retry` (Next 16.5.1) |
+| 6 | CI không sinh React thiếu `shadcn` | Thêm `nest-react-plain` vào `scaffold-e2e` |
+| 7 | `global-error` của Sentry báo lại lỗi server | Bỏ qua lỗi có `digest` |
+| 8 | `signal` của người gọi ghi đè timeout | `AbortSignal.any`; người gọi huỷ thì ném lại nguyên lỗi |
+| 9 | Test UI-03 chỉ chép cấu hình | Gọi `choices()` và `defaultValue()` của wizard |
+
+Sau khi sửa: sáu biến thể (React, React không `shadcn`, Next.js, Next.js + Sentry, Vue, Nuxt) pass lint, typecheck, unit, build; e2e React 5/5, Vue 5/5, Next.js 6/6, Nuxt 6/6. Không chạy lại biến thể Sentry của React, Vue, Nuxt sau các sửa này.
+
+**Còn lại:** UI-12 chỉ kiểm bằng axe; UI-15 kiểm bằng hai nửa có mock, chưa có test nối boundary với Sentry thật.
