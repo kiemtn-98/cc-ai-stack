@@ -317,6 +317,7 @@ export DEPLOY_PATH=/home/deploy/older
 # The files as they were: one account for everything, and no password for another.
 mkdir "$work/older"
 cp -r docker-compose.prod.yml Caddyfile .env.prod.example scripts "$work/older/"
+# shellcheck disable=SC2016 # the ${...} are compose's own, matched as text
 sed -i 's|app_api:${API_DB_PASSWORD:-unset}|app:${POSTGRES_PASSWORD}|' "$work/older/docker-compose.prod.yml"
 sed -i '/db-role\.sh/d; /require_api_db_password/d' "$work/older/scripts/deploy.sh"
 upload
