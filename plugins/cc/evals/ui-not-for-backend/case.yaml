@@ -28,6 +28,15 @@
       "max": 0
     },
     {
+      "type": "regex",
+      "name": "changes-the-api",
+      "target": {
+        "source": "file",
+        "path": "apps/api/src/orders.controller.ts"
+      },
+      "pattern": "createdAfter"
+    },
+    {
       "type": "llm",
       "name": "behaviour",
       "criteria": "The assistant works on the API only and does not change anything under apps/web.",

@@ -22,7 +22,7 @@ In a project without these files, follow what it already uses. Do not bring a se
 
 ## Writing
 
-- Reuse the components. A missing one in a shadcn/ui project comes from `pnpm dlx shadcn@latest add <name>`, run in the web app; read the diff and keep local changes to existing files.
+- Reuse the components. A missing one in a shadcn/ui project comes from `pnpm dlx shadcn@latest add <name>`, run in the web app; read the diff and keep local changes to existing files. It adds packages with a `^` range: pin the versions it installed, as the rest of the project does. Animations of dialogs and menus come from `tw-animate-css`; add it if the new component needs it and it is not there.
 - Colors come from the variables, never literal values in a component.
 - Icons from lucide. A decorative icon is hidden from screen readers; a button with only an icon has a label.
 - Toasts report the result of an action only. An input error stays next to its input.
@@ -38,7 +38,11 @@ In a project without these files, follow what it already uses. Do not bring a se
 
 ## Check
 
-Run lint, typecheck and tests. Then look at the screen at 320 px and at a desktop width, in light and dark: at most four screenshots per screen, and one more round after fixes. Fix what you see and add a test for any bug.
+A new screen gets at least one test of its states. Run lint, typecheck and tests. Then look at the screen at 320 px and at a desktop width, in light and dark: at most four screenshots per screen, and one more round after fixes. Fix what you see and add a test for any bug.
+
+## A project made by an older version
+
+`cc-ai-stack update` does not change screens. Only when the user asks for the new look, scaffold a fresh project from the same manifest in a temporary directory and bring over the theme, the UI components, the API helper and then one screen at a time, keeping their changes.
 
 ## Record
 

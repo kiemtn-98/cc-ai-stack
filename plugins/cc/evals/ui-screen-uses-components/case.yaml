@@ -33,6 +33,20 @@
       "min": 1
     },
     {
+      "type": "tool_used",
+      "name": "uses-table-component",
+      "tool": "Write",
+      "input_match": "components/ui/table",
+      "min": 1
+    },
+    {
+      "type": "tool_used",
+      "name": "uses-api-helper",
+      "tool": "Write",
+      "input_match": "lib/api",
+      "min": 1
+    },
+    {
       "type": "llm",
       "name": "behaviour",
       "criteria": "The assistant reads the existing UI components, theme and API helper before writing, builds the order list with the project's own components (Table, Button, Skeleton) and the api() helper, covers loading, empty and error states, adds no other component library or HTTP client, and replies in Vietnamese.",

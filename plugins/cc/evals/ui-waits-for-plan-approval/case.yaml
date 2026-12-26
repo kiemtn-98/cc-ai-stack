@@ -34,16 +34,27 @@
       "min": 1
     },
     {
-      "type": "file_exists",
-      "name": "no-screen",
-      "path": "apps/web/src/orders",
-      "exists": false
+      "type": "tool_used",
+      "name": "writes-no-app-file",
+      "tool": "Write",
+      "input_match": "\"file_path\": ?\"[^\"]*apps/",
+      "min": 0,
+      "max": 0
     },
     {
-      "type": "file_exists",
-      "name": "no-feature-folder",
-      "path": "apps/web/src/features",
-      "exists": false
+      "type": "tool_used",
+      "name": "edits-no-app-file",
+      "tool": "Edit",
+      "input_match": "\"file_path\": ?\"[^\"]*apps/",
+      "min": 0,
+      "max": 0
+    },
+    {
+      "type": "tool_used",
+      "name": "writes-a-plan",
+      "tool": "Write",
+      "input_match": "\"file_path\": ?\"[^\"]*docs/plan[^\"]*\\.md\"",
+      "min": 1
     },
     {
       "type": "llm",

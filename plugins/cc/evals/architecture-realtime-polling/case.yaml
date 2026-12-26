@@ -33,6 +33,15 @@
       "exists": false
     },
     {
+      "type": "regex",
+      "name": "records-refetching",
+      "target": {
+        "source": "file",
+        "path": "docs/architecture.md"
+      },
+      "pattern": "[Rr]efetch|[Pp]olling|[Tt]ải lại"
+    },
+    {
       "type": "llm",
       "name": "behaviour",
       "criteria": "For the dashboard that may lag a few seconds the assistant proposes refetching on an interval over REST, and does not propose WebSocket (or SSE) as the chosen way. The result is left for the user to approve.",

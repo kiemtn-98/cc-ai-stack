@@ -1,6 +1,6 @@
 # Plan: Giai đoạn 6g — UI, form và skill giao diện cho web
 
-- **Trạng thái:** P0, P1 đã triển khai (PR #110); P2 đã triển khai và review 2026-12-26 (PR #111); P3 đã triển khai 2026-12-26 (nhánh `feat/ui-skill`, chưa review độc lập); phát hành chưa làm
+- **Trạng thái:** P0, P1 đã triển khai (PR #110); P2 đã triển khai và review 2026-12-26 (PR #111); P3 đã triển khai và review 2026-12-26 (PR #112); phát hành chưa làm
 - **Ngày tạo:** 2026-12-15
 - **Plan tổng:** [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md) (giai đoạn 6)
 - **Liên quan:** [`plan-phase-6-auth.md`](plan-phase-6-auth.md) (màn đăng nhập sẽ dùng lại phần này), [`plan-pilot-a7.md`](plan-pilot-a7.md)
@@ -419,12 +419,29 @@ Sau khi sửa: CLI 1247/1247 (100%), coverage không đổi (96,97 / 92,58 / 98,
 | typecheck, lint, `validate.py`, `node --test scripts/` | Đạt (30/30) |
 | Eval | SK-01, SK-02, RT-04 đạt (1 lượt mỗi case); SK-03 đạt 3/3 |
 
-Lượt đầu SK-03 fail do case viết sai: judge chỉ đọc tin nhắn cuối nhưng tiêu chí đòi nội dung plan, và đòi trạng thái "rỗng" ở màn chi tiết. Đọc plan agent viết ra thì đúng yêu cầu; đã sửa tiêu chí, thêm grader `uses-ui` và chặn thư mục `src/features`.
+Hai lượt đầu SK-03 fail do case viết sai: judge chỉ đọc tin nhắn cuối nhưng tiêu chí đòi nội dung plan, và đòi trạng thái "rỗng" ở màn chi tiết. Đọc plan agent viết ra thì đúng yêu cầu; đã sửa tiêu chí, thêm grader `uses-ui` và chặn thư mục `src/features`.
 
 Round 2 và 3 (trình duyệt): không áp dụng, P3 không đổi code giao diện.
 
-**Chưa test:** eval cũ của `dev-workflow`, `dev-implement`, `architecture` sau khi sửa skill (nên chạy ở bước phát hành); `ui` trên dự án Vue/Nuxt thật; review độc lập.
+**Chưa test:** eval cũ của `dev-workflow`, `dev-implement`, `architecture` sau khi sửa skill (nên chạy ở bước phát hành); `ui` trên dự án Vue/Nuxt thật.
 
 ### Lưu ý vận hành
 
 - Dự án dùng agent khác Claude Code nhận `ui.md` khi chạy `cc-ai-stack update`. CHANGELOG cần ghi.
+
+### Review độc lập P3
+
+| # | Phát hiện | Xử lý |
+|---|---|---|
+| 1 | SK-03 chỉ kiểm hai thư mục, code ghi chỗ khác vẫn đạt | Grader: không `Write`/`Edit` nào dưới `apps/`, có ghi `docs/plan*.md` |
+| 2 | SK-01 chỉ dựa vào lời agent | Grader: code ghi ra có import `components/ui/table` và `lib/api` |
+| 3 | Skill chưa nhắc `tw-animate-css` | Thêm |
+| 4 | Dự án cũ không có đường lấy giao diện mới | Thêm mục hướng dẫn trong skill (chưa thử trên dự án thật) |
+| 5 | Màn mới không bị yêu cầu test | Thêm, cả ở `ui.md` |
+| 6 | `shadcn add` thêm gói với `^` | Skill và `ui.md` nhắc ghim phiên bản |
+| 7 | Plan ghi thiếu một lượt fail của SK-03 | Sửa |
+
+Thêm: SK-02 kiểm API có đổi, RT-04 kiểm `docs/architecture.md`.
+
+Sau khi sửa: CLI 1251/1251 (100%), coverage không đổi; `validate.py` đạt. Eval: SK-01, SK-02, RT-04 đạt (1 lượt); SK-03 đạt 5/6. Lượt không đạt: agent dừng để duyệt ma trận test trước khi viết plan, không sửa code.
+
