@@ -1,10 +1,10 @@
 # Plan: Giai đoạn 6a — Module auth (`add auth self-jwt` + scaffold có auth)
 
-- **Trạng thái:** Đã duyệt 2026-12-14 (Q1–Q6 theo đề xuất, xem mục 7). Chưa triển khai. Cập nhật 2026-12-15: làm sau 6g, 6h và 6k (`plan-phase-6k-i18n.md`), phát hành `0.18.0`; đã chốt Q7
+- **Trạng thái:** Đã duyệt 2026-12-14 (Q1–Q7). Khảo sát lại 2026-12-26 sau 6g, 6h, 6j, 6k; phần thay đổi và Q8–Q10 (mục 7) **đã duyệt 2026-12-26**. M0 đã làm (mục 9), M1–M4 chưa
 - **Ngày tạo:** 2026-12-14
-- **Plan tổng:** [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md) (mục 7, giai đoạn 6: "`add` cho các module chưa có stack pack (auth, cache, queue…)")
-- **Plan trước:** [`plan-phase-4b.md`](plan-phase-4b.md) (cơ chế `add`, ghép 3 chiều, `tracked`/`seed`), [`plan-phase-3b.md`](plan-phase-3b.md) (bảng pack, Sentry theo từng stack: khuôn gần nhất)
-- **Làm sau:** [`plan-phase-6g-web-ui.md`](plan-phase-6g-web-ui.md) (`0.15.0`), [`plan-phase-6h-backend-foundation.md`](plan-phase-6h-backend-foundation.md) (`0.16.0`), [`plan-phase-6k-i18n.md`](plan-phase-6k-i18n.md) (`0.17.0`); phần dùng lại ở mục 3.8
+- **Plan tổng:** [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md) (mục 7, giai đoạn 6)
+- **Plan trước:** [`plan-phase-4b.md`](plan-phase-4b.md) (cơ chế `add`, ghép 3 chiều, `tracked`/`seed`), [`plan-phase-3b.md`](plan-phase-3b.md) (pack Sentry theo từng stack)
+- **Làm sau:** 6g, 6h, 6k (đã merge vào `main`, chưa phát hành) và [`plan-db-runtime-role.md`](plan-db-runtime-role.md) (PR #121, chưa merge)
 - **Ma trận test:** [`test-matrix-phase-6-auth.md`](test-matrix-phase-6-auth.md)
 - **Cỡ task:** **L** — chạm quyền truy cập, migration DB, secret và pipeline deploy. Mỗi mốc phải qua review độc lập (`dev-review`).
 
@@ -13,159 +13,183 @@
 Dự án sinh ra có đăng nhập chạy được, test được, deploy được trên mọi backend T1, thay vì để AI tự viết auth từ backlog:
 
 ```bash
-npx cc-ai-stack@latest add auth self-jwt --dry-run   # dự án scaffold từ 0.17.0, chưa dựng auth
+npx cc-ai-stack@latest add auth self-jwt --dry-run   # dự án có điểm nối (M0), chưa dựng auth
 npx cc-ai-stack@latest add auth self-jwt --yes
 pnpm install && pnpm db:up && pnpm test && pnpm test:e2e && pnpm e2e
 ```
 
+Trong plan này, **R** là bản phát hành đầu tiên có 6a. Không ghi số phiên bản: npm mới có `0.14.2`, các số `0.15.0`–`0.18.0` trong các plan cũ chưa bản nào ra.
+
 **Xong khi:**
 
 1. `scaffold` một dự án mới có `auth: self-jwt` + backend T1 sinh luôn module auth (không còn nằm ở danh sách `later`).
-2. `add auth self-jwt` trên dự án scaffold bằng `0.16.x`, hoặc bản mới hơn với `auth: none`, cho kết quả tương đương scaffold mới (file chưa bị sửa giống hệt), giống tiêu chí của `add sentry` ở 4b.
-3. `scaffold-e2e` hằng đêm xanh với mọi biến thể ở mục 3.7 (lint, typecheck, unit + coverage, `test:e2e` API, Playwright có đăng nhập, compose up).
-4. `update` **không** thêm biến/secret/file auth vào dự án chưa bật auth pack (xem 3.2 — rủi ro lớn nhất).
-5. Unit test `cli/` 100% pass, coverage giữ quanh 98% lines / 92% branches; README hai bản, CHANGELOG, mục 11; phát hành CLI + `cc` `0.18.0` qua workflow 4a.
+2. `add auth self-jwt` trên dự án đã có điểm nối (M0) và chưa dựng auth cho kết quả giống scaffold mới ở mọi file chưa bị sửa.
+3. `scaffold-e2e` xanh với mọi biến thể ở mục 3.8 (lint, typecheck, unit + coverage, test e2e API, Playwright có đăng nhập, compose up).
+4. `update` **không** thêm biến, secret, file hay migration auth vào dự án chưa dựng auth.
+5. Unit test `cli/` 100% pass, coverage giữ quanh 97% lines / 92% branches; README hai bản, CHANGELOG; phát hành R qua workflow 4a.
 
-**Ngoài phạm vi (đề xuất):** `self-session` và các nhà cung cấp ngoài (Better Auth, Auth.js, Keycloak, Clerk, Auth0, Supabase, Firebase, Cognito) — vẫn do AI dẫn dắt qua `dev-workflow`; quên mật khẩu / xác minh email (cần gửi mail); OAuth/social login; phân quyền theo vai trò (RBAC); 2FA; `add auth` trên dự án `adopt`; `add cache/queue/...` (plan riêng 6b nếu cần).
+**Ngoài phạm vi:** `self-session` và các nhà cung cấp ngoài (Better Auth, Auth.js, Keycloak, Clerk, Auth0, Supabase, Firebase, Cognito) — vẫn do AI dẫn dắt qua `dev-workflow`; quên mật khẩu, xác minh email; OAuth; RBAC; 2FA; `add auth` trên dự án `adopt`; tách tài khoản DB trên AWS.
 
-## 2. Hiện trạng (đã khảo sát 2026-12-14)
+## 2. Hiện trạng (khảo sát lại 2026-12-26, branch `feat/db-runtime-role`)
 
-| Chỗ | Hiện trạng | Ảnh hưởng |
+### 2.1 Không đổi so với 2026-12-14
+
+- Cả 9 preset và catalog mặc định `auth: self-jwt`. Vì vậy `add auth` phải phân biệt "đã khai báo" với "đã dựng" (3.2).
+- `planScaffold` vẫn đưa `auth` vào `later`; `BackendPack`, `WebPack`, `MobilePack` chưa có mục `auth`; `MODULES` chưa có `auth`.
+- Web gọi `/api` cùng origin (Caddy, ALB hoặc proxy của dev server) → dùng cookie được. Expo gọi khác origin → Bearer.
+
+### 2.2 Đã đổi (6g, 6h, 6k, `app_api`)
+
+| Phần | Hiện trạng | Ảnh hưởng |
 |---|---|---|
-| `cli/assets/presets/*.yaml` | **Cả 9 preset** đều `auth: self-jwt`; catalog mặc định `self-jwt`, mức T1 cho `self-jwt`, `self-session` | `add auth self-jwt` theo kiểu "đổi field manifest" sẽ luôn trả "đã có" → cần trạng thái "đã khai báo, chưa dựng" (3.2) |
-| `cli/src/scaffold/plan.ts` | `auth` nằm trong `optional` → chỉ in ở `later`, không pack nào | Thêm pack auth vào `packs`, bỏ `auth` khỏi `later` khi được hỗ trợ |
-| `cli/src/scaffold/stacks.ts` | `BackendPack.sentry`, `WebPack.sentry` theo từng stack | Thêm `auth` cùng khuôn |
-| `cli/src/update/modules.ts` | `MODULES`: sentry, mobile, deploy, agent, dependency-bot; `codeChange` từ chối dự án `adopt`/chưa scaffold | Thêm `auth: ['self-jwt']`; kiểu `Change` cần cho phép "không đổi manifest" |
-| `cli/src/commands/add.ts` `followUp` | In lệnh `pnpm install`, biến môi trường cho sentry/mobile | Thêm `JWT_SECRET` (+ lệnh migrate) cho auth |
-| Web: `web-common/overlay/src/items/api.ts` | Gọi `/api/...` **cùng origin** (dev server và production đều proxy `/api`) | Dùng được cookie `httpOnly` + `SameSite=Lax`, không cần CORS cho web |
-| Expo | Gọi API khác origin (`CORS_ORIGINS`) | Không dùng cookie được → cần Bearer (câu hỏi Q3) |
-| `web-e2e/overlay/e2e/smoke.spec.ts` | 3 test thêm item không đăng nhập | Phải đăng nhập trước (fixture `storageState`) |
-| Skill `backlog/references/slicing.md` | "auth đã khai báo nhưng chưa dựng là task sớm" | Đổi: với `self-jwt` + backend T1, auth đã có sẵn → backlog chỉ ghi phần mở rộng (quên mật khẩu, vai trò…) |
-| Skill `scaffold`, `dev-workflow` ("Modules the CLI adds"), `next/references/transitions.md` | Chưa nhắc auth | Thêm `add auth self-jwt` |
-| `.github/workflows/scaffold-e2e.yml` | Ma trận 19 biến thể theo preset | Biến thể mặc định tự có auth (vì preset là `self-jwt`); thêm job `add auth` |
+| `src/lib/api.ts` (web, Vue) | Một chỗ gọi API, có `ApiError`, sẵn chú thích chỗ xử lý `401` | Tự refresh đặt ở đây |
+| Expo `src/items/api.ts` | `fetch` riêng, không qua lớp chung, không xử lý `401` | M3 phải thêm lớp gọi có token |
+| i18n | Chữ nằm ở `src/i18n/messages/en.json` (pack chung) và `vi.json` (pack `i18n-*`). Next.js, Nuxt chuyển trang sang `/[locale]` | Auth cần thêm chữ vào file có sẵn; điểm nối đặt ở component, không ở trang |
+| Test gọi `/items` | Khoảng 25 file: e2e API của 4 backend, test của Spring và Sentry-Spring, `smoke`, `ui`, `api-contract`, `forms`, `i18n` spec, và `ci/deploy-e2e.sh` | Auth bật là các test này nhận `401`. Plan cũ chỉ tính 3 smoke test |
+| Deploy `vps-compose` | API chạy bằng `app_api` (PR #121); default privileges cấp quyền ghi dòng cho bảng mới | `users`, `refresh_tokens` không cần thêm quyền. AWS vẫn dùng chung một tài khoản |
+| `Caddyfile` | `DOMAIN` rỗng → chỉ HTTP cổng 80 | Cookie `Secure` cố định sẽ làm đăng nhập hỏng trên server chưa có domain (Q8) |
+| CLI cũ hơn | `update` từ chối khi dự án được ghi bằng CLI mới hơn (`update.newer`) | CLI cũ không gỡ nhầm phần auth |
 
-**Hệ quả lớn:** khi bật pack auth trong scaffold, **mọi dự án mới** từ 0.18.0 có màn đăng nhập (vì preset mặc định `self-jwt`). Đây là thay đổi hành vi mặc định — ghi rõ trong CHANGELOG.
+### 2.3 Chỗ plan cũ sai
+
+| Plan cũ | Thực tế | Sửa ở |
+|---|---|---|
+| Pack auth "sửa `app.module.ts`, `main.py`, router" | Pack chỉ **chép đè cả file**, chuyển, xoá, gộp `package.json` và điền placeholder (`scaffold/overlay.ts`). `main.py` và `configure-app.ts` còn bị pack CORS thay | 3.4 |
+| "Sentry sửa cùng `app.module.ts`" | Sentry thay các file riêng (`observability.module.ts`, `report-error.ts`) | 3.4 |
+| Secret của ECS ở SSM | Terraform dùng Secrets Manager | 3.5 |
+| `add auth` trên dự án scaffold `0.16.x`/`0.17.0` | Các bản này không tồn tại | 3.2, 3.8 |
+| Biến thể mới chỉ cần thêm migration | `add` trên dự án đã có migration riêng sẽ trùng số (Flyway, goose) hoặc tạo hai head (Alembic) | 3.6 |
 
 ## 3. Thiết kế
 
-### 3.1 Phương án và lựa chọn
+### 3.1 Phương án
 
 | Phương án | Ưu | Nhược | Kết luận |
 |---|---|---|---|
-| **A. Pack theo stack** (như Sentry): `auth-<backend>` ×4 + `auth-web-react`, `auth-web-vue` (+ Expo), dùng chung trong `scaffold` và `add` | Đã kiểm thử, lặp lại được, `add` = scaffold với cùng cơ chế 4b | Nhiều pack nhất (≈7–8), phải giữ hợp đồng API giống nhau | **Chọn** |
-| B. `add auth` chỉ ghi manifest + giao `dev-workflow` cho AI viết | Rẻ | Không thêm giá trị so với hiện tại; kết quả không lặp lại, khó kiểm thử bảo mật | Loại |
-| C. Dùng thư viện auth có sẵn (Better Auth) cho mọi stack | Ít code tự viết | Better Auth chỉ cho TS; FastAPI/Spring/Gin vẫn phải tự làm | Loại cho v1; để AI dẫn dắt |
+| **A. Pack theo stack** (`auth-<backend>` ×4, `auth-web-react`, `auth-web-vue`, `auth-expo`), dùng chung cho `scaffold` và `add` | Đã kiểm thử, lặp lại được | Nhiều pack, phải giữ một hợp đồng API | **Chọn** |
+| B. `add auth` chỉ ghi manifest, để AI viết | Rẻ | Không lặp lại, khó kiểm thử bảo mật | Loại |
+| C. Thư viện auth (Better Auth) | Ít code | Chỉ cho TS | Loại cho v1 |
 
-### 3.2 Trạng thái "đã khai báo" và "đã dựng"
+### 3.2 "Đã khai báo" và "đã dựng"
 
-Field `auth` trong manifest giữ nguyên ý nghĩa (lựa chọn của dự án). Việc **đã dựng pack** ghi riêng trong `.claude-stack/managed.json`: thêm `modules: ["auth"]` (mảng, mặc định rỗng khi đọc file cũ; không đổi `schemaVersion` manifest).
+Field `auth` trong manifest giữ nguyên nghĩa. Pack đã dựng ghi trong `.claude-stack/managed.json`: `modules: ["auth"]` (file cũ không có thì là `[]`; `isManaged` kiểm kiểu).
 
-- `scaffold` (dự án mới): `auth: self-jwt` + backend có `auth` pack → dựng và ghi `modules: ["auth"]`.
-- `planScaffold(manifest, { built })`: pack auth chỉ vào danh sách khi `built` chứa `auth` **hoặc** đang scaffold lần đầu. `update` truyền `built` từ `managed.json` → dự án cũ (scaffold < 0.18.0) **không** nhận `JWT_SECRET`, compose env hay migration auth qua `update` (C-UPD-01).
+- `scaffold`: `auth: self-jwt` + backend có pack → dựng và ghi `modules`.
+- `planScaffold(manifest, { built })`: pack auth chỉ có mặt khi scaffold lần đầu hoặc `built` chứa `auth`.
+- **Mọi nơi gọi `planScaffold` hoặc `renderManaged` phải truyền `built`:** `commands/scaffold.ts`, `scaffold/run.ts`, `commands/update.ts`, `commands/add.ts`, `update/add.ts`, `update/render.ts`, `update/modules.ts`. Sót một chỗ thì `add sentry` hoặc `add mobile` trên dự án có auth sẽ chép đè điểm nối bằng bản rỗng.
+- `add mobile expo` trên dự án đã dựng auth phải sinh app có màn đăng nhập (M3; trước M3 thì từ chối).
 - `add auth self-jwt`:
   - `modules` đã có `auth` → "đã có", exit 0.
-  - `auth` ≠ `self-jwt` và ≠ `none`/`auto` → từ chối (`add.taken`).
-  - `auth` là `none`/`auto` → đổi manifest thành `self-jwt` + dựng.
-  - `auth` đã là `self-jwt` → không đổi manifest, chỉ dựng (kiểu `Change` thêm `edit` tuỳ chọn).
-  - Có dấu hiệu auth tự viết (`apps/api/src/auth/`, `app/auth/`, `internal/auth/`, `**/security/` của Spring, hoặc dependency `@nestjs/jwt`, `pyjwt`, `jjwt`, `golang-jwt` trong app api) → từ chối `add.authExists`, gợi ý `dev-workflow` (C-ADD-AUTH-05).
-  - Thiếu phần nền của 6g, 6h hoặc 6k (scaffold trước `0.17.0`) → từ chối `add.authFoundation`, liệt kê phần còn thiếu, gợi ý `dev-workflow` (Q7, C-ADD-AUTH-12). Danh sách file nền cho từng stack chốt ở M1.
-  - Dự án `adopt` / chưa scaffold / stack chưa có pack → từ chối như `codeChange` hiện có.
+  - `auth` khác `self-jwt`, `none`, `auto` → từ chối `add.taken`.
+  - `none`/`auto` → đổi manifest và dựng. `self-jwt` → chỉ dựng (`Change.edit` thành tuỳ chọn).
+  - Có dấu hiệu auth tự viết (`apps/api/src/auth/`, `app/auth/`, `internal/auth/`, `security/` của Spring, dependency JWT) → từ chối `add.authExists`. Điểm nối rỗng của M0 không tính là dấu hiệu.
+  - Thiếu điểm nối (scaffold bằng CLI chưa có M0, gồm mọi bản ≤ `0.14.2`) → từ chối `add.authFoundation`, liệt kê file thiếu, gợi ý `dev-workflow` (Q7). Nhận biết bằng file có mặt, không bằng số phiên bản.
+  - `adopt`, chưa scaffold, stack chưa có pack → từ chối như `codeChange`.
 
 ### 3.3 Hợp đồng API (giống nhau ở 4 backend)
 
 | Endpoint | Vào | Ra | Ghi chú |
 |---|---|---|---|
-| `POST /auth/register` | `{ email, password }` | `201 { id, email }` + đặt cookie | email chuẩn hoá chữ thường, trim; mật khẩu 8–128 ký tự; trùng email → `409` |
-| `POST /auth/login` | `{ email, password }` | `200 { id, email }` + đặt cookie | sai email **hoặc** mật khẩu → cùng `401`, cùng thông điệp, cùng thời gian xấp xỉ (vẫn hash khi email không tồn tại) |
-| `POST /auth/refresh` | cookie refresh | `204` + cookie mới | **xoay vòng**: refresh cũ bị thu hồi; dùng lại refresh đã thu hồi → thu hồi cả "family", `401` |
-| `POST /auth/logout` | cookie | `204`, xoá cookie | thu hồi refresh hiện tại; gọi khi chưa đăng nhập vẫn `204` |
-| `GET /auth/me` | cookie / Bearer | `200 { id, email }` / `401` | |
-| `GET/POST /items` | | như cũ | **cần đăng nhập** → `401` nếu không (Q2 về sở hữu item) |
-| `GET /health` | | như cũ | vẫn công khai (healthcheck deploy) |
+| `POST /api/auth/register` | `{ email, password }` | `201 { id, email }` + cookie | email chữ thường, trim; mật khẩu 8–128; trùng → `409`; `AUTH_REGISTRATION=closed` → `403` |
+| `POST /api/auth/login` | `{ email, password }` | `200 { id, email }` + cookie | sai email hoặc mật khẩu: cùng `401`, cùng thông điệp, thời gian xấp xỉ |
+| `POST /api/auth/refresh` | refresh token | `204` + token mới | xoay vòng; dùng lại token đã thu hồi → thu hồi cả family |
+| `POST /api/auth/logout` | | `204` | chưa đăng nhập vẫn `204` |
+| `GET /api/auth/me` | cookie / Bearer | `200 { id, email }` / `401` | |
+| `GET/POST /api/items` | | như hiện tại, gồm phân trang | cần đăng nhập |
+| `GET /api/health`, `/api/docs` | | như cũ | công khai |
 
-- **Access token:** JWT HS256, hạn 15 phút, `sub` = user id, kiểm `exp`, `iss`, thuật toán cố định (chặn `alg: none`). Cookie `access_token`: `HttpOnly; SameSite=Lax; Path=/api; Secure` khi production.
-- **Refresh token:** chuỗi ngẫu nhiên 32 byte, **lưu hash SHA-256** trong bảng `refresh_tokens` (`id, user_id, token_hash, family_id, expires_at, revoked_at, created_at`), hạn 14 ngày. Cookie `refresh_token`: `HttpOnly; SameSite=Strict; Path=/api/auth`.
-- **Mật khẩu:** Argon2id (Node `@node-rs/argon2` bản prebuilt, Python `argon2-cffi`, Java Spring Security `Argon2PasswordEncoder` + BouncyCastle, Go `golang.org/x/crypto/argon2`). Không log mật khẩu/token.
-- **CSRF:** cookie `SameSite` + endpoint ghi chỉ nhận `application/json` (form HTML không gửi được JSON cùng origin). Spring: tắt CSRF mặc định của Spring Security có chủ đích, ghi comment lý do.
-- **Giới hạn thử đăng nhập:** bộ đếm trong bộ nhớ theo `ip + email`, 10 lần / 15 phút → `429` (Q4). Ghi rõ giới hạn: không chia sẻ giữa nhiều instance (AWS ECS > 1 task).
-- **Bảng `users`:** `id, email (unique, lower), password_hash, created_at`.
-- **Bí mật:** `JWT_SECRET` (≥ 32 byte) bắt buộc; thiếu hoặc quá ngắn → app **không khởi động** (fail fast) ở production; dev/test có giá trị mặc định trong `.env.example`.
+- **Access token:** JWT HS256, 15 phút, `sub`, kiểm `exp`, `iss`, cố định thuật toán. Cookie `access_token`: `HttpOnly; SameSite=Lax; Path=/api`.
+- **Refresh token:** 32 byte ngẫu nhiên, lưu hash SHA-256 (`refresh_tokens`: `id, user_id, token_hash, family_id, expires_at, revoked_at, created_at`), 14 ngày. Cookie `HttpOnly; SameSite=Strict; Path=/api/auth`.
+- **Cờ `Secure`:** đặt khi request đến bằng HTTPS (`X-Forwarded-Proto` từ proxy), theo Q8.
+- **Expo:** cần nhận token trong body thay vì cookie. Chốt cách yêu cầu (header hoặc endpoint riêng) ngay trong hợp đồng ở M1, để M3 không đổi API. Web không bao giờ nhận token trong body.
+- **Mật khẩu:** Argon2id (`@node-rs/argon2`, `argon2-cffi`, `Argon2PasswordEncoder` + BouncyCastle, `golang.org/x/crypto/argon2`).
+- **CSRF:** `SameSite` + endpoint ghi chỉ nhận `application/json`. Spring tắt CSRF mặc định, có comment lý do.
+- **Giới hạn thử đăng nhập:** trong bộ nhớ, theo `ip + email`, 10 lần / 15 phút → `429`. **IP lấy từ hop cuối của `X-Forwarded-For` do proxy ghi.** Nếu dùng địa chỉ kết nối thì mọi người dùng chung IP của Caddy, và ai cũng khoá được tài khoản người khác.
+- **Lỗi:** `401`, `403`, `409`, `429` theo định dạng `{ statusCode, message, error }` của 6h, có `X-Request-Id`. Log đăng nhập sai và dùng lại refresh cũ; không ghi email, mật khẩu, token.
+- **Bảng `users`:** `id, email (unique), password_hash, created_at`.
+- **`JWT_SECRET`** (≥ 32 byte): kiểm cùng chỗ với các biến khác của 6h; thiếu hoặc ngắn → app không khởi động, chỉ báo tên biến.
 
-### 3.4 Pack theo stack
+### 3.4 Điểm nối và pack
 
-| Pack | Nội dung chính | Migration |
+Pack không vá được file, nên pack nền có sẵn **file điểm nối rỗng**, pack auth chép đè đúng các file đó (giống cách Sentry dùng `observability.module.ts`). Điểm nối làm ở M0.
+
+| Nơi | Điểm nối (tên chốt ở M0) | Bản rỗng | Bản của pack auth |
+|---|---|---|---|
+| NestJS | `src/auth/auth.module.ts`, được `app.module.ts` import | module rỗng | controller, service, guard toàn cục (`APP_GUARD`), `@Public()` cho `health` |
+| FastAPI | `src/app/auth_setup.py`, được cả hai bản `main.py` gọi | không làm gì | router auth + dependency bảo vệ router `items` |
+| Spring | không cần (component scan, `SecurityFilterChain`) | — | package `security/` |
+| Gin | `internal/app/auth.go`, được `app.go` gọi | không route, không middleware | route `/auth/*`, middleware cho `items` |
+| Web React / Vue | `src/auth/gate` bao nội dung `AppShell` | render nguyên con | `AuthGate`, form đăng nhập/đăng ký, nút đăng xuất |
+| `lib/api.ts` | hook khi gặp `401` | ném `ApiError` | refresh **một lần** dù nhiều request cùng `401`, rồi thử lại |
+| Playwright | `e2e/fixtures.ts`, mọi spec import từ đây | xuất lại `@playwright/test` | đăng nhập bằng tài khoản test trước mỗi spec |
+| Expo | `src/auth/` bao `_layout` | render nguyên con | màn đăng nhập, `expo-secure-store`, Bearer |
+
+Spec do người dùng tự viết import thẳng `@playwright/test` sẽ nhận `401` sau `add auth`; `followUp` phải nói điều này.
+
+**Chữ trên màn hình:** thêm trường `json` vào `pack.json` để gộp khoá `auth.*` vào `en.json` và `vi.json`; khi `add` chỉ thêm khoá còn thiếu (như `addMissing` đang làm với `package.json`). Không đưa sẵn chữ auth vào pack nền, vì như vậy dự án không dùng auth cũng mang theo.
+
+Pack auth áp **sau** web, forms và pack backend/ORM, **trước** pack i18n của web (i18n chuyển trang). Migration chỉ thêm bảng, không sửa bảng `items` (Q2).
+
+### 3.5 Cấu hình và hạ tầng
+
+| Chỗ | Việc |
+|---|---|
+| `_env.example`, `_env.prod.example` | `JWT_SECRET`, `AUTH_REGISTRATION` |
+| `docker-compose.yml`, `docker-compose.prod.yml` | truyền biến vào `api` qua placeholder; không dùng `${JWT_SECRET:?}` |
+| `scripts/deploy.sh`, `rollback.sh` | dự án có auth: dừng trước khi đụng tới gì nếu thiếu `JWT_SECRET` (khuôn `require_api_db_password`) |
+| Terraform ECS | secret mới trong Secrets Manager, có version để xoay vòng |
+| `ci.yml`, `playwright.config.ts` | `JWT_SECRET` chỉ dùng cho test |
+| `ci/deploy-e2e.sh` | đăng ký, giữ cookie trước khi gọi `/api/items` (chạy HTTP, không domain) |
+| `docs/runbook-deploy.md` (en, vi) | sinh và xoay vòng secret; đóng đăng ký; HTTP không domain gửi mật khẩu không mã hoá |
+
+### 3.6 Migration
+
+| Stack | Scaffold mới | `add auth` trên dự án đã có migration riêng (Q10) |
 |---|---|---|
-| `auth-nestjs` | `src/auth/` (module, controller, service, guard JWT toàn cục với `@Public()` cho `/health`, `/auth/*`), sửa `app.module.ts`, `env.ts`, test unit + e2e Supertest | Prisma: model `User`, `RefreshToken` trong `schema.prisma` + `prisma/migrations/2026…_auth/` |
-| `auth-fastapi` | `app/auth/` (router, dependency `current_user`, service), sửa `main.py`, settings, pytest | Alembic revision `auth` |
-| `auth-spring` | `security/` (SecurityFilterChain, filter JWT, controller), sửa `pom.xml`, JUnit + MockMvc | Flyway `V2__auth.sql` |
-| `auth-gin` | `internal/auth/` (handler, middleware, service), sửa router, `go test` | goose `00002_auth.sql` |
-| `auth-web-react` (Next.js, React + Vite) | `src/auth/` (`api.ts`, `AuthGate`, form đăng nhập/đăng ký, nút đăng xuất), tự gọi `/auth/refresh` một lần khi gặp `401` rồi thử lại; Vitest | |
-| `auth-web-vue` (Vue + Vite, Nuxt) | Tương tự, Vue | |
-| `auth-expo` | Màn đăng nhập, lưu token bằng `expo-secure-store`, gửi `Authorization: Bearer` | |
-| Hạ tầng (`infra-vps-compose`, `infra-aws-terraform`, `ci-github`) | `JWT_SECRET` trong `.env*.example`, `docker-compose.prod.yml`, secret SSM của ECS, env CI e2e; `docs/runbook-deploy.md` thêm cách sinh và xoay vòng secret | |
+| Prisma | `User`, `RefreshToken` + migration theo thời gian | Thứ tự theo tên thời gian, không trùng. Model đặt ở file riêng `prisma/auth.prisma`: cần `prisma.config.ts` trỏ `schema` vào thư mục ngay từ M0 (**giả định, kiểm ở M0**) |
+| Alembic | revision `auth`, `down_revision = "0001"` | đọc head hiện tại và nối sau; nhiều head → từ chối |
+| Flyway | `V2__auth.sql` | số `V<n>` kế tiếp |
+| goose | `00002_auth.sql` | số kế tiếp |
 
-Thứ tự áp pack: sau pack backend/ORM và web, **trước** Sentry (Sentry sửa cùng `app.module.ts`/`main.py`), để ghép 3 chiều có thứ tự cố định.
+Model SQLAlchemy phải được `migrations/env.py` import, nếu không lần autogenerate sau sẽ đề xuất xoá bảng auth.
 
-Migration chỉ **thêm bảng**, không sửa bảng `items` (Q2: item dùng chung, không gắn chủ sở hữu) → `add auth` an toàn với dữ liệu sẵn có.
-
-### 3.5 Thay đổi CLI
+### 3.7 Thay đổi CLI, skill, tài liệu
 
 | File | Việc |
 |---|---|
-| `cli/src/scaffold/stacks.ts` | `BackendPack.auth: { pack, values }`, `WebPack.auth: { pack }`, mobile tương tự |
-| `cli/src/scaffold/plan.ts` | nhận `built`; thêm pack auth; bỏ `auth` khỏi `optional` khi đã hỗ trợ; `values` cho placeholder (`API_AUTH_DEPENDENCY`, env compose) |
-| `cli/src/update/modules.ts` | `MODULES.auth = ['self-jwt']`; logic 3.2; `edit` tuỳ chọn |
-| `cli/src/update/add.ts`, `apply.ts`, `cli/src/fs/managed*` | đọc/ghi `modules` trong `managed.json` |
-| `cli/src/commands/add.ts` `followUp` | in `pnpm install`, lệnh migrate theo backend, biến `JWT_SECRET` |
-| `cli/src/commands/scaffold.ts` | ghi `modules: ["auth"]` khi dựng |
-| `cli/src/i18n/{en,vi}.json` | khoá mới `add.authExists`, `add.authFoundation`, mô tả module |
-| `cli/src/catalog/catalog.ts` | `self-session` chuyển từ `t1` sang `t2` (Q5); nhãn `self-jwt` giữ ★ |
-| `cli/assets/stacks/ownership.json` | file auth trong `apps/*/src` là `seed` (của người dùng sau khi tạo) |
+| `scaffold/stacks.ts` | mục `auth` cho `BackendPack`, `WebPack`, `MobilePack` |
+| `scaffold/plan.ts` | nhận `built`; thêm pack auth; bỏ `auth` khỏi `optional` |
+| `scaffold/overlay.ts` | gộp trường `json` |
+| `update/modules.ts`, `update/add.ts`, `update/apply.ts`, `fs/writer.ts` | logic 3.2, `modules`, đánh số migration |
+| `commands/add.ts` `followUp` | `pnpm install`, lệnh migrate, `JWT_SECRET`, spec tự viết |
+| `commands/scaffold.ts`, `i18n/{en,vi}.json`, `catalog/catalog.ts`, `ownership.json` | ghi `modules`; khoá `add.authExists`, `add.authFoundation`; `self-session` xuống T2 (Q5); file auth trong `apps/*/src` là `seed` |
 
-### 3.6 Skill và tài liệu
+Skill: `scaffold` (auth dựng sẵn), `dev-workflow` mục "Modules the CLI adds", `backlog/references/slicing.md` dòng 6 đang lấy `auth` làm ví dụ "khai báo nhưng chưa dựng", `next/references/transitions.md`, `agent-rules/{en,vi}`, danh sách case bảo mật auth cho `dev-test-matrix` (chưa có thư mục `references/`). Mỗi skill sửa có eval mới (C-EVAL-AUTH-01..03).
 
-- `scaffold/SKILL.md`: auth `self-jwt` được dựng sẵn; nhà cung cấp khác vẫn do AI dẫn dắt.
-- `dev-workflow` mục "Modules the CLI adds": thêm `add auth self-jwt`.
-- `backlog/references/slicing.md`: auth đã dựng bởi pack thì không tạo task "làm đăng nhập", chỉ task mở rộng.
-- `next/references/transitions.md`: dòng sau `add auth` → `pnpm install`, migrate, đặt `JWT_SECRET` production qua `/cc:infra`.
-- `dev-test-matrix/references/`: thêm danh sách case bảo mật auth dùng chung (dùng lại cho dự án chọn nhà cung cấp khác).
-- README hai bản, CHANGELOG (ghi rõ: dự án mới mặc định có đăng nhập).
-- Mỗi skill sửa có eval mới (≥ 3 prompt: nên gọi `add auth`, không nên gọi khi `auth: clerk`, ca biên dự án đã tự viết auth, dự án scaffold trước `0.17.0`).
+### 3.8 Ma trận `scaffold-e2e`
 
-### 3.7 Ma trận `scaffold-e2e`
+Ma trận hiện có hơn 25 biến thể, hầu hết theo preset nên tự có auth khi M1–M3 xong. Trong lúc mới có NestJS (M1), backend khác vẫn để `auth` ở `later`. Thêm:
 
-Biến thể có sẵn tự có auth (preset `self-jwt`). Thêm:
-
-- `add-auth-nest-next`: scaffold `nest-next-pg` bằng CLI `0.17.0` đã phát hành → `add auth self-jwt` bằng CLI mới → toàn bộ kiểm tra (C-E2E-ADD-AUTH).
-- `update-no-auth`: scaffold bằng 0.13.0 → `update` bằng CLI mới → không có file/biến auth (C-UPD-01). Giữ bản cũ ở đây có chủ đích. Chạy thêm `add auth` trên dự án này → bị từ chối, không đổi file nào (C-ADD-AUTH-12).
-- Đảm bảo mỗi pack auth được build ít nhất một lần: nest+next, nest+vue, fastapi+vite, spring+nuxt, gin+next, nest+next+expo.
-- Biến thể `auth: none` (từ một preset, ghi đè field) để chắc không sinh gì về auth.
-
-### 3.8 Dùng lại từ 6g và 6h (thêm 2026-12-15)
-
-Khảo sát ở mục 2 làm trước 6g, 6h và 6k; khảo sát lại các file này khi bắt đầu M1.
-
-| Phần có sẵn | Auth dùng thế nào |
-|---|---|
-| `src/lib/api.ts`, `ApiError` (6g) | Tự refresh khi gặp `401` đặt ở đây, thay vì trong `src/auth/api.ts`. Nhiều request cùng gặp `401` thì chỉ refresh một lần |
-| Form và component (6g) | Màn đăng nhập, đăng ký dùng `react-hook-form` hoặc `@tanstack/vue-form` với zod, cùng component của màn mẫu. `frontend.forms: none` thì dùng form thường |
-| Định dạng lỗi (6h) | `401`, `403`, `409`, `429` theo cùng định dạng, thêm vào bộ test hợp đồng chung |
-| Kiểm biến môi trường (6h) | `JWT_SECRET` kiểm ở cùng chỗ; báo tên biến, không in giá trị |
-| Log và `requestId` (6h) | Đăng nhập sai và dùng lại refresh cũ có ghi log kèm `requestId`; không ghi email, mật khẩu, token |
-| Phân trang (6h) | `GET /items` giữ `{ items, nextCursor }`, chỉ thêm yêu cầu đăng nhập |
-
-Màn Expo làm ở M3: nếu 6i chưa xong thì dùng form hiện có của mobile.
+- `add-auth-nest-next`: scaffold bằng CLI của commit M0 với `auth: none` → `add auth self-jwt` bằng CLI mới → toàn bộ kiểm tra.
+- `update-no-auth`: scaffold bằng `cc-ai-stack@0.14.2` → `update` bằng CLI mới → không có gì của auth; chạy tiếp `add auth` → bị từ chối, không đổi file nào.
+- Mỗi pack auth được build ít nhất một lần: nest+next, nest+vue, fastapi+vite, spring+nuxt, gin+next, nest+next+expo; ít nhất một biến thể có i18n cho mỗi web stack.
+- Một biến thể `auth: none`.
 
 ## 4. Mốc triển khai
 
 | Mốc | Việc | Đầu ra | Ước lượng |
 |---|---|---|---|
-| **M1** | Hợp đồng API (tài liệu trong pack), `managed.json.modules`, `planScaffold(built)`, `modules.ts`/`add.ts`; `auth-nestjs` + Prisma + `auth-web-react`; e2e Playwright có đăng nhập; hạ tầng VPS + CI. **Review độc lập** | Preset nest-next/nest-react xanh; `add auth` trên nest-next | 4,5 ngày |
-| **M2** | `auth-fastapi`, `auth-spring`, `auth-gin` + migration; biến thể e2e. **Review độc lập** | Mọi backend xanh | 4,5 ngày |
-| **M3** | `auth-web-vue` (Vue, Nuxt), `auth-expo`, Terraform/ECS secret, job `update-no-auth`, `add-auth-*` | Toàn ma trận xanh | 3,5 ngày |
-| **M4** | Skill, transitions, eval, README, CHANGELOG, mục 11; round 2–3; RC `0.18.0-rc.0` lên `next` rồi `0.18.0` (khi bạn đồng ý) | Phát hành | 1,5 ngày |
+| **M0** (mới) | Điểm nối ở 4 backend, web, Expo, Playwright; `prisma.config.ts` trỏ thư mục. Chưa có hành vi auth | Ma trận hiện có vẫn xanh | 1,5 ngày |
+| **M1** | Hợp đồng API, `modules`, `planScaffold(built)`, gộp `json`, `add`; `auth-nestjs` + `auth-web-react`; Playwright có đăng nhập; hạ tầng VPS + CI | nest-next, nest-react xanh; `add auth` trên nest-next | 5 ngày |
+| **M2** | `auth-fastapi`, `auth-spring`, `auth-gin`, đánh số migration khi `add` | Mọi backend xanh | 5 ngày |
+| **M3** | `auth-web-vue`, `auth-expo`, Terraform, job `update-no-auth`, `add-auth-*` | Toàn ma trận xanh | 3,5 ngày |
+| **M4** | Skill, eval, README, CHANGELOG; round 2–3; RC của R lên `next`, rồi phát hành khi bạn đồng ý | Phát hành | 1,5 ngày |
 
-Tổng ≈ **14 ngày**. Mỗi mốc một PR.
+Tổng ≈ **16,5 ngày** (cũ 14; thêm M0 và phần test cần đăng nhập). Ước lượng thô. Mỗi mốc một PR, qua review độc lập.
+
+**Thứ tự với bản phát hành:** M0 nên merge trước bản phát hành kế tiếp (Q9). Khi đó mọi dự án scaffold từ bản đó đều `add auth` được.
+
+**Branch:** tách từ `main` sau khi PR #121 merge; nếu làm trước thì tách từ `feat/db-runtime-role`, vì M1 sửa cùng `docker-compose.prod.yml`, `deploy.sh` và `ci/deploy-e2e.sh`.
 
 ## 5. Kiểm thử
 
@@ -173,45 +197,89 @@ Theo [`test-matrix-phase-6-auth.md`](test-matrix-phase-6-auth.md) và 3 round c�
 
 | Round | Việc |
 |---|---|
-| 1 — Unit/integration | A1–A2 CLI (modules, planScaffold, managed.json, followUp); test unit + e2e API trong từng pack (chạy trong A5) |
-| 2 — Claude in Chrome | Trên dự án `nest-next-pg` vừa sinh: đăng ký → đăng nhập → thêm item → reload còn đăng nhập → đăng xuất; xem console, network, cookie flags |
-| 3 — Playwright MCP | Trên `gin-nuxt` hoặc `spring-vue`: token hết hạn → refresh tự động, dùng lại refresh cũ → bị đăng xuất, 429 khi thử sai nhiều, màn hẹp 320px, nút đăng nhập bấm đúp |
+| 1 | Unit/integration CLI (modules, `planScaffold`, `managed.json`, gộp `json`, đánh số migration, `followUp`); unit + e2e API trong từng pack |
+| 2 — Claude in Chrome | `nest-next-pg` vừa sinh: đăng ký → đăng nhập → thêm item → reload → đăng xuất; console, network, cờ cookie |
+| 3 — Playwright MCP | `gin-nuxt` hoặc `spring-vue`: hết hạn → tự refresh, dùng lại refresh cũ, `429`, màn 320px, bấm đúp |
 
-Bug từ round 2–3 → thêm vào `web-e2e` của pack hoặc e2e API của backend.
+Một bộ test hợp đồng auth chung trong `web-e2e` chạy trên cả 4 backend. Bug từ round 2–3 → thêm vào bộ này.
 
 ## 6. Rủi ro và rollback
 
 | Rủi ro | Giảm thiểu |
 |---|---|
-| `update` thêm `JWT_SECRET`/migration vào dự án cũ không có auth → deploy lỗi | `managed.json.modules` + `planScaffold(built)`; job C-UPD-01 hằng đêm |
-| Dự án mới bị bắt đăng nhập ngoài ý muốn | CHANGELOG + màn tóm tắt `init` ghi "có đăng nhập"; chọn `auth: none` để bỏ |
-| Lỗ hổng do 4 bản cài đặt lệch nhau | Một bộ e2e API dùng chung cho cả 4 backend (cùng file test HTTP, chạy qua Playwright `request`), case bảo mật ở ma trận |
-| Argon2 cần build native (Node) | Dùng `@node-rs/argon2` prebuilt; thêm vào `allowBuilds` nếu cần; kiểm trên CI Linux + Docker Alpine/Debian |
-| Rate limit trong bộ nhớ vô dụng khi nhiều instance | Ghi rõ trong runbook; ECS mặc định 1 task |
-| Ghép 3 chiều xung đột ở `app.module.ts` khi cũng có Sentry | Thứ tự pack cố định; case C-ADD-AUTH-04 (add auth sau add sentry) |
-| Deploy production thiếu `JWT_SECRET` | App fail fast + `followUp` in biến + transitions trỏ `/cc:infra` |
+| `update` thêm auth vào dự án cũ → deploy lỗi | `modules` + `planScaffold(built)`; job `update-no-auth` |
+| Sót chỗ truyền `built` → `add sentry`/`add mobile` gỡ mất auth | C-ADD-AUTH-04, C-ADD-AUTH-14; `built` là tham số bắt buộc trong kiểu |
+| `add auth` xung đột ở file người dùng hay sửa (`en.json`, `pom.xml`, `go.mod`, `schema.prisma`) | Gộp `json` theo khoá; file Prisma riêng; xung đột còn lại vào `pending/`, exit 2; C-ADD-AUTH-13 |
+| Bốn bản cài đặt lệch nhau | Một bộ test hợp đồng chung |
+| Giả mạo `X-Forwarded-For` để né giới hạn, hoặc dùng chung IP proxy | Chỉ tin một hop; C-API-19 |
+| Argon2 cần build native (Node) | Bản prebuilt; `allowBuilds` nếu cần; kiểm Docker trên CI |
+| Giới hạn trong bộ nhớ không chia sẻ giữa nhiều instance | Ghi trong runbook |
+| Server thiếu `JWT_SECRET` | `deploy.sh` dừng sớm; app fail fast; `followUp` in biến |
 
-**Rollback:** `add auth` ghi trên nhánh `chore/cc-ai-stack-add-auth-self-jwt`, không commit → bỏ nhánh. Sau khi merge: migration chỉ thêm bảng, rollback bằng revert PR + migration down (Alembic/goose có down; Prisma/Flyway ghi lệnh `DROP TABLE` tay trong runbook). Bản CLI lỗi → `npm dist-tag` về 0.13.x như `docs/releasing.md`.
+**Rollback:** `add auth` ghi trên nhánh `chore/cc-ai-stack-add-auth-self-jwt`, không commit → bỏ nhánh. Sau khi merge: migration chỉ thêm bảng, revert PR; bảng để lại vô hại, muốn xoá thì dùng migration down (Alembic, goose) hoặc `DROP TABLE` ghi trong runbook. Bản CLI lỗi → `npm dist-tag` về bản trước theo `docs/releasing.md`.
 
-## 7. Quyết định (đã chốt 2026-12-14)
+## 7. Quyết định
+
+Đã chốt 2026-12-14 (Q1–Q6) và 2026-12-15 (Q7):
 
 | # | Câu hỏi | Quyết định |
 |---|---|---|
-| Q1 | Scaffold dự án mới có `auth: self-jwt` có dựng auth luôn không, hay chỉ khi chạy `add auth`? | **Dựng luôn** (đúng nghĩa field, `add` = scaffold) |
-| Q2 | Item có thuộc về từng user không? | **Không** — chỉ yêu cầu đăng nhập, item dùng chung; tránh sửa bảng `items` và dữ liệu cũ |
-| Q3 | Có làm màn đăng nhập Expo (Bearer + SecureStore) trong 6a không? | **Có**, API hỗ trợ cả cookie và Bearer ngay từ M1; màn Expo ở M3 (+1 ngày) |
-| Q4 | Giới hạn thử đăng nhập trong bộ nhớ có đủ không? | **Đủ cho v1**, ghi giới hạn; Redis để 6b khi có `add cache` |
-| Q5 | `self-session` (đang ghi T1 trong catalog nhưng chưa có pack) xử lý thế nào? | **Hạ xuống T2** trong catalog cho đúng thực tế (M1); pack làm sau nếu có nhu cầu |
-| Q6 | Đăng ký tự do hay chỉ admin tạo user? | **Đăng ký tự do** (mẫu); tắt được bằng biến `AUTH_REGISTRATION=closed` (`/auth/register` → `403`), có trong `.env.example` và runbook |
-| Q7 | Dự án scaffold trước `0.17.0` không có phần nền của 6g, 6h và 6k, `add auth` xử lý thế nào? (chốt 2026-12-15) | **Từ chối**, không ghi gì, báo phần còn thiếu và gợi ý `dev-workflow`. Nhận biết bằng file nền có mặt hay không, không dựa vào số phiên bản. Lý do: hỗ trợ cả dự án cũ thì mỗi pack auth phải có hai bản để test |
+| Q1 | Dự án mới `auth: self-jwt` dựng auth luôn? | **Dựng luôn** |
+| Q2 | Item thuộc từng user? | **Không**, chỉ yêu cầu đăng nhập |
+| Q3 | Màn đăng nhập Expo trong 6a? | **Có**; API hỗ trợ cookie và Bearer từ M1 |
+| Q4 | Giới hạn thử đăng nhập trong bộ nhớ? | **Đủ cho v1** |
+| Q5 | `self-session`? | **Hạ xuống T2** |
+| Q6 | Đăng ký tự do? | **Có**, tắt bằng `AUTH_REGISTRATION=closed` |
+| Q7 | Dự án thiếu phần nền? | **Từ chối** `add auth`, nhận biết bằng file |
+
+Đã chốt 2026-12-26, sau khi khảo sát lại:
+
+| # | Câu hỏi | Quyết định |
+|---|---|---|
+| Q8 | Server `vps-compose` chưa có `DOMAIN` chạy HTTP: cookie `Secure` thế nào? | **Theo giao thức của request.** HTTP vẫn đăng nhập được, runbook cảnh báo mật khẩu đi không mã hoá |
+| Q9 | Tách M0 thành PR riêng và merge trước bản phát hành kế tiếp? | **Có.** Không phát hành bản nào trước khi M0 merge |
+| Q10 | `add auth` trên dự án đã có migration riêng? | **Đánh số tiếp** (Flyway, goose), nối sau head (Alembic); nhiều head thì từ chối |
 
 Còn mở: không.
 
 ## 8. Đã xác minh / giả định
 
-- **Đã xác minh:** preset và catalog (`self-jwt` mặc định), `planScaffold` đưa `auth` vào `later`, khuôn pack Sentry, web gọi API cùng origin, Expo khác origin, cơ chế `add` 4b, ma trận `scaffold-e2e`.
-- **Giả định (kiểm lại ở M1):** `@node-rs/argon2` chạy trên image Node hiện dùng; Spring Security + BouncyCastle không vượt ngưỡng bộ nhớ ECS 1 task; Nuxt proxy `/api` giữ nguyên header `Set-Cookie`.
+- **Đã xác minh (đọc code 2026-12-26):** cơ chế pack và điểm nối Sentry; nơi gọi `planScaffold`/`renderManaged`; `lib/api.ts` web và Expo; `Caddyfile`; Prisma đang dùng một file schema; các file test gọi `/items`; CLI cũ bị chặn bởi `update.newer`.
+- **Giả định (kiểm ở M0/M1):** Prisma 7.10 đọc schema nhiều file theo thư mục mà không đổi chỗ migration; `@node-rs/argon2` chạy trên image Node hiện dùng; Spring Security + BouncyCastle vừa 1024 MiB; proxy của Next.js và Nuxt giữ `Set-Cookie` và `X-Forwarded-For`; `go.mod` sau `go mod tidy` vẫn ghép được khi `add`.
 
 ## 9. Kết quả triển khai
 
-_Chưa triển khai._
+### M0 — điểm nối (branch `feat/auth-foundation`, tách từ `main` sau PR #121)
+
+**Tên điểm nối đã chốt:**
+
+| Nơi | File rỗng | Được nối ở |
+|---|---|---|
+| NestJS | `src/auth/auth.module.ts`; `PrismaService` chuyển sang `src/prisma/prisma.module.ts` (`@Global`) để `AuthModule` dùng chung một pool | `app.module.ts` (`imports`) |
+| FastAPI | `src/app/auth_setup.py` (`register`, `protected`) | `main.py` (cả bản CORS) |
+| Gin | `internal/app/auth.go` (`protect`) | `app.go` |
+| Spring | không cần | — |
+| Web React / Vue | `src/auth/gate.tsx` / `AuthGate.vue`, `src/auth/session.ts` (`renewSession`) | `AppShell`, `lib/api.ts` (gửi lại một lần khi `401`) |
+| Expo | `src/auth/gate.tsx`, `src/auth/session.ts` (`authFetch`) | `_layout.tsx`, `items/api.ts` |
+| Playwright | `e2e/fixtures.ts` | mọi spec |
+
+Nút đăng xuất do `AuthGate` tự vẽ, nên header không cần điểm nối riêng. `prisma.config.ts` trỏ `schema: 'prisma'`.
+
+**`update` và điểm nối:** mọi file của M0 là `seed`, `update` chỉ render file `tracked`, nên dự án cũ không nhận điểm nối (đúng với Q7). Nhận biết "có nền" ở M1 vẫn nên xét cả việc đã nối (file nối có tham chiếu điểm nối), vì người dùng có thể tự xoá hoặc viết lại file nối.
+
+**Phụ thuộc còn để M1/M2:** `pom.xml`, `go.mod`, `pyproject.toml` cần placeholder cho dependency auth (khuôn `API_SENTRY_DEPENDENCY`); `config.py` và `main.py` của FastAPI bị pack CORS thay, nên pack auth kiểm `JWT_SECRET` trong `auth_setup.py`, không sửa `config.py`.
+
+**Kết quả test M0 (2026-12-26):**
+
+| Phần | Kết quả |
+|---|---|
+| Round 1 — CLI | 1478/1478 (100%); coverage 97,02% statements, 92,93% branches, 98,51% functions, 98,46% lines; lint, typecheck sạch. Thêm `scaffold-auth-foundation.test.ts` (11 case, C-SCF-AUTH-05) |
+| Round 1 — project sinh ra | `ci/exercise-project.sh` (lint, typecheck, unit + coverage, build, e2e API, Playwright trên dev server và trên compose) PASS 6/6: nest-next (Sentry, vi/en), nest-vue, nest-nuxt (en/vi), nest-next-expo, fastapi-next, gin-next |
+| Round 2 — Claude in Chrome | nest-next: thêm item, tải lại, đổi ngôn ngữ; không lỗi console của app |
+| Round 3 — Playwright MCP | nest-nuxt: SSR có form, bấm đúp chỉ tạo một item, 320px không tràn, `401` không bị gửi lại bởi hook (hai request là `retry: 1` của TanStack Query), 404 đúng |
+
+**Chưa kiểm cục bộ:** Spring (máy có Java 17, cần 25), Terraform, AWS; `add` trên dự án sinh bởi bản đã phát hành (CI cũng chưa có: job `upgrade` chỉ dùng `nest-next-pg`). Unit test CLI phủ `add mobile expo` trên FastAPI thiếu `auth_setup.py` (C-ADD-AUTH-15). CI `scaffold-e2e` chạy đủ ma trận trên PR. Cục bộ bỏ cờ `--with-deps` của `playwright install` (cần sudo).
+
+**Vận hành:** không thêm biến môi trường, migration hay config; `update` không đổi gì ở dự án cũ. Chưa commit.
+
+**Review độc lập (2026-12-26):** 4 phát hiện, đều đã xử lý: (1) `add mobile expo` trên FastAPI sinh trước M0 tạo `main.py` import `auth_setup` không tồn tại → `update/add.ts` tạo file đi kèm còn thiếu, test C-ADD-AUTH-15; (2) câu sai về phạm vi unit test → đã sửa; (3) test Vue chưa kiểm template → đã bổ sung; (4) `PrismaService` không inject được vào `AuthModule` → thêm `PrismaModule`. Sau sửa: CLI 1479/1479, coverage 98,46% lines / 92,92% branches; nest-next-expo (Sentry) chạy lại `exercise-project.sh` PASS.

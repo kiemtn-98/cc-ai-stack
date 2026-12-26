@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 
 // The development server of Vite sends none of these; the servers of a build do.
 test.skip(!process.env.E2E_BASE_URL, 'set by the production servers: run against a built stack');

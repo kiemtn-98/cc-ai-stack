@@ -1,4 +1,4 @@
-import { expect, test, type APIResponse } from '@playwright/test';
+import { expect, test, type APIResponse } from './fixtures';
 
 // What every API of the stack promises, whatever its language. Requests go through the web app, as a browser's do.
 async function expectError(response: APIResponse, statuses: number[]) {

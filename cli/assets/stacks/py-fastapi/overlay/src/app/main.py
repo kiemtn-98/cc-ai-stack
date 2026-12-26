@@ -1,6 +1,6 @@
 from fastapi import APIRouter, FastAPI
 
-from app import health, items, observability
+from app import auth_setup, health, items, observability
 from app.errors import register_error_handlers
 
 
@@ -9,7 +9,8 @@ def create_app() -> FastAPI:
     register_error_handlers(app)
     api = APIRouter(prefix="/api")
     api.include_router(health.router)
-    api.include_router(items.router)
+    auth_setup.register(api)
+    api.include_router(items.router, dependencies=auth_setup.protected())
     app.include_router(api)
     return app
 

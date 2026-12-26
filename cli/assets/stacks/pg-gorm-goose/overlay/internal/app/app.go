@@ -107,7 +107,7 @@ func serve(ctx context.Context, cfg config.Config, database Database, o Options,
 
 	handler := server.New(server.Options{
 		Pinger:      database,
-		Routes:      []func(*gin.RouterGroup){items.Routes(database.Items())},
+		Routes:      protect(cfg, database, items.Routes(database.Items())),
 		Middleware:  []gin.HandlerFunc{reporting},
 		CORSOrigins: cfg.CORSOrigins,
 		Spec:        o.Spec,

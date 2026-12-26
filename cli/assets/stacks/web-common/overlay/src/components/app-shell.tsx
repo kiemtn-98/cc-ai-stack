@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { AuthGate } from '@/auth/gate';
 import { Toaster } from '@/components/ui/sonner';
 import { LanguageSwitcher } from '@/i18n/switcher';
 
@@ -12,7 +13,9 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
           <LanguageSwitcher />
         </div>
       </header>
-      <main className="mx-auto max-w-3xl px-4 py-6">{children}</main>
+      <main className="mx-auto max-w-3xl px-4 py-6">
+        <AuthGate>{children}</AuthGate>
+      </main>
       <Toaster />
     </>
   );

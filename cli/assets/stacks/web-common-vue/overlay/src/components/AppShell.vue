@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Toaster } from 'vue-sonner';
 import 'vue-sonner/style.css';
+import AuthGate from '../auth/AuthGate.vue';
 import LanguageSwitcher from '../i18n/LanguageSwitcher.vue';
 
 defineProps<{ title: string }>();
@@ -15,7 +16,9 @@ defineProps<{ title: string }>();
     </div>
   </header>
   <main class="mx-auto max-w-3xl px-4 py-6">
-    <slot />
+    <AuthGate>
+      <slot />
+    </AuthGate>
   </main>
   <!-- The result of an action. Errors of a form stay next to the form. -->
   <Toaster theme="system" />

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { defaultLocale, locales, names, type Locale } from '../src/i18n/config';
 import en from '../src/i18n/messages/en.json' with { type: 'json' };
 import vi from '../src/i18n/messages/vi.json' with { type: 'json' };
