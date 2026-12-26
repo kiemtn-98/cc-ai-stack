@@ -1,5 +1,6 @@
 package com.example.api.items;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Limit;
 import org.springframework.http.HttpStatus;
@@ -26,8 +27,12 @@ class ItemController {
     }
 
     @GetMapping
-    ItemPage list(@RequestParam(defaultValue = "20") int limit, @RequestParam(required = false) String cursor) {
-        if (limit < 1 || limit > MAX_LIMIT) {
+    ItemPage list(
+            @RequestParam(defaultValue = "20") int limit,
+            @RequestParam(required = false) String cursor,
+            HttpServletRequest request) {
+        // "limit=" would get the default: an empty value is refused like any other wrong one.
+        if (limit < 1 || limit > MAX_LIMIT || "".equals(request.getParameter("limit"))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "limit must be between 1 and " + MAX_LIMIT);
         }
         long before = cursor == null ? Long.MAX_VALUE : ItemPage.decode(cursor);

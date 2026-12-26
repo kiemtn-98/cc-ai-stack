@@ -90,6 +90,7 @@ class ItemControllerTest {
                 "limit=-1",
                 "limit=101",
                 "limit=ten",
+                "limit=",
                 "cursor=",
                 "cursor=nonsense",
                 "cursor=7",

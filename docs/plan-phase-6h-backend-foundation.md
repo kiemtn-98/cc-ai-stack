@@ -225,3 +225,4 @@ Mỗi phần một PR, hoàn lại được riêng. Nếu phân trang (P2) vư�
 ### Lưu ý
 - Đổi định dạng của `GET /api/items`: chỉ dự án mới. `update` không sửa `src`.
 - Thử e2e trên máy phải đặt cổng trong `DATABASE_URL_TEST` trùng `DB_TEST_PORT`, nếu không test trỏ vào cổng 5433 mặc định.
+- Review độc lập: 5 phát hiện, sửa 3 (`CHANGELOG.md` dính dòng; test hợp đồng không kiểm `nextCursor`; Spring nhận `limit=`). Còn hai giới hạn của job `upgrade`, có từ trước: không khẳng định `apps/*/src` giữ nguyên sau `update`; "Expo đọc được API cũ" chỉ có unit test.
