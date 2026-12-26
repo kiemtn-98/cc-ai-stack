@@ -19,7 +19,7 @@ Vì vậy `prod` **không** được deploy từ GitHub, trừ khi repository va
 ## Lần đầu (một lần cho mỗi server)
 
 1. Tạo user deploy, thêm vào nhóm `docker` (gần như quyền root: chỉ dùng khoá riêng cho server này) và thêm public key ssh.
-2. Tạo thư mục (`DEPLOY_PATH`) và `.env` từ `.env.prod.example`. Đặt `POSTGRES_PASSWORD` và `DEPLOY_ENV` (`DEPLOY_ENV=dev` trên server dev, `DEPLOY_ENV=prod` trên server prod): script từ chối mọi môi trường khác. Để `DOMAIN` trống tới khi DNS đã trỏ về server, rồi mới điền.
+2. Tạo thư mục (`DEPLOY_PATH`) và `.env` từ `.env.prod.example`. Đặt `POSTGRES_PASSWORD` và `DEPLOY_ENV` (`DEPLOY_ENV=dev` trên server dev, `DEPLOY_ENV=prod` trên server prod): script từ chối mọi môi trường khác. Để `DOMAIN` trống tới khi DNS đã trỏ về server, rồi mới điền. Khi đã chạy HTTPS, trang yêu cầu trình duyệt chỉ dùng HTTPS trong một năm (HSTS): để trống `DOMAIN` trở lại sẽ chặn những người đã từng vào.
 3. Nếu image private: `docker login ghcr.io` trên server bằng token có quyền `read:packages`.
 4. Trên GitHub, cho từng environment được deploy từ GitHub (gói không có environment thì chỉ `dev` làm được: dùng repository secret và variable): secret `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS` (`ssh-keyscan -t ed25519 <host>`; thêm `-p <cổng>` khi ssh không dùng cổng 22), variable `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_PATH`, tuỳ chọn `DEPLOY_PORT`. Muốn deploy `prod` từ GitHub thì bật **required reviewers**, rồi đặt `PROD_DEPLOY` (mục trên).
 

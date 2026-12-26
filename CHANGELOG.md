@@ -4,6 +4,8 @@
 
 ### Changed (new projects)
 
+- Security headers: `Content-Security-Policy` (`frame-ancestors 'none'; base-uri 'self'; object-src 'none'`), `X-Content-Type-Options`, `Referrer-Policy`, and `Strict-Transport-Security` over HTTPS only. **`frame-ancestors 'none'` stops any other page from showing yours in a frame**: change it in `Caddyfile` and the config of the web app if you need that. `update` brings the `Caddyfile` and `nginx.conf` to an existing project; the headers of Next.js and Nuxt are for new projects. On AWS the load balancer adds them to `/api` (all but `Referrer-Policy`, which it cannot set): run `terraform apply` after `update`.
+- The rules for coding agents say how a new endpoint answers errors, pages a list and logs; the `incident` skill traces a request by its id.
 - `GET /api/items` answers one page, `{ "items": [], "nextCursor": null }`, instead of the 50 newest items as a list. `?limit=` (20 by default, 100 at most) and `?cursor=` (the `nextCursor` of the page before) ask for more; anything else answers 400. The web and mobile apps have a "Load more" button. `update` leaves the code of an existing project as it is, so its API keeps answering a list; `add mobile expo` brings an app that reads both.
 - The four backends answer every error under `/api` with `{ "statusCode", "message", "error" }`, including 404, 405, 415 and 500. A 500 always says `Internal server error`; the cause is only in the log. Which status a wrong method (404 or 405) or a wrong content type (400 or 415) gets still follows the framework.
 - Every request has an id, returned in `X-Request-Id` and written on each log line of the request. An id sent by the caller is kept when it matches `[A-Za-z0-9_-]{1,64}`. Sentry events carry it as the tag `requestId`.

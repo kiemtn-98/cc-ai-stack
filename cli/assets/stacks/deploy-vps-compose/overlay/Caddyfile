@@ -3,11 +3,17 @@
 {$DOMAIN} {
 	encode gzip zstd
 
+	# ">" replaces what nginx, Next.js or Nuxt already set, so each header is sent once.
 	header {
-		X-Content-Type-Options nosniff
-		Referrer-Policy strict-origin-when-cross-origin
+		>X-Content-Type-Options nosniff
+		>Referrer-Policy strict-origin-when-cross-origin
+		# Scripts are not restricted: Next.js and Nuxt put inline ones in the page.
+		>Content-Security-Policy "frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
 		-Server
 	}
+	# Only over HTTPS, so not while DOMAIN is empty. No subdomains: one of them may still serve plain HTTP.
+	@https protocol https
+	header @https >Strict-Transport-Security "max-age=31536000"
 
 	handle /api/* {
 		reverse_proxy api:3001

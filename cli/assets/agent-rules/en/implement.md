@@ -5,7 +5,7 @@ Run this only when the user asked for implementation. Read the plan, the case ma
 ## Loop
 
 1. Write tests first for the automatable cases. Put the case ID in the test name, e.g. `[TC-07] user cannot view another user's order`. Run them and see them fail for the right reason; a test that passes at once usually checks nothing.
-2. Implement in small steps and run the related tests before moving on.
+2. Implement in small steps and run the related tests before moving on. A new endpoint follows the existing ones: the same error body, a list answered in pages by cursor with a capped `limit`, the logger of the project, never a secret or a request body in a log.
 3. Run typecheck, lint and the tests of the affected part with the project's compact commands. Run everything once before reporting done. Read only the failing output.
 
 ## Keep tests honest
