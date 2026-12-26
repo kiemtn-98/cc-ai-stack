@@ -5,6 +5,11 @@
 
 ## Each release
 
+Before the release pull request, compare the pinned Expo template with
+`npm view expo-template-default@sdk-58 version` and raise `expo-template-default` in
+`cli/assets/stacks/versions.json` when it is behind. The `expo-versions` job of the nightly
+`scaffold-e2e` run fails when Expo expects newer versions than the pinned template installs.
+
 1. Open a pull request "chore: prepare release x.y.z":
    - set the version in `cli/package.json` and `packages/create-cc-ai-stack/package.json`;
    - set `dependencies.cc-ai-stack` of the alias to the same version, then run `pnpm install` to update the lockfile;
