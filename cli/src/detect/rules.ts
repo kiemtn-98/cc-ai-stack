@@ -145,6 +145,11 @@ export const RULES: Rule[] = [
   dep('auth', 'supabase-auth', '@supabase/auth-helpers-nextjs', '@supabase/ssr'),
   dep('auth', 'keycloak', 'keycloak-js', 'keycloak-connect'),
   { field: 'auth', id: 'self-jwt', deps: ['@nestjs/jwt', 'passport-jwt', 'jsonwebtoken', 'pyjwt'], confidence: 'medium' },
+  // Not a "// indirect" line: cloud SDKs and database drivers pull golang-jwt in for their own use.
+  text('auth', 'self-jwt', /(^|\/)go\.mod$/, /golang-jwt\/jwt(\/v\d+)?[ \t]+v[\w.+-]+[ \t]*\r?$/m, { confidence: 'medium' }),
+  text('auth', 'self-jwt', BUILD, /jjwt|java-jwt/, { confidence: 'medium' }),
+  // Spring's JOSE support also serves a resource server, which only checks the tokens of another provider.
+  text('auth', 'self-jwt', BUILD, /^(?![\s\S]*oauth2-resource-server)[\s\S]*spring-security-oauth2-jose/, { confidence: 'medium' }),
   { field: 'auth', id: 'self-session', deps: ['express-session'], confidence: 'medium' },
 
   dep('aiFeatures', 'claude', '@anthropic-ai/sdk', 'anthropic'),

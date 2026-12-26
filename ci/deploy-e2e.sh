@@ -6,38 +6,9 @@
 set -euo pipefail
 
 project=${1:?usage: deploy-e2e.sh <generated-project-dir>}
-here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-work=$(mktemp -d)
-ssh_port=${E2E_SSH_PORT:-2222}
-http_port=${E2E_HTTP_PORT:-8080}
-registry_port=${E2E_REGISTRY_PORT:-5000}
-
-say() { printf '\n==> %s\n' "$*"; }
-fail() { echo "FAIL: $*" >&2; exit 1; }
-cleanup() {
-  status=$?
-  if [ "$status" -ne 0 ]; then docker logs --tail 80 cc-e2e-vps 2>&1 || true; fi
-  docker rm -f cc-e2e-vps cc-e2e-registry > /dev/null 2>&1 || true
-  docker network rm cc-e2e-net > /dev/null 2>&1 || true
-  docker volume rm cc-e2e-vps-docker > /dev/null 2>&1 || true
-  rm -rf "$work"
-  exit "$status"
-}
-trap cleanup EXIT
-
-say "registry and fake VPS"
-ssh-keygen -q -t ed25519 -N '' -f "$work/key"
-docker network create cc-e2e-net > /dev/null
-docker run -d --name cc-e2e-registry --network cc-e2e-net --network-alias registry -p "127.0.0.1:$registry_port:5000" registry:2 > /dev/null
-docker build -q -t cc-e2e-vps "$here/fake-vps" > /dev/null
-docker run -d --name cc-e2e-vps --privileged --network cc-e2e-net -v cc-e2e-vps-docker:/var/lib/docker \
-  -p "127.0.0.1:$ssh_port:22" -p "127.0.0.1:$http_port:80" -e AUTHORIZED_KEY="$(cat "$work/key.pub")" cc-e2e-vps > /dev/null
-
-for _ in $(seq 1 60); do ssh-keyscan -p "$ssh_port" 127.0.0.1 2> /dev/null > "$work/known_hosts" && [ -s "$work/known_hosts" ] && break; sleep 1; done
-[ -s "$work/known_hosts" ] || fail "sshd did not come up"
-ssh_vps() { ssh -i "$work/key" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$work/known_hosts" -p "$ssh_port" deploy@127.0.0.1 "$@"; }
-for _ in $(seq 1 60); do ssh_vps 'docker info > /dev/null 2>&1' && break; sleep 1; done
-ssh_vps 'docker info > /dev/null' || fail "the Docker daemon in the fake VPS did not start"
+# shellcheck source=fake-vps/lib.sh
+source "$(dirname "${BASH_SOURCE[0]}")/fake-vps/lib.sh"
+start_vps
 
 say "build and push two tags"
 cd "$project"
@@ -51,9 +22,6 @@ for app in api web; do
   docker push -q "localhost:$registry_port/app-$app:t2" > /dev/null
 done
 
-export DEPLOY_HOST=127.0.0.1 DEPLOY_PORT=$ssh_port DEPLOY_USER=deploy DEPLOY_PATH=/home/deploy/app
-export IMAGE_PREFIX=registry:5000/app SSH_PRIVATE_KEY SSH_KNOWN_HOSTS
-SSH_PRIVATE_KEY=$(cat "$work/key"); SSH_KNOWN_HOSTS=$(cat "$work/known_hosts")
 deploy() { bash scripts/ci-deploy.sh dev "$1"; }
 base="http://127.0.0.1:$http_port"
 # With the auth module the items need a sign-in. The account is made on whichever server the request reaches.

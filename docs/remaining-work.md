@@ -1,11 +1,11 @@
 # Việc còn lại và độ ưu tiên
 
 - **Trạng thái:** Danh sách việc chưa xong, chờ người dùng chọn
-- **Ngày tạo:** 2026-12-14. **Dọn lần cuối:** 2026-12-26 (xoá các việc đã xong)
+- **Ngày tạo:** 2026-12-14. **Dọn lần cuối:** 2026-12-27 (xoá các việc đã xong)
 - **Nguồn:** `docs/plan-*.md`, `CHANGELOG.md` (mục Unreleased), `git log`, npm
 - **Plan tổng:** [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md)
 
-Số của từng việc giữ nguyên vì các plan khác còn tham chiếu. Đã xoá vì đã xong: #1, #2, #3, #6, #9, #15 và nhật ký thực hiện (xem lại bằng `git log -p docs/remaining-work.md`).
+Số của từng việc giữ nguyên vì các plan khác còn tham chiếu. Đã xoá vì đã xong: #1, #2, #3, #5, #6, #9, #10, #15 và nhật ký thực hiện (xem lại bằng `git log -p docs/remaining-work.md`).
 
 ## 1. Hiện trạng
 
@@ -13,8 +13,9 @@ Số của từng việc giữ nguyên vì các plan khác còn tham chiếu. Đ
 |---|---|
 | Bản trên npm | `0.14.2` (CLI và plugin `cc`, phát hành 2026-12-15) |
 | Đã merge vào `main`, chưa phát hành | 6g (UI, form), 6h (nền tảng backend), 6j (lưu file), 6k (P0–P3) |
-| Đang làm | F-04, F-05 của pilot (branch `fix/ci-artifact-coverage`, chờ review và merge) |
-| 6a auth, 6e metrics, 6f chạy song song | Plan đã duyệt, chưa viết code |
+| Đang làm | Kiểm thử nâng cấp, `adopt`, `add` ([`plan-upgrade-test-gaps.md`](plan-upgrade-test-gaps.md)) |
+| 6a auth | Đã merge (PR #122–#127), chưa phát hành |
+| 6e metrics, 6f chạy song song | Plan đã duyệt, chưa viết code |
 | Pilot A7 | Bản `dev` đã deploy lên server thật (2026-12-16); chưa đóng, xem [`plan-pilot-a7.md`](plan-pilot-a7.md) |
 | Chưa từng kiểm trên môi trường thật | AWS, EAS, Windows |
 
@@ -27,10 +28,8 @@ Số của từng việc giữ nguyên vì các plan khác còn tham chiếu. Đ
 | — | 6k: chạy eval, thử trên thiết bị | **P1** | chưa ước lượng lại | Duyệt chi phí eval; thử số nhiều trên thiết bị (I18N-22) | [`plan-phase-6k-i18n.md`](plan-phase-6k-i18n.md) |
 | — | Phát hành bản tiếp theo | **P1** | 0,25–0,5 | Có (duyệt environment `npm`, 2FA) | Các plan ghi `0.15.0` (6g), `0.16.0` (6h), `0.17.0` (6k) nhưng chưa bản nào ra; cần chốt một hay nhiều bản |
 | 4 | Đóng pilot A7 | **P1** | 0,5–1 | Có (server, dữ liệu) | Còn: rollback trên server, diễn tập khôi phục, chuyển phát hiện thành test hoặc việc theo dõi |
-| 5 | 6a — Auth `self-jwt` (4 backend, web, Expo, `add auth`) | **P1** | 14 | Ít (duyệt PR) | Làm sau 6k. 4 mốc, mỗi mốc một PR |
 | 7 | Chạy thật trên AWS sandbox theo `docs/aws-sandbox-checklist.md` | **P2** | 1–1,5 | Có (tài khoản AWS, ≈ 20 USD) | Chưa kiểm: quyền IAM `CreateDBSnapshot`, `id` của `aws_ecs_service`, `ecs wait`, RAM JVM trên Fargate |
 | 8 | Build thử trên EAS cho Expo | **P2** | 0,5 | Có (`EXPO_TOKEN`, thiết bị) | Cần bundle id và `EXPO_PUBLIC_API_URL` thật |
-| 10 | Kiểm thử còn thiếu: job `upgrade` cho Go và Spring, `adopt` round-trip cho Spring và Go, `add` với FastAPI bằng toolchain thật | **P2** | 1–1,5 | Không | Toàn bộ là test tự động trong repo |
 | 11 | 6f — chạy song song (`cc-ai-stack worktree`) | **P3** | 4,5 | Không | Sau 6a vì cùng đụng compose/env |
 | 12 | 6e — `cc-ai-stack metrics` | **P3** | 2,5 | Không | Sau A7 để có dữ liệu thật |
 | 13 | Tag `v1.0` | **P3** | 0,1 | Có | Điều kiện: #4 đạt đủ tiêu chí |
@@ -41,6 +40,7 @@ Số của từng việc giữ nguyên vì các plan khác còn tham chiếu. Đ
 | Việc | Ưu tiên | Ghi chú |
 |---|---|---|
 | Khai báo "dự án chỉ deploy `dev`" để `update` không đề xuất lại đường `prod` | P2 | Từ pilot: `update` báo xung đột ở `deploy.yml` và runbook mỗi lần. Cần plan riêng |
+| `detect` để `data.db: auto` với dự án Java (driver `postgresql`) và Go dùng `gorm.io/driver/postgres` khi không có file compose | P3 | Thấy khi làm [`plan-upgrade-test-gaps.md`](plan-upgrade-test-gaps.md) |
 | Sửa eval `dev-bugfix-failing-test-first` (0,40 trên `main` lúc ghi) | P2 | Sandbox eval trên máy chạy không chạy được Bash |
 | 6i: giao diện và form cho mobile (Expo) | P2 | Sau 6k để dùng `src/i18n`. Cần plan riêng |
 | Phát hiện từ pilot chưa sửa ở tool (F-03) | P2 | [`plan-pilot-a7.md`](plan-pilot-a7.md) mục 8 |
@@ -55,13 +55,11 @@ Số của từng việc giữ nguyên vì các plan khác còn tham chiếu. Đ
 
 ## 4. Thứ tự đề xuất
 
-1. Merge sửa F-04, F-05, rồi phát hành.
+1. Phát hành bản gồm 6a, 6g, 6h, 6j, 6k (đang hoãn để gom thêm tính năng).
 2. Đóng pilot A7 (#4) song song, rồi quyết định `v1.0` (#13).
-3. Auth (#5).
-4. #7, #8 khi có tài khoản; #10 bất cứ lúc nào.
+3. #7, #8 khi có tài khoản.
 
 ## 5. Việc cần bạn quyết định
 
 1. Gộp 6g, 6h, 6j, 6k thành một bản phát hành hay tách?
-2. Auth (#5) làm trước hay sau `v1.0`?
-3. Có tài khoản AWS sandbox và `EXPO_TOKEN` cho #7, #8 không?
+2. Có tài khoản AWS sandbox và `EXPO_TOKEN` cho #7, #8 không?

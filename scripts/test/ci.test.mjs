@@ -41,5 +41,5 @@ test('[C-NX-07] the nightly run checks the Expo versions in its own job and repo
   const job = workflow.match(/^ {2}expo-versions:\n(?:(?: {4}.*)?\n)+/m)?.[0] ?? '';
   assert.match(job, /if: github\.event_name != 'pull_request'/);
   assert.match(job, /expo install --check/);
-  assert.match(workflow, /needs: \[scaffold, deploy, upgrade, expo-versions\]/);
+  assert.match(workflow, /needs: \[scaffold, deploy, upgrade, deploy-upgrade, expo-versions\]/);
 });
