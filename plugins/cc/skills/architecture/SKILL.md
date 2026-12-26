@@ -14,10 +14,12 @@ Existing approved ADRs stay. A changed decision is a new ADR that supersedes the
 ## Step 2: Decide what needs deciding
 
 1. Fields set to `auto` in the manifest.
-2. Choices the PRD makes questionable (for example realtime needs with only REST declared). Raise them; never change a declared choice silently.
+2. Choices the PRD makes questionable (for example realtime needs with only REST declared, or uploaded files with `data.storage: none`). Raise them; never change a declared choice silently.
 3. `other` choices: read `notes` and check current documentation.
 
 For each open decision with real alternatives, get a comparison of 2-3 options from the `architect` agent (one call may cover several; without subagents, compare yourself). Ask the user to choose with `AskUserQuestion`, recommended option first. If nothing is open, do not spawn the agent.
+
+Files (users upload them or the system produces them): read `references/storage.md` before comparing, and record its rules for the code in the ADR. A PRD without files needs no storage decision.
 
 Live updates (the PRD needs data to change without a reload): pick the simplest way that meets the need and record it in an ADR. Nothing for it is scaffolded.
 
@@ -45,7 +47,7 @@ List the decisions in one line each with the main trade-off, ask for approval, a
 ## Step 5: After explicit approval
 
 1. Mark the ADRs and `docs/architecture.md` `Approved` (vi `Đã duyệt`) with the date.
-2. Replace each decided `auto` in `.claude-stack/project.yaml` with the chosen id. A choice outside the known ids is `other` plus a `notes."<field.path>"` entry. Then run `npx cc-ai-stack doctor`, which rejects an invalid manifest; if the CLI is unavailable, say the manifest was not validated.
+2. In `.claude-stack/project.yaml`, replace each decided `auto`, and each declared value the user approved changing (for example `storage: none` to `local-volume`), with the chosen id. A choice outside the known ids is `other` plus a `notes."<field.path>"` entry. Then run `npx cc-ai-stack doctor`, which rejects an invalid manifest; if the CLI is unavailable, say the manifest was not validated.
 3. Update the project profile in `CLAUDE.md`.
 
 ## Wrap up

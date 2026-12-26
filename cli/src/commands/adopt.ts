@@ -75,12 +75,14 @@ export async function confirmDetection(prompter: Prompter, detection: Detection,
   const ask = new Set(lowFields(detection));
   const answers: Record<string, Value> = {};
   const initial: Record<string, Value> = {};
+  const found: Record<string, string[]> = {};
   for (const question of QUESTIONS) {
     const value = valueAt(manifest, question.field) ?? question.default;
+    found[question.field] = detection.fields[question.field]?.found ?? [];
     if (ask.has(question.field)) initial[question.field] = value;
     else answers[question.field] = value;
   }
-  const state = await askQuestions(prompter, { name: manifest.name, lang }, { answers, initial, notes: manifest.notes });
+  const state = await askQuestions(prompter, { name: manifest.name, lang }, { answers, initial, found, notes: manifest.notes });
   for (const field of state.history) setAt(manifest, field, state.answers[field]!);
   manifest.notes = state.notes;
   return checked(manifest);

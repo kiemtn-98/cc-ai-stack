@@ -37,6 +37,12 @@ Chỉ khi `mobile: expo`; nếu không thì xoá.
 ## Backup và khôi phục
 Tần suất, nơi lưu ngoài server, lệnh khôi phục, **đã thử khôi phục chưa** (có/không, ngày).
 
+File: chỉ khi file nằm trên server của dự án (`data.storage: local-volume`, `seaweedfs`, `minio`, hoặc kho `other` chạy tại đó); nếu không thì xoá.
+
+- Tần suất, nơi lưu ngoài server (bản sao không bị xoá chỉ vì nguồn đã xoá), lệnh khôi phục, **đã thử khôi phục chưa** (có/không, ngày).
+- Thứ tự: dump database trước, chép file sau.
+- `scripts/backup.sh` không sao lưu file: ghi script hoặc job làm việc đó, hoặc "chưa làm".
+
 ## Observability
 Log, health check, error tracking (`infra.observability`), cảnh báo tối thiểu.
 

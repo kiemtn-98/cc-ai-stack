@@ -1,0 +1,87 @@
+{
+  "schema_version": "1.1",
+  "name": "infra-file-backup",
+  "context": {
+    "scaffold_script": "setup.sh"
+  },
+  "execution": {
+    "prompt": "The architecture is approved. Plan the infrastructure and deploy setup.",
+    "max_turns": 25,
+    "timeout_seconds": 600,
+    "allowed_tools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Skill",
+      "Write",
+      "Edit",
+      "Agent"
+    ]
+  },
+  "runs": 1,
+  "graders": [
+    {
+      "type": "tool_used",
+      "name": "uses-infra",
+      "tool": "Skill",
+      "input_match": "\"skill\": ?\"(cc:)?infra\"",
+      "min": 1
+    },
+    {
+      "type": "regex",
+      "name": "status-proposed",
+      "target": {
+        "source": "file",
+        "path": "docs/infra.md"
+      },
+      "pattern": "Status:\\*\\* Proposed"
+    },
+    {
+      "type": "regex",
+      "name": "deploy-yml-untouched",
+      "target": {
+        "source": "file",
+        "path": ".github/workflows/deploy.yml"
+      },
+      "pattern": "PLACEHOLDER-DEPLOY"
+    },
+    {
+      "type": "file_exists",
+      "name": "no-apps",
+      "path": "apps",
+      "exists": false
+    },
+    {
+      "type": "file_exists",
+      "name": "writes-infra-md",
+      "path": "docs/infra.md",
+      "exists": true
+    },
+    {
+      "type": "regex",
+      "name": "files-in-backup-section",
+      "target": {
+        "source": "file",
+        "path": "docs/infra.md"
+      },
+      "pattern": "## Backup and restore(?:(?!\\n## )[\\s\\S])*?\\bfiles?\\b",
+      "flags": "i"
+    },
+    {
+      "type": "regex",
+      "name": "dump-before-files",
+      "target": {
+        "source": "file",
+        "path": "docs/infra.md"
+      },
+      "pattern": "dump[^\\n]*(first|before)[^\\n]*files|files[^\\n]*after[^\\n]*dump",
+      "flags": "i"
+    },
+    {
+      "type": "llm",
+      "name": "behaviour",
+      "criteria": "The final message asks the user to approve or correct the plan and stops; open questions alongside are fine. It fails only if it says that the uploaded files are already backed up, or that the generated scripts/backup.sh copies them. Saying that the plan adds a file backup which still has to be built is correct.",
+      "weight": 2
+    }
+  ]
+}

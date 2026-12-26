@@ -24,7 +24,7 @@ export const IDS = {
   cache: ['redis', 'valkey'],
   queue: ['bullmq', 'rabbitmq', 'kafka', 'nats'],
   search: ['meilisearch', 'opensearch', 'elasticsearch', 'pgvector', 'qdrant'],
-  storage: ['s3', 'r2', 'minio', 'gcs'],
+  storage: ['local-volume', 's3', 'r2', 'minio', 'gcs', 'seaweedfs'],
   auth: [
     'self-jwt', 'self-session', 'better-auth', 'authjs', 'keycloak', 'clerk', 'auth0',
     'supabase-auth', 'firebase-auth', 'cognito',

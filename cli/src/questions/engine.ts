@@ -30,8 +30,11 @@ const holds = (requires: Condition | Condition[] | undefined, answers: Answers):
 
 export const isVisible = (question: Question, answers: Answers): boolean => holds(question.requires, answers);
 
-export const choices = (question: Question, answers: Answers): Choice[] => [
-  ...(question.options ?? []).filter((o) => holds(o.requires, answers)).map((option) => ({ id: option.id, option })),
+/** `keep` is a value the project already has: a retired option is offered only then. */
+export const choices = (question: Question, answers: Answers, keep?: Value): Choice[] => [
+  ...(question.options ?? [])
+    .filter((o) => holds(o.requires, answers) && (!o.retired || [keep].flat().includes(o.id)))
+    .map((option) => ({ id: option.id, option })),
   ...(question.extra ?? []).map((id) => ({ id })),
 ];
 

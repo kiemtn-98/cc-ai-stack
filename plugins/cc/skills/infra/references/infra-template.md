@@ -37,6 +37,12 @@ Only with `mobile: expo`; delete otherwise.
 ## Backup and restore
 Frequency, off-server location, restore command, **restore tested?** (yes/no, date).
 
+Files: only when they are kept on the project's own server (`data.storage: local-volume`, `seaweedfs`, `minio`, or an `other` store run there); delete otherwise.
+
+- Frequency, off-server location (copies are not deleted just because the source was), restore command, **restore tested?** (yes/no, date).
+- Order: database dump first, files after.
+- `scripts/backup.sh` does not back up files: the script or job that does, or "not built yet".
+
 ## Observability
 Logs, health check, error tracking (`infra.observability`), minimum alerts.
 

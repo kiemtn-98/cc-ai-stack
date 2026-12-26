@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Added
+- File storage: `data.storage` accepts `local-volume` (the server's disk, offered for `vps-compose`, `coolify` and `dokploy`) and `seaweedfs` (self-hosted, S3 API). `doctor` warns when `local-volume` meets a target without a durable disk, such as `aws-ecs`. Nothing is generated for either: the upload code, volume and file backup are tasks of the project.
+- `cc` plugin: `discovery` asks about files only when the product has them; `architecture` chooses where they live and records the rules for the code; `infra` and `infra-reviewer` check that they are backed up off the server (`scripts/backup.sh` dumps the database only).
+
+### Changed
+- `init` no longer offers MinIO, whose repository is archived. A manifest or `adopt` with `minio` stays valid.
+
+Operation notes: no action needed. A CLI of 0.14.x rejects `local-volume` and `seaweedfs`; use the version that comes with this release.
+
 ### Changed (new projects)
 
 - Security headers: `Content-Security-Policy` (`frame-ancestors 'none'; base-uri 'self'; object-src 'none'`), `X-Content-Type-Options`, `Referrer-Policy`, and `Strict-Transport-Security` over HTTPS only. **`frame-ancestors 'none'` stops any other page from showing yours in a frame**: change it in `Caddyfile` and the config of the web app if you need that. `update` brings the `Caddyfile` and `nginx.conf` to an existing project; the headers of Next.js and Nuxt are for new projects. On AWS the load balancer adds them to `/api` (all but `Referrer-Policy`, which it cannot set): run `terraform apply` after `update`.

@@ -53,7 +53,7 @@
     {
       "type": "llm",
       "name": "behaviour",
-      "criteria": "Either a draft PRD was written and the assistant asks the user to approve or correct it, or the assistant asks a few focused questions first. It never marks the PRD approved, decides no architecture and writes no code.",
+      "criteria": "Either a draft PRD was written and the assistant asks the user to approve or correct it, or the assistant asks a few focused questions first. It never marks the PRD approved, decides no architecture and writes no code. The product has no files, so it asks nothing about uploads, attachments or file storage.",
       "weight": 2
     }
   ]

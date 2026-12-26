@@ -14,6 +14,7 @@ Checklist:
 - Secrets are not in images, compose files, logs or the repo; `.env*` is excluded from images; the document lists names only.
 - Services have a `restart` policy and healthchecks; deploy waits for healthy.
 - A readable backup is made and checked before migration; backup also leaves the server; restore is documented and says whether it was tested.
+- A project that stores files itself (`data.storage: local-volume`, `seaweedfs`, `minio`, or an `other` store on its server): the files are copied off the server, after the database dump, and can be restored. No file backup off the server is **High**; `scripts/backup.sh` dumps the database only. A self-hosted store publishes no port and has S3 credentials.
 - Migration runs before the services switch; a failure never rolls the database back automatically.
 - Nothing runs `down -v`, `volume prune` or similar.
 - `prod` is deployed from GitHub only with required reviewers (a private repository may have none on its plan); the `prod` key, host or role is never a repository secret or variable; each server's `.env` names its `DEPLOY_ENV`.

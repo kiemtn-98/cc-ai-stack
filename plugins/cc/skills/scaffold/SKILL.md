@@ -54,7 +54,7 @@ Fix failures with the `dev-bugfix` approach. Never weaken or skip a test, lower 
 
 - Check that "Commands" in the project profile of `CLAUDE.md` matches what ran; correct it.
 - Report each step as passed, failed or not run, with test counts and coverage.
-- List what was declared but not generated as the first backlog tasks.
+- List what was declared but not generated as the first backlog tasks. The task for `data.storage` covers the volume or bucket, write access for the container's user, size limits, backup and a tried restore.
 - Ask before committing. The commit must include the lockfile, because CI installs with `--frozen-lockfile`.
 
 ## Wrap up
