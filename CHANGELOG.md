@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- Expo: the pinned template is now `expo-template-default` 58.0.41, so `pnpm --filter mobile run doctor` passes again on a new project (`react-native-worklets` 0.13.3). Operation note: a project generated earlier keeps its own `apps/mobile/package.json`, which `update` does not overwrite; run `npx expo install --fix` in `apps/mobile`.
+
 ## 0.14.2
 
 ### Changed (action needed on existing projects)
