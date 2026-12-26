@@ -1,0 +1,9 @@
+{
+  "target": "apps/web",
+  "package": {
+    "dependencies": {
+      "@tanstack/vue-form": "1.33.6",
+      "zod": "4.6.7"
+    }
+  }
+}

@@ -86,6 +86,8 @@ export const RULES: Rule[] = [
   dep('frontend.state', 'tanstack-query', '@tanstack/react-query', '@tanstack/vue-query'),
   dep('frontend.state', 'tanstack-router', '@tanstack/react-router'),
   dep('frontend.state', 'zustand', 'zustand'),
+  dep('frontend.forms', 'react-hook-form', 'react-hook-form'),
+  dep('frontend.forms', 'tanstack-form', '@tanstack/react-form', '@tanstack/vue-form'),
 
   dep('data.orm', 'prisma', 'prisma', '@prisma/client'),
   file('data.orm', 'prisma', PRISMA),

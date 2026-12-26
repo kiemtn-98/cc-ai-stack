@@ -1,6 +1,6 @@
 # Plan: Giai đoạn 6g — UI, form và skill giao diện cho web
 
-- **Trạng thái:** P0 và P1 đã triển khai 2026-12-26 (nhánh `feat/web-ui-foundation`, chưa commit); P2, P3, phát hành chưa làm
+- **Trạng thái:** P0, P1 đã triển khai (PR #110); P2 đã triển khai 2026-12-26 (nhánh `feat/web-forms`); P3, phát hành chưa làm
 - **Ngày tạo:** 2026-12-15
 - **Plan tổng:** [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md) (giai đoạn 6)
 - **Liên quan:** [`plan-phase-6-auth.md`](plan-phase-6-auth.md) (màn đăng nhập sẽ dùng lại phần này), [`plan-pilot-a7.md`](plan-pilot-a7.md)
@@ -344,3 +344,54 @@ Sau khi sửa: sáu biến thể (React, React không `shadcn`, Next.js, Next.js
 Next.js render sẵn form ở server, nên bấm Add trước khi React hydrate chỉ submit form thường và mất dữ liệu (lỗi có từ trước; API nhận 4 `POST` cho 5 test thêm item). Đã tái hiện bằng cách làm chậm JavaScript. `item-form.tsx` giờ khoá ô nhập và nút cho tới khi sẵn sàng, như bản Vue, có test SSR.
 
 **P2:** `item-form` của pack `forms-react` và `forms-vue` phải giữ cờ này.
+
+## 10. Kết quả P2 (2026-12-26)
+
+### Đã làm
+
+- Trường `frontend.forms` (`react-hook-form`, `tanstack-form`, `none`; thiếu thì là `none`), có ở catalog, schema, `detect`, 9 preset.
+- Pack `forms-react` và `forms-vue`: thay ô form, thêm `schema.ts` (zod), unit test và `e2e/forms.spec.ts`.
+- CI: thêm `nest-react-noforms` và `nest-react-bare` để đủ 4 tổ hợp của FM-08.
+
+### Khác với thiết kế
+
+- Mỗi thư viện chỉ được gợi ý ở framework có pack. TanStack Form cho React (chỉ có khi `detect` hoặc viết tay) được báo là chưa sinh.
+- Giữ `maxlength="200"` nên gõ hay dán quá dài bị cắt, không báo lỗi; giới hạn trong schema là lớp chặn thứ hai.
+- Schema đếm theo UTF-16: chặt hơn hoặc bằng server (100 emoji là tối đa).
+- Không cần thêm chuỗi i18n: nhãn câu hỏi nằm trong catalog.
+- Đổi kỳ vọng test cũ: danh sách pack (`fastapi`, `gin`, `spring`), so sánh preset Vue với React, golden của `detect`, snapshot; `scaffold-web-ui` đặt `forms: none` và UI-07 xét thêm `frontend.forms`.
+
+### Test
+
+| Nhóm | Kết quả |
+|---|---|
+| CLI (`pnpm test`) | 1222/1222 (100%); coverage statements 96,97%, branches 92,58%, functions 98,47%, lines 98,39% |
+| Project sinh ra: lint, typecheck, unit, build | Đạt 7 biến thể: Next.js, Next.js không `shadcn`, React, React không form (có và không `shadcn`), Vue, Nuxt |
+| Coverage form trong project sinh | `item-form`/`ItemForm`, `schema.ts`: 100% |
+| e2e Playwright | 7/7 biến thể: Next.js 8/8, Next.js không `shadcn` 8/8, React 7/7, Vue 7/7, Nuxt 8/8, hai bản không form 5/5; `smoke.spec.ts` không sửa |
+| Round 2 (Chrome, React) | Lỗi cạnh ô nhập, focus, thêm item, toast; console không có lỗi của app |
+| Round 3 (Playwright, React và Nuxt) | 320 px sáng/tối, server 500 giữ nội dung, gửi 3 lần liền chỉ 1 `POST`, bấm trước khi tải xong script |
+
+Round 3 phát hiện nút Add lệch 3 px khi form báo lỗi (bản shadcn); đã sửa bằng cách đặt ô nhập và nút chung một hàng, đo lại lệch 0 px. Không thêm test lưu cho lỗi hiển thị này.
+
+Case: FM-01..08 đạt (FM-08 đạt ở máy, hai job CI mới chưa chạy lần nào).
+
+**Chưa test:** image Docker và compose, `scaffold-e2e` trên CI, `forms.spec.ts` với backend FastAPI, Spring, Gin, preset Expo, biến thể Sentry, Next.js không form.
+
+### Review độc lập
+
+| # | Phát hiện | Xử lý |
+|---|---|---|
+| 1 | CI: 4 dòng đổi web sang Vue/Nuxt vẫn giữ `forms: react-hook-form`, nên không chạy `forms-vue` | Sửa workflow. Test chạy đúng đoạn lệnh sửa manifest cho từng dòng matrix |
+| 2, 3 | `forms.spec.ts` chạy axe khi chưa tắt transition, chỉ ở theme sáng | Tắt transition, chạy cả sáng và tối |
+| 4 | Bấm đúp chậm khi API trả nhanh có thể hiện "Enter a title." sau khi đã lưu (suy luận từ code) | Không sửa: gửi ô trống báo lỗi là đúng thiết kế |
+| 5 | `CLAUDE.md` của project không ghi thư viện form | Thêm vào dòng Frontend, có test |
+| 6 | `schema.ts`, `forms.spec.ts` của hai pack có thể lệch nhau | Test so sánh hai file |
+
+Bổ sung thêm test dán ký tự NUL vào form (FM-02).
+
+Sau khi sửa: CLI 1247/1247 (100%), coverage không đổi (96,97 / 92,58 / 98,47 / 98,39). Next.js, Next.js không `shadcn`, React, Vue, Nuxt đạt lint, typecheck, unit, build; e2e 43/43 (9, 9, 8, 8, 9). Không chạy lại hai biến thể không form vì không dùng pack form.
+
+### Lưu ý vận hành
+
+- Không có biến môi trường hay migration mới. CHANGELOG (bước phát hành) phải ghi: CLI cũ không đọc được manifest có `frontend.forms`.

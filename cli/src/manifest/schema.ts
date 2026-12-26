@@ -25,7 +25,7 @@ const schema = z.strictObject({
   }),
   language: pick(IDS.language),
   backend: z.strictObject({ framework: pick(IDS.backend), api: pickMany(IDS.api) }),
-  frontend: z.strictObject({ framework: pick(IDS.frontend), ui: pickMany(IDS.ui), state: pickMany(IDS.state) }),
+  frontend: z.strictObject({ framework: pick(IDS.frontend), ui: pickMany(IDS.ui), state: pickMany(IDS.state), forms: pick(IDS.forms).default('none') }),
   mobile: pick(IDS.mobile),
   data: z.strictObject({
     db: pick(IDS.db),

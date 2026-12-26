@@ -17,6 +17,8 @@ const manifestFor = (framework: string, ui: Ui = ['tailwind']) => {
   const manifest = loadPreset('nest-next-pg', { name: 'demo', lang: 'en' });
   manifest.frontend.framework = framework as Manifest['frontend']['framework'];
   manifest.frontend.ui = ui;
+  // The form library belongs to one framework: scaffold-web-forms.test.ts covers it.
+  manifest.frontend.forms = 'none';
   return manifest;
 };
 
@@ -90,6 +92,12 @@ describe('web UI', () => {
           manifest.frontend[field.split('.')[1] as 'ui' | 'state'] = [id] as never;
           expect(planScaffold(manifest).later.filter((l) => l.startsWith('frontend.')), `${framework} ${id}`).toEqual([]);
         }
+      }
+      const question = QUESTIONS.find((q) => q.field === 'frontend.forms')!;
+      for (const { id } of choices(question, { 'frontend.framework': framework }).filter((c) => tested('frontend.forms').includes(c.id))) {
+        const manifest = manifestFor(framework);
+        manifest.frontend.forms = id as Manifest['frontend']['forms'];
+        expect(planScaffold(manifest).later.filter((l) => l.startsWith('frontend.')), `${framework} ${id}`).toEqual([]);
       }
     }
   });

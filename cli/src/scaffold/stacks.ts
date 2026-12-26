@@ -47,6 +47,8 @@ export type WebPack = {
   common: string;
   /** Set when shadcn/ui can be generated: the stylesheet it writes to, and whether components run on the server. */
   shadcn?: { css: string; rsc: boolean };
+  /** The form library with a tested pack, which replaces the plain item form. */
+  forms: { id: string; pack: string };
   sentry: {
     pack: string;
     /** Environment variable holding the DSN that is built into the web bundle. */
@@ -216,6 +218,7 @@ export const WEBS: Record<string, WebPack> = {
     },
     pack: 'ts-nextjs',
     common: 'web-common',
+    forms: { id: 'react-hook-form', pack: 'forms-react' },
     shadcn: { css: 'src/app/globals.css', rsc: true },
     sentry: { pack: 'sentry-nextjs', dsnVariable: 'NEXT_PUBLIC_SENTRY_DSN' },
     port: '3000',
@@ -224,6 +227,7 @@ export const WEBS: Record<string, WebPack> = {
     generator: { name: 'create-vite', args: ['web', '--template', 'react-ts', '--eslint', '--no-immediate', '--no-interactive'] },
     pack: 'ts-react-vite',
     common: 'web-common',
+    forms: { id: 'react-hook-form', pack: 'forms-react' },
     shadcn: { css: 'src/index.css', rsc: false },
     sentry: { pack: 'sentry-react-vite', dsnVariable: 'VITE_SENTRY_DSN' },
     port: '80',
@@ -233,6 +237,7 @@ export const WEBS: Record<string, WebPack> = {
     generator: { name: 'create-vue', args: ['web', '--ts', '--eslint', '--vitest', '--bare'] },
     pack: 'ts-vue-vite',
     common: 'web-common-vue',
+    forms: { id: 'tanstack-form', pack: 'forms-vue' },
     sentry: { pack: 'sentry-vue', dsnVariable: 'VITE_SENTRY_DSN' },
     port: '80',
     // It only switches between Vue 2 and 3, and Vue 3 is what it ships with.
@@ -246,6 +251,7 @@ export const WEBS: Record<string, WebPack> = {
     },
     pack: 'ts-nuxt',
     common: 'web-common-vue',
+    forms: { id: 'tanstack-form', pack: 'forms-vue' },
     sentry: { pack: 'sentry-nuxt', dsnVariable: 'NUXT_PUBLIC_SENTRY_DSN' },
     port: '3000',
     allowBuilds: "\n  # Only needed for Vue 2.\n  vue-demi: false\n  # Ships prebuilt binaries.\n  esbuild: false",

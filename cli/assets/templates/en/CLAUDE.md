@@ -17,7 +17,7 @@ The declared stack is in `.claude-stack/project.yaml`. Read it instead of guessi
 
 - **Type:** {{type}} ({{language}})
 {{#if backend.framework}}- **Backend:** {{backend.framework}}{{#if backend.api}}, API: {{backend.api}}{{/if}}
-{{/if}}{{#if frontend.framework}}- **Frontend:** {{frontend.framework}}{{#if frontend.ui}}, {{frontend.ui}}{{/if}}{{#if frontend.state}}, {{frontend.state}}{{/if}}
+{{/if}}{{#if frontend.framework}}- **Frontend:** {{frontend.framework}}{{#if frontend.ui}}, {{frontend.ui}}{{/if}}{{#if frontend.state}}, {{frontend.state}}{{/if}}{{#if frontend.forms}}, {{frontend.forms}}{{/if}}
 {{/if}}{{#if mobile}}- **Mobile:** {{mobile}}
 {{/if}}{{#if data.db}}- **Data:** {{data.db}}{{#if data.orm}} with {{data.orm}}{{/if}}
 {{/if}}{{#if data.cache}}- **Services (cache):** {{data.cache}}

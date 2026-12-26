@@ -50,7 +50,7 @@ describe('Gin scaffold plan', () => {
       const plan = planScaffold(preset((m) => { m.frontend.framework = framework as Manifest['frontend']['framework']; }));
       expect(plan.unsupported).toEqual([]);
       expect(plan.packs).toEqual([
-        'monorepo-turbo', 'go-gin', 'pg-gorm-goose', webPack, 'web-e2e', ...(framework === 'vue-vite' || framework === 'nuxt' ? ['web-common-vue'] : ['web-common', 'ui-shadcn']),
+        'monorepo-turbo', 'go-gin', 'pg-gorm-goose', webPack, 'web-e2e', ...(framework === 'vue-vite' || framework === 'nuxt' ? ['web-common-vue'] : ['web-common', 'ui-shadcn', 'forms-react']),
         'infra-vps-compose', 'deploy-vps-compose', 'ci-github', 'deploy-github-vps',
       ]);
       expect(plan.steps.map((s) => s.app)).toEqual(['web']);

@@ -72,6 +72,7 @@ export function planScaffold(manifest: Manifest): Plan {
   const webMobile = manifest.type === 'web-mobile';
   const target = TARGETS[manifest.infra.target];
   const shadcn = frontend.ui.includes('shadcn') ? web.shadcn : undefined;
+  const forms = frontend.forms === web.forms.id ? web.forms.pack : undefined;
   // Realtime comes on top of REST and has no pack: the REST part is still generated.
   const restApi = backend.api.includes('rest') && backend.api.every((id) => id === 'rest' || id === 'realtime');
   const required: [string, unknown, string[]][] = [
@@ -112,6 +113,7 @@ export function planScaffold(manifest: Manifest): Plan {
     // Tailwind is part of every web pack.
     ['frontend.ui', frontend.ui.filter((id) => id !== 'tailwind' && !(id === 'shadcn' && shadcn))],
     ['frontend.state', frontend.state.filter((id) => id !== 'tanstack-query')],
+    ['frontend.forms', forms ? [] : [frontend.forms]],
     ['aiFeatures', [manifest.aiFeatures]],
     ['infra.target (no deploy pipeline is generated)', target ? [] : [manifest.infra.target]],
     ['infra.iac', target?.requiresIac ? [] : [manifest.infra.iac]],
@@ -178,6 +180,7 @@ export function planScaffold(manifest: Manifest): Plan {
       ...(mobile ? [mobile.pack] : []),
       // Replaces the plain components of the web app.
       ...(shadcn ? ['ui-shadcn'] : []),
+      ...(forms ? [forms] : []),
       'infra-vps-compose',
       ...(sentry ? [api.sentry.pack, web.sentry.pack, ...(mobile ? [mobile.sentry.pack] : [])] : []),
       ...(target?.packs ?? []),

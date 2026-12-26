@@ -17,7 +17,7 @@ Stack đã khai báo nằm ở `.claude-stack/project.yaml`. Đọc file này th
 
 - **Loại:** {{type}} ({{language}})
 {{#if backend.framework}}- **Backend:** {{backend.framework}}{{#if backend.api}}, API: {{backend.api}}{{/if}}
-{{/if}}{{#if frontend.framework}}- **Frontend:** {{frontend.framework}}{{#if frontend.ui}}, {{frontend.ui}}{{/if}}{{#if frontend.state}}, {{frontend.state}}{{/if}}
+{{/if}}{{#if frontend.framework}}- **Frontend:** {{frontend.framework}}{{#if frontend.ui}}, {{frontend.ui}}{{/if}}{{#if frontend.state}}, {{frontend.state}}{{/if}}{{#if frontend.forms}}, {{frontend.forms}}{{/if}}
 {{/if}}{{#if mobile}}- **Mobile:** {{mobile}}
 {{/if}}{{#if data.db}}- **Dữ liệu:** {{data.db}}{{#if data.orm}} với {{data.orm}}{{/if}}
 {{/if}}{{#if data.cache}}- **Dịch vụ (cache):** {{data.cache}}
