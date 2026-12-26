@@ -1,5 +1,6 @@
 #!/bin/sh
 # Fails when the statement coverage of coverage.out is below the threshold of the manifest.
+# Go's cover tool counts statements only, so there is no threshold for branches or functions.
 # main.go only wires the packages together and is not measured.
 set -eu
 

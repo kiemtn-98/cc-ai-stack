@@ -506,3 +506,42 @@ describe('cc-ai-stack update on a Spring Boot project', () => {
     expect(read(root, 'apps/api/mvnw')).toBe(latest);
   });
 });
+
+describe('cc-ai-stack update and the CI workflow that uploaded an artifact', () => {
+  const CI = '.github/workflows/ci.yml';
+  const UPLOAD = '      - uses: actions/upload-artifact@v4\n        if: failure()\n        with:\n          name: playwright-report\n';
+  // The last step of the job "test" as an older version wrote it.
+  const uploading = (current: string) => current.replace(/ {6}# The page as it was[\s\S]*?\|\| true\n/, UPLOAD);
+
+  it('[CA-03] replaces an untouched one', async () => {
+    const root = await project();
+    const latest = read(root, CI);
+    asOlder(root, CI, uploading);
+    expect(read(root, CI)).toContain('upload-artifact');
+    commit(root);
+    expect(await run(root)).toBe(0);
+    expect(read(root, CI)).toBe(latest);
+  });
+
+  it('[CA-03] reports a conflict for a step the user changed', async () => {
+    const root = await project();
+    asOlder(root, CI, uploading);
+    commit(root);
+    write(root, CI, read(root, CI).replace('name: playwright-report', 'name: mine'));
+    commit(root);
+    expect(await run(root)).toBe(2);
+    expect(read(root, CI)).toContain('<<<<<<<');
+    expect(read(root, CI)).toContain('name: mine');
+  });
+
+  it('[CA-03] leaves a changed step alone when the older version cannot be found', async () => {
+    const root = await project();
+    asOlder(root, CI, uploading);
+    const mine = read(root, CI).replace('name: playwright-report', 'name: mine');
+    write(root, CI, mine);
+    commit(root);
+    expect(await run(root)).toBe(0);
+    expect(read(root, CI)).toBe(mine);
+    expect(text()).toContain(CI);
+  });
+});
