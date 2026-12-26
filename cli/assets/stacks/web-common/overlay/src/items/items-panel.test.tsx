@@ -6,16 +6,25 @@ import { ItemsPanel } from './items-panel';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
+const page = (items: unknown[], nextCursor: string | null = null) => ({ items, nextCursor });
+
 // A tiny in-memory API behind fetch.
-function stubApi(options: { listFails?: boolean; createFails?: boolean } = {}) {
-  const items: { id: number; title: string }[] = [];
-  const fetch = vi.fn(async (_url: string, init?: RequestInit) => {
+function stubApi(options: { listFails?: boolean; createFails?: boolean; seed?: string[]; failMore?: number } = {}) {
+  // Newest first, as the API answers them.
+  const items = (options.seed ?? []).map((title, index) => ({ id: index + 1, title })).reverse();
+  let failures = options.failMore ?? 0;
+  const fetch = vi.fn(async (url: string, init?: RequestInit) => {
     if (init?.method === 'POST') {
       if (options.createFails) return json({}, 500);
-      items.push({ id: items.length + 1, ...JSON.parse(String(init.body)) });
-      return json(items.at(-1), 201);
+      items.unshift({ id: items.length + 1, ...JSON.parse(String(init.body)) });
+      return json(items[0], 201);
     }
-    return options.listFails ? json({}, 502) : json(items);
+    if (options.listFails) return json({}, 502);
+    const cursor = new URL(url, 'http://localhost').searchParams.get('cursor');
+    if (cursor && failures-- > 0) return json({}, 502);
+    // Two per page here, so that a few items make several pages.
+    const rest = items.filter((item) => !cursor || item.id < Number(cursor));
+    return json(page(rest.slice(0, 2), rest.length > 2 ? String(rest[1]!.id) : null));
   });
   vi.stubGlobal('fetch', fetch);
   return fetch;
@@ -71,7 +80,7 @@ describe('ItemsPanel', () => {
         saved = true;
         return json({ id: 1, title: 'slow' }, 201);
       }
-      return saved ? new Promise<Response>(() => {}) : json([]);
+      return saved ? new Promise<Response>(() => {}) : json(page([]));
     }));
     render(<ItemsPanel />);
     await screen.findByText('No items yet.');
@@ -90,12 +99,12 @@ describe('ItemsPanel', () => {
       }
       // The first load was asked before the save and answers after it, with the old list.
       if (!answers.length) return new Promise<Response>((resolve) => answers.push(resolve));
-      return json(items);
+      return json(page(items));
     }));
     render(<ItemsPanel />);
     await userEvent.type(screen.getByLabelText('New item'), 'early{Enter}');
     await vi.waitFor(() => expect(items).toHaveLength(1));
-    answers[0]!(json([]));
+    answers[0]!(json(page([])));
     expect(await screen.findByText('early')).toBeTruthy();
   });
 
@@ -126,6 +135,38 @@ describe('ItemsPanel', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('Could not add the item.');
     // What was typed stays, so the user can try again.
     expect((screen.getByLabelText('New item') as HTMLInputElement).value).toBe('x');
+  });
+
+  it('[PG-04] loads more until the last page', async () => {
+    const fetch = stubApi({ seed: ['one', 'two', 'three'] });
+    render(<ItemsPanel />);
+    await screen.findByText('three');
+    expect(screen.queryByText('one')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Load more' }));
+    expect(await screen.findByText('one')).toBeTruthy();
+    expect(screen.getByText('three')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull();
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual(['/api/items', '/api/items?cursor=2']);
+  });
+
+  it('[PG-04] offers no more on a single page', async () => {
+    stubApi({ seed: ['one', 'two'] });
+    render(<ItemsPanel />);
+    await screen.findByText('two');
+    expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull();
+  });
+
+  it('[PG-04] keeps the list when the next page fails, and tries again', async () => {
+    // The query tries twice on its own.
+    stubApi({ seed: ['one', 'two', 'three'], failMore: 2 });
+    render(<ItemsPanel />);
+    await screen.findByText('three');
+    await userEvent.click(screen.getByRole('button', { name: 'Load more' }));
+    expect((await screen.findByRole('alert', undefined, { timeout: 5000 })).textContent).toBe('Could not load more items.');
+    expect(screen.getByText('three')).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Load more' }));
+    expect(await screen.findByText('one')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('reports an unreachable API', async () => {

@@ -1,6 +1,6 @@
 'use client';
 
-import { QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -12,7 +12,12 @@ function Items() {
   const queryClient = useQueryClient();
   // isPending only updates on the next render, too late for a double click.
   const sending = useRef(false);
-  const items = useQuery({ queryKey: ['items'], queryFn: listItems });
+  const items = useInfiniteQuery({
+    queryKey: ['items'],
+    queryFn: ({ pageParam }) => listItems(pageParam),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => page.nextCursor ?? undefined,
+  });
   const add = useMutation({
     mutationFn: ({ title }: { title: string; clear: () => void }) => createItem(title),
     onSettled: () => {
@@ -42,7 +47,19 @@ function Items() {
           <AlertDescription>Could not add the item.</AlertDescription>
         </Alert>
       )}
-      <ItemList items={items.data} loading={items.isPending} failed={items.isError} />
+      <ItemList
+        items={items.data?.pages.flatMap((page) => page.items)}
+        loading={items.isPending}
+        failed={items.isError && !items.isFetchNextPageError}
+        more={{
+          available: items.hasNextPage,
+          // Also while the list is read again after an addition: a new request would cancel that one.
+          busy: items.isFetching,
+          loading: items.isFetchingNextPage,
+          failed: items.isFetchNextPageError,
+          load: () => void items.fetchNextPage(),
+        }}
+      />
     </div>
   );
 }

@@ -55,10 +55,10 @@ class ApiIT {
 
         mvc.perform(get("/api/items"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].title").value("first"))
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].title").value("first"))
                 // ISO 8601 with a time zone, and the time is now.
-                .andExpect(jsonPath("$[0].createdAt")
+                .andExpect(jsonPath("$.items[0].createdAt")
                         .value(org.hamcrest.Matchers.matchesPattern(".*(Z|[+-]\\d\\d:\\d\\d)$")))
                 .andExpect(result -> {
                     String body = result.getResponse().getContentAsString();
@@ -101,12 +101,22 @@ class ApiIT {
     }
 
     @Test
-    void listsAtMost50ItemsNewestFirst() throws Exception {
-        for (int i = 1; i <= 52; i++) {
-            create("{\"title\":\"item " + i + "\"}");
+    void pg02WalksEveryPageAlsoWhileItemsAreAdded() throws Exception {
+        for (int i = 1; i <= 5; i++) {
+            create("{\"title\":\"" + i + "\"}");
         }
-        mvc.perform(get("/api/items"))
-                .andExpect(jsonPath("$.length()").value(50))
-                .andExpect(jsonPath("$[0].title").value("item 52"));
+        var seen = new java.util.ArrayList<String>();
+        String cursor = null;
+        do {
+            var request = get("/api/items").param("limit", "2");
+            if (cursor != null) {
+                request.param("cursor", cursor);
+            }
+            String body = mvc.perform(request).andReturn().getResponse().getContentAsString();
+            seen.addAll(com.jayway.jsonpath.JsonPath.read(body, "$.items[*].title"));
+            cursor = com.jayway.jsonpath.JsonPath.read(body, "$.nextCursor");
+            create("{\"title\":\"late\"}");
+        } while (cursor != null);
+        org.assertj.core.api.Assertions.assertThat(seen).containsExactly("5", "4", "3", "2", "1");
     }
 }

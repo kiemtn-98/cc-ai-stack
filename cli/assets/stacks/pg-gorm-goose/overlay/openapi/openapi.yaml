@@ -22,16 +22,33 @@ paths:
                 $ref: '#/components/schemas/Health'
   /api/items:
     get:
-      summary: List the 50 newest items
+      summary: List items, newest first
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: cursor
+          in: query
+          description: The nextCursor of the previous page. Do not build one.
+          schema:
+            type: string
       responses:
         '200':
-          description: The items, newest first
+          description: One page of items
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Item'
+                $ref: '#/components/schemas/ItemPage'
+        '400':
+          description: Bad Request. The limit is out of range or the cursor is not one of this API.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
     post:
       summary: Create an item
       requestBody:
@@ -77,6 +94,17 @@ components:
         createdAt:
           type: string
           format: date-time
+    ItemPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Item'
+        nextCursor:
+          type: [string, 'null']
+          description: Null on the last page.
     CreateItem:
       type: object
       required: [title]

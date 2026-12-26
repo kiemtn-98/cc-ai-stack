@@ -7,18 +7,26 @@ import ItemsPanel from './ItemsPanel.vue';
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
 type Item = { id: number; title: string };
-type Options = { items?: Item[]; listFails?: boolean; createStatus?: number; offline?: boolean };
+type Options = { items?: Item[]; listFails?: boolean; createStatus?: number; offline?: boolean; failMore?: number };
+
+const page = (items: unknown[], nextCursor: string | null = null) => ({ items, nextCursor });
 
 // A tiny in-memory API behind fetch.
-function stubApi({ items = [], listFails, createStatus, offline }: Options = {}) {
-  const fetch = vi.fn(async (_url: string, init?: RequestInit) => {
+function stubApi({ items = [], listFails, createStatus, offline, failMore = 0 }: Options = {}) {
+  let failures = failMore;
+  const fetch = vi.fn(async (url: string, init?: RequestInit) => {
     if (init?.method === 'POST') {
       if (offline) throw new TypeError('fetch failed');
       if (createStatus) return json({}, createStatus);
-      items.push({ id: items.length + 1, ...JSON.parse(String(init.body)) });
-      return json(items.at(-1), 201);
+      items.unshift({ id: items.length + 1, ...JSON.parse(String(init.body)) });
+      return json(items[0], 201);
     }
-    return listFails ? json({}, 502) : json(items);
+    if (listFails) return json({}, 502);
+    const cursor = new URL(url, 'http://localhost').searchParams.get('cursor');
+    if (cursor && failures-- > 0) return json({}, 502);
+    // Two per page here, so that a few items make several pages.
+    const rest = items.filter((item) => !cursor || item.id < Number(cursor));
+    return json(page(rest.slice(0, 2), rest.length > 2 ? String(rest[1]!.id) : null));
   });
   vi.stubGlobal('fetch', fetch);
   return fetch;
@@ -78,7 +86,7 @@ describe('ItemsPanel', () => {
         saved = true;
         return json({ id: 1, title: 'slow' }, 201);
       }
-      return saved ? new Promise<Response>(() => {}) : json([]);
+      return saved ? new Promise<Response>(() => {}) : json(page([]));
     }));
     await render();
     await shows('No items yet.');
@@ -96,12 +104,12 @@ describe('ItemsPanel', () => {
       }
       // The first load was asked before the save and answers after it, with the old list.
       if (!answers.length) return new Promise<Response>((resolve) => answers.push(resolve));
-      return json(items);
+      return json(page(items));
     }));
     await render();
     await submit('early');
     await vi.waitFor(() => expect(items).toHaveLength(1));
-    answers[0]!(json([]));
+    answers[0]!(json(page([])));
     await shows('early');
   });
 
@@ -152,6 +160,43 @@ describe('ItemsPanel', () => {
     expect(wrapper.get('button').element.disabled).toBe(false);
     // What was typed stays, so the user can try again.
     expect(wrapper.get('input').element.value).toBe('x');
+  });
+
+  // Newest first, as the API answers them.
+  const three = () => [{ id: 3, title: 'three' }, { id: 2, title: 'two' }, { id: 1, title: 'one' }];
+  const loadMore = () => wrapper.findAll('button').find((button) => button.text() === 'Load more');
+
+  it('[PG-04] loads more until the last page', async () => {
+    const fetch = stubApi({ items: three() });
+    await render();
+    await shows('three');
+    expect(wrapper.text()).not.toContain('one');
+    await loadMore()!.trigger('click');
+    await shows('one');
+    expect(wrapper.text()).toContain('three');
+    expect(loadMore()).toBeUndefined();
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual(['/api/items', '/api/items?cursor=2']);
+  });
+
+  it('[PG-04] offers no more on a single page', async () => {
+    stubApi({ items: three().slice(1) });
+    await render();
+    await shows('two');
+    expect(loadMore()).toBeUndefined();
+  });
+
+  it('[PG-04] keeps the list when the next page fails, and tries again', async () => {
+    // The query tries twice on its own.
+    stubApi({ items: three(), failMore: 2 });
+    await render();
+    await shows('three');
+    await loadMore()!.trigger('click');
+    await shows('Could not load more items.');
+    expect(wrapper.text()).toContain('three');
+    expect(wrapper.text()).not.toContain('Could not reach the API.');
+    await loadMore()!.trigger('click');
+    await shows('one');
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
   });
 
   it('reports an unreachable API', async () => {

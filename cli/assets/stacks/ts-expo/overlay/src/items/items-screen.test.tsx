@@ -4,17 +4,25 @@ import { ItemsScreen } from './items-screen';
 
 const json = (body: unknown, status = 200) => ({ ok: status < 400, status, json: async () => body });
 
-// A tiny in-memory API behind fetch.
-function stubApi(options: { listFails?: boolean; createFails?: boolean; offline?: boolean; seed?: string[] } = {}) {
-  const items = (options.seed ?? []).map((title, index) => ({ id: index + 1, title }));
-  const fetch = jest.fn(async (_url: string, init?: RequestInit) => {
+type Options = { listFails?: boolean; createFails?: boolean; offline?: boolean; seed?: string[]; failMore?: number };
+
+// A tiny in-memory API behind fetch, newest first.
+function stubApi(options: Options = {}) {
+  const items = (options.seed ?? []).map((title, index) => ({ id: index + 1, title })).reverse();
+  let failures = options.failMore ?? 0;
+  const fetch = jest.fn(async (url: string, init?: RequestInit) => {
     if (init?.method === 'POST') {
       if (options.offline) throw new TypeError('Network request failed');
       if (options.createFails) return json({}, 400);
-      items.push({ id: items.length + 1, ...JSON.parse(String(init.body)) });
-      return json(items.at(-1), 201);
+      items.unshift({ id: items.length + 1, ...JSON.parse(String(init.body)) });
+      return json(items[0], 201);
     }
-    return options.listFails ? json({}, 502) : json([...items]);
+    if (options.listFails) return json({}, 502);
+    const cursor = /cursor=(\d+)/.exec(url)?.[1];
+    if (cursor && failures-- > 0) return json({}, 502);
+    // Two per page here, so that a few items make several pages.
+    const rest = items.filter((item) => !cursor || item.id < Number(cursor));
+    return json({ items: rest.slice(0, 2), nextCursor: rest.length > 2 ? String(rest[1]!.id) : null });
   });
   globalThis.fetch = fetch as unknown as typeof globalThis.fetch;
   return fetch;
@@ -84,6 +92,40 @@ describe('ItemsScreen', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not add the item.');
     await fireEvent.press(screen.getByRole('button', { name: 'Add' }));
     expect(posts(fetch)).toHaveLength(2);
+  });
+
+  const loadMore = () => screen.queryByRole('button', { name: 'Load more' });
+
+  it('[PG-04] loads more until the last page', async () => {
+    const fetch = stubApi({ seed: ['one', 'two', 'three'] });
+    await render(<ItemsScreen />);
+    await screen.findByText('three');
+    expect(screen.queryByText('one')).toBeNull();
+    await fireEvent.press(loadMore()!);
+    expect(await screen.findByText('one')).toBeTruthy();
+    expect(screen.getByText('three')).toBeTruthy();
+    expect(loadMore()).toBeNull();
+    expect(fetch.mock.calls[1]![0]).toBe('http://localhost:3001/api/items?cursor=2');
+  });
+
+  it('[PG-04] keeps the list when the next page fails, and tries again', async () => {
+    // The query tries twice on its own.
+    stubApi({ seed: ['one', 'two', 'three'], failMore: 2 });
+    await render(<ItemsScreen />);
+    await screen.findByText('three');
+    await fireEvent.press(loadMore()!);
+    expect(await screen.findByRole('alert', {}, { timeout: 5000 })).toHaveTextContent('Could not load more items.');
+    expect(screen.getByText('three')).toBeTruthy();
+    await fireEvent.press(loadMore()!);
+    expect(await screen.findByText('one')).toBeTruthy();
+  });
+
+  // "cc-ai-stack add mobile expo" also adds the app to a project whose API still answers a plain list.
+  it('shows the list of an API without pages', async () => {
+    globalThis.fetch = jest.fn(async () => json([{ id: 1, title: 'old' }])) as unknown as typeof globalThis.fetch;
+    await render(<ItemsScreen />);
+    expect(await screen.findByText('old')).toBeTruthy();
+    expect(loadMore()).toBeNull();
   });
 
   it('reports an unreachable API', async () => {

@@ -121,11 +121,15 @@ func TestCreatesAndListsAnItem(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer response.Body.Close()
-	var listed []struct {
-		Title     string `json:"title"`
-		CreatedAt string `json:"createdAt"`
+	var page struct {
+		Items []struct {
+			Title     string `json:"title"`
+			CreatedAt string `json:"createdAt"`
+		} `json:"items"`
 	}
-	if err := json.NewDecoder(response.Body).Decode(&listed); err != nil || len(listed) != 1 || listed[0].Title != "first" {
+	err = json.NewDecoder(response.Body).Decode(&page)
+	listed := page.Items
+	if err != nil || len(listed) != 1 || listed[0].Title != "first" {
 		t.Fatalf("got %v (%v)", listed, err)
 	}
 	if !regexp.MustCompile(`Z$`).MatchString(listed[0].CreatedAt) {
@@ -154,19 +158,38 @@ func TestRejectsInvalidInputAndStoresNothing(t *testing.T) {
 	}
 }
 
-func TestListsAtMost50ItemsNewestFirst(t *testing.T) {
+// [PG-02] Every page, without repeating or missing an item, also while items are added.
+func TestWalksEveryPage(t *testing.T) {
 	s := newStack(t)
-	for i := 1; i <= 52; i++ {
-		s.post(t, fmt.Sprintf(`{"title":"item %d"}`, i))
+	for i := 1; i <= 5; i++ {
+		s.post(t, fmt.Sprintf(`{"title":"%d"}`, i))
 	}
-	response, err := http.Get(s.http.URL + "/api/items")
-	if err != nil {
-		t.Fatal(err)
+	var seen []string
+	for query := "?limit=2"; query != ""; {
+		response, err := http.Get(s.http.URL + "/api/items" + query)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var page struct {
+			Items      []struct{ Title string }
+			NextCursor *string
+		}
+		err = json.NewDecoder(response.Body).Decode(&page)
+		response.Body.Close()
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, item := range page.Items {
+			seen = append(seen, item.Title)
+		}
+		query = ""
+		if page.NextCursor != nil {
+			query = "?limit=2&cursor=" + *page.NextCursor
+		}
+		s.post(t, `{"title":"late"}`)
 	}
-	defer response.Body.Close()
-	var listed []struct{ Title string }
-	if err := json.NewDecoder(response.Body).Decode(&listed); err != nil || len(listed) != 50 || listed[0].Title != "item 52" {
-		t.Fatalf("got %d items, first %v (%v)", len(listed), listed[0], err)
+	if strings.Join(seen, " ") != "5 4 3 2 1" {
+		t.Fatalf("got %v", seen)
 	}
 }
 

@@ -40,16 +40,17 @@ func Routes(store Store) func(api *gin.RouterGroup) {
 
 func list(store Store) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		items, err := store.List(c.Request.Context())
+		before, limit, refused := pageRequest(c)
+		if refused != nil {
+			server.Fail(c, refused.status, refused.message)
+			return
+		}
+		rows, err := store.List(c.Request.Context(), before, limit+1)
 		if err != nil {
 			internalError(c, err)
 			return
 		}
-		out := make([]response, len(items))
-		for i, item := range items {
-			out[i] = toResponse(item)
-		}
-		c.JSON(http.StatusOK, out)
+		c.JSON(http.StatusOK, toPage(rows, limit))
 	}
 }
 
