@@ -5,12 +5,14 @@ import { useTemplateRef } from 'vue';
 import UiButton from '../components/ui/UiButton.vue';
 import UiInput from '../components/ui/UiInput.vue';
 import UiSpinner from '../components/ui/UiSpinner.vue';
+import { useT, type MessageKey } from '../i18n';
 import { itemSchema } from './schema';
 
 defineProps<{ ready: boolean; sending: boolean }>();
 // "clear" empties the form; call it once the item is saved.
 const emit = defineEmits<{ submit: [title: string, clear: () => void] }>();
 
+const t = useT();
 const element = useTemplateRef('element');
 const form = useForm({
   defaultValues: { title: '' },
@@ -26,7 +28,7 @@ const form = useForm({
     <form.Field name="title">
       <template #default="{ field, state }">
         <div class="flex flex-col gap-2">
-          <label for="title" class="text-sm font-medium">New item</label>
+          <label for="title" class="text-sm font-medium">{{ t('items.newItem') }}</label>
           <!-- The button shares the row of the input, so an error below cannot move it. -->
           <div class="flex gap-2">
             <UiInput
@@ -41,11 +43,11 @@ const form = useForm({
             <UiButton type="submit" :disabled="!ready || sending">
               <UiSpinner v-if="sending" />
               <Plus v-else aria-hidden="true" />
-              Add
+              {{ t('items.add') }}
             </UiButton>
           </div>
           <div v-if="state.meta.errors.length" id="title-error" role="alert" class="text-destructive text-sm">
-            {{ state.meta.errors[0]?.message }}
+            {{ t(state.meta.errors[0]?.message as MessageKey) }}
           </div>
         </div>
       </template>

@@ -63,7 +63,11 @@ async function planFiles(input: AddInput): Promise<UpdatePlan & { outdated: bool
     const [recorded, base] = [managed.files[path], previous.get(path)];
     return recorded !== undefined && base !== undefined && recorded !== hashOf(base);
   });
-  return { ...(await planUpdate(root, { managed, rendered: changed, retired: [], previous })), outdated };
+  // A changed screen reads its text from "src/i18n", which a project of an older version does not have yet.
+  const messages = changed.some(({ path }) => path.startsWith('apps/web/src/'))
+    ? rendered(to, code).filter(({ path }) => path.startsWith('apps/web/src/i18n/') && readText(root, path) === undefined && !changed.some((file) => file.path === path))
+    : [];
+  return { ...(await planUpdate(root, { managed, rendered: [...changed, ...messages], retired: [], previous })), outdated };
 }
 
 /** An adopted project only gets its own block or the bot config; its other files are not the tool's. */

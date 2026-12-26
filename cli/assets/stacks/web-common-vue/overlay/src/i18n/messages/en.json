@@ -1,0 +1,29 @@
+{
+  "common": {
+    "loading": "Loading…"
+  },
+  "error": {
+    "title": "Something went wrong",
+    "retry": "Try again"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "home": "Back to the home page"
+  },
+  "items": {
+    "newItem": "New item",
+    "add": "Add",
+    "added": "Item added.",
+    "addFailed": "Could not add the item.",
+    "unreachable": "Could not reach the API.",
+    "empty": "No items yet.",
+    "title": "Title",
+    "loadMore": "Load more",
+    "loadMoreFailed": "Could not load more items."
+  },
+  "form": {
+    "titleRequired": "Enter a title.",
+    "titleTooLong": "Use at most 200 characters.",
+    "titleNul": "Remove the NUL character."
+  }
+}

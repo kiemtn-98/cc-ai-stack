@@ -1,9 +1,11 @@
 import { QueryClient, QueryClientProvider, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useT } from '../i18n';
 import { createItem, listItems } from './api';
 
 function Items() {
+  const t = useT();
   const queryClient = useQueryClient();
   const [title, setTitle] = useState('');
   // isPending only updates on the next render, too late for a double tap.
@@ -36,8 +38,8 @@ function Items() {
     <View style={styles.screen}>
       <View style={styles.row}>
         <TextInput
-          accessibilityLabel="New item"
-          placeholder="New item"
+          accessibilityLabel={t('items.newItem')}
+          placeholder={t('items.newItem')}
           value={title}
           maxLength={200}
           onChangeText={setTitle}
@@ -45,24 +47,24 @@ function Items() {
           style={styles.input}
         />
         <Pressable accessibilityRole="button" disabled={add.isPending} onPress={submit} style={styles.button}>
-          <Text style={styles.buttonText}>Add</Text>
+          <Text style={styles.buttonText}>{t('items.add')}</Text>
         </Pressable>
       </View>
-      {add.isError && <Text role="alert">Could not add the item.</Text>}
-      {items.isPending && <Text>Loading…</Text>}
-      {items.isError && !items.isFetchNextPageError && <Text role="alert">Could not reach the API.</Text>}
-      {listed?.length === 0 && <Text>No items yet.</Text>}
+      {add.isError && <Text role="alert">{t('items.addFailed')}</Text>}
+      {items.isPending && <Text>{t('common.loading')}</Text>}
+      {items.isError && !items.isFetchNextPageError && <Text role="alert">{t('items.unreachable')}</Text>}
+      {listed?.length === 0 && <Text>{t('items.empty')}</Text>}
       <FlatList
         data={listed}
         keyExtractor={(item) => String(item.id)}
         renderItem={({ item }) => <Text style={styles.item}>{item.title}</Text>}
         ListFooterComponent={
           <>
-            {items.isFetchNextPageError && <Text role="alert">Could not load more items.</Text>}
+            {items.isFetchNextPageError && <Text role="alert">{t('items.loadMoreFailed')}</Text>}
             {items.hasNextPage && (
               // Also while the list is read again after an addition: a new request would cancel that one.
               <Pressable accessibilityRole="button" disabled={items.isFetching} onPress={() => void items.fetchNextPage()} style={styles.button}>
-                <Text style={styles.buttonText}>{items.isFetchingNextPage ? 'Loading…' : 'Load more'}</Text>
+                <Text style={styles.buttonText}>{items.isFetchingNextPage ? t('common.loading') : t('items.loadMore')}</Text>
               </Pressable>
             )}
           </>

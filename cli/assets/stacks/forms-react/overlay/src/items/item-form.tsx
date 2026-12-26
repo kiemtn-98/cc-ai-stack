@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
+import { useT, type MessageKey } from '@/i18n';
 import { itemSchema, type ItemValues } from './schema';
 
 type Props = {
@@ -28,11 +29,12 @@ export function ItemForm({ sending, onSubmit }: Props) {
   // A server-rendered page is visible before it works: typing or submitting then would be lost.
   const ready = useReady();
   const invalid = Boolean(errors.title);
+  const t = useT();
 
   return (
     <form noValidate onSubmit={handleSubmit(({ title }) => onSubmit(title, () => reset()))}>
       <Field>
-        <FieldLabel htmlFor="title">New item</FieldLabel>
+        <FieldLabel htmlFor="title">{t('items.newItem')}</FieldLabel>
         {/* The button shares the row of the input, so an error below cannot move it. */}
         <div className="flex gap-2">
           <Input
@@ -45,10 +47,10 @@ export function ItemForm({ sending, onSubmit }: Props) {
           />
           <Button type="submit" disabled={!ready || sending}>
             {sending ? <Spinner aria-hidden="true" /> : <Plus aria-hidden="true" />}
-            Add
+            {t('items.add')}
           </Button>
         </div>
-        {invalid && <FieldError id="title-error">{errors.title?.message}</FieldError>}
+        {invalid && <FieldError id="title-error">{t(errors.title?.message as MessageKey)}</FieldError>}
       </Field>
     </form>
   );
