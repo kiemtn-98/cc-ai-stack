@@ -75,6 +75,20 @@ describe('cc-ai-stack add sentry', () => {
     },
   );
 
+  // The pages Sentry adds read their text from "src/i18n", which a project of an older version does not have.
+  it('[I18N-30] brings src/i18n to a project generated before it existed', async () => {
+    const root = await project();
+    rmSync(join(root, 'apps/web/src/i18n'), { recursive: true });
+    const managed = managedOf(root);
+    for (const path of Object.keys(managed.files)) if (path.startsWith('apps/web/src/i18n/')) delete managed.files[path];
+    write(root, '.claude-stack/managed.json', `${JSON.stringify(managed, null, 2)}\n`);
+    commit(root);
+    expect(await run(root, 'sentry')).toBe(0);
+    expect(read(root, 'apps/web/src/app/global-error.tsx')).toContain("from '../i18n'");
+    expect(has(root, 'apps/web/src/i18n/index.ts')).toBe(true);
+    expect(has(root, 'apps/web/src/i18n/messages/en.json')).toBe(true);
+  });
+
   it('[C-ADD-02] merges into a file the user changed', async () => {
     const root = await project();
     write(root, APP, `${read(root, APP)}// mine\n`);

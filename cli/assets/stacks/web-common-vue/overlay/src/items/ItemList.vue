@@ -4,6 +4,7 @@ import UiButton from '../components/ui/UiButton.vue';
 import UiCard from '../components/ui/UiCard.vue';
 import UiSkeleton from '../components/ui/UiSkeleton.vue';
 import UiSpinner from '../components/ui/UiSpinner.vue';
+import { useT } from '../i18n';
 import type { Item } from './api';
 
 defineProps<{
@@ -17,22 +18,23 @@ defineProps<{
   moreFailed: boolean;
 }>();
 defineEmits<{ loadMore: [] }>();
+const t = useT();
 </script>
 
 <template>
-  <UiAlert v-if="failed" variant="destructive">Could not reach the API.</UiAlert>
+  <UiAlert v-if="failed" variant="destructive">{{ t('items.unreachable') }}</UiAlert>
   <div v-if="loading" role="status" class="flex flex-col gap-2">
-    <span class="sr-only">Loading…</span>
+    <span class="sr-only">{{ t('common.loading') }}</span>
     <UiSkeleton class="h-9" />
     <UiSkeleton class="h-9" />
     <UiSkeleton class="h-9" />
   </div>
-  <p v-if="items && items.length === 0" class="text-muted-foreground py-6 text-center text-sm">No items yet.</p>
+  <p v-if="items && items.length === 0" class="text-muted-foreground py-6 text-center text-sm">{{ t('items.empty') }}</p>
   <UiCard v-if="items?.length">
     <table class="w-full text-sm">
       <thead>
         <tr class="border-b">
-          <th class="text-muted-foreground p-2 text-left font-medium">Title</th>
+          <th class="text-muted-foreground p-2 text-left font-medium">{{ t('items.title') }}</th>
         </tr>
       </thead>
       <tbody>
@@ -42,9 +44,9 @@ defineEmits<{ loadMore: [] }>();
       </tbody>
     </table>
   </UiCard>
-  <UiAlert v-if="moreFailed" variant="destructive">Could not load more items.</UiAlert>
+  <UiAlert v-if="moreFailed" variant="destructive">{{ t('items.loadMoreFailed') }}</UiAlert>
   <UiButton v-if="hasMore" class="self-center" :disabled="busy" @click="$emit('loadMore')">
     <UiSpinner v-if="loadingMore" aria-hidden="true" />
-    Load more
+    {{ t('items.loadMore') }}
   </UiButton>
 </template>

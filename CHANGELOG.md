@@ -13,6 +13,7 @@ Operation notes: no action needed. A CLI of 0.14.x rejects `local-volume` and `s
 
 ### Changed (new projects)
 
+- The web and mobile apps read every text of their screens from `src/i18n` (`messages/en.json`), so another language can be added without touching a screen. No new dependency, and the text on screen is the same. The 404 page of Nuxt now sets `<html lang>`.
 - Security headers: `Content-Security-Policy` (`frame-ancestors 'none'; base-uri 'self'; object-src 'none'`), `X-Content-Type-Options`, `Referrer-Policy`, and `Strict-Transport-Security` over HTTPS only. **`frame-ancestors 'none'` stops any other page from showing yours in a frame**: change it in `Caddyfile` and the config of the web app if you need that. `update` brings the `Caddyfile` and `nginx.conf` to an existing project; the headers of Next.js and Nuxt are for new projects. On AWS the load balancer adds them to `/api` (all but `Referrer-Policy`, which it cannot set): run `terraform apply` after `update`.
 - The rules for coding agents say how a new endpoint answers errors, pages a list and logs; the `incident` skill traces a request by its id.
 - `GET /api/items` answers one page, `{ "items": [], "nextCursor": null }`, instead of the 50 newest items as a list. `?limit=` (20 by default, 100 at most) and `?cursor=` (the `nextCursor` of the page before) ask for more; anything else answers 400. The web and mobile apps have a "Load more" button. `update` leaves the code of an existing project as it is, so its API keeps answering a list; `add mobile expo` brings an app that reads both.

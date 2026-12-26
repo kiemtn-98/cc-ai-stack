@@ -1,0 +1,14 @@
+{
+  "common": {
+    "loading": "Loading…"
+  },
+  "items": {
+    "newItem": "New item",
+    "add": "Add",
+    "addFailed": "Could not add the item.",
+    "unreachable": "Could not reach the API.",
+    "empty": "No items yet.",
+    "loadMore": "Load more",
+    "loadMoreFailed": "Could not load more items."
+  }
+}

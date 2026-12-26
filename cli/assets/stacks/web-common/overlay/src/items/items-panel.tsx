@@ -4,11 +4,13 @@ import { QueryClient, QueryClientProvider, useInfiniteQuery, useMutation, useQue
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { useT } from '@/i18n';
 import { createItem, listItems } from './api';
 import { ItemForm } from './item-form';
 import { ItemList } from './item-list';
 
 function Items() {
+  const t = useT();
   const queryClient = useQueryClient();
   // isPending only updates on the next render, too late for a double click.
   const sending = useRef(false);
@@ -25,7 +27,7 @@ function Items() {
     },
     onSuccess: async (_item, { clear }) => {
       clear();
-      toast.success('Item added.');
+      toast.success(t('items.added'));
       // A first load still on its way was asked before the save: without this, its old answer would be kept.
       await queryClient.cancelQueries({ queryKey: ['items'] });
       return queryClient.invalidateQueries({ queryKey: ['items'] });
@@ -44,7 +46,7 @@ function Items() {
       />
       {add.isError && (
         <Alert variant="destructive">
-          <AlertDescription>Could not add the item.</AlertDescription>
+          <AlertDescription>{t('items.addFailed')}</AlertDescription>
         </Alert>
       )}
       <ItemList

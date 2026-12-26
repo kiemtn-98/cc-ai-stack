@@ -1,6 +1,6 @@
 # Plan: Giai đoạn 6k — Đa ngôn ngữ cho app web và mobile
 
-- **Trạng thái:** Đã duyệt 2026-12-15 theo đề xuất (Q1–Q6, mục 8), chưa triển khai
+- **Trạng thái:** Đã duyệt 2026-12-15 theo đề xuất (Q1–Q6, mục 8); P0 và P1 đã triển khai 2026-12-26 (branch `feat/i18n-seam`, đã review độc lập); P2, P3 chưa làm
 - **Ngày tạo:** 2026-12-15
 - **Plan tổng:** [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md) (giai đoạn 6)
 - **Liên quan:** [`plan-phase-6g-web-ui.md`](plan-phase-6g-web-ui.md) (phải xong trước), [`plan-phase-6h-backend-foundation.md`](plan-phase-6h-backend-foundation.md) (định dạng lỗi), [`plan-phase-6-auth.md`](plan-phase-6-auth.md) (màn đăng nhập), 6i (giao diện mobile, chưa có plan)
@@ -201,6 +201,8 @@ Sau 6g, màn mẫu đã có các biến thể có/không shadcn và có/không f
 | I18N-15 | Lỗi API: hiện câu đã dịch, không lộ `message` tiếng Anh | P0 | Unit trong dự án sinh |
 | I18N-16 | Có cả i18n, Sentry, shadcn, form: lint, typecheck, build, test đạt | P0 | CI |
 | I18N-17 | Bố cục không tràn ở 320 px với cả hai ngôn ngữ; nút đổi dùng được bằng bàn phím, có nhãn | P1 | e2e |
+| I18N-18 | Mọi khoá màn hình gọi đều có trong `en.json` của app, không thừa | P0 | Unit |
+| I18N-19 | Khoá không có câu (ví dụ viết câu thường trong schema) thì hiện chính khoá, màn không sập | P0 | Unit |
 | I18N-20 | Mobile: máy `vi-VN`, `en-US`, `fr-FR` ra `vi`, `en`, mặc định | P0 | Unit trong dự án sinh |
 | I18N-21 | Mobile: đổi ngôn ngữ khi app ở nền (Android) thì chữ đổi khi quay lại | P1 | Unit, thử tay |
 | I18N-22 | Số nhiều, ngày, số đúng trên Hermes, Android và iOS | P0 | **Thử tay, cần máy thật hoặc máy ảo** |
@@ -239,4 +241,69 @@ Duyệt plan không phải yêu cầu triển khai. Đã cập nhật phiên b�
 
 ## 10. Kết quả
 
-Chưa triển khai. P0 chưa làm.
+### 10.1 P1: điểm nối `src/i18n` (2026-12-26)
+
+**Đã làm**
+
+- `apps/web/src/i18n` (bản React và Vue) và `apps/mobile/src/i18n`: `index.ts` (`useT`, `messages`, `MessageKey`, `locale` ở web) và `messages/en.json`. Không thêm gói nào.
+- Mọi màn, trang lỗi, trang 404 lấy chữ qua `src/i18n`. `<html lang>` ở Next.js và Nuxt lấy từ `locale`; `index.html` của Vite giữ `lang="en"` cho tới khi có pack i18n.
+- Schema zod của hai pack form trả **khoá dịch**, form dịch khi hiển thị (mục 3 chưa nói tới).
+- Nuxt có thêm `src/i18n/head.ts`, dùng ở `app.vue` và `error.vue`. Sửa luôn lỗi có sẵn: trang 404 của Nuxt có `<html lang="">`.
+- `scaffold-i18n.test.ts`: I18N-04, I18N-07 (quét chữ cứng), I18N-08 (lang của Nuxt), I18N-18, I18N-19. I18N-05 thuộc P2.
+
+**Test**
+
+| Mức | Kết quả |
+|---|---|
+| Unit CLI | xem mục 10.3 |
+| Dự án thật: Next.js + Expo + Sentry, React bản không shadcn không form, Vue, Nuxt | lint, typecheck, test, build đạt cả bốn |
+| e2e Playwright với API và Postgres thật | 63 pass, 0 fail, 12 skip (mỗi dự án 3) |
+| Claude in Chrome (Next.js, Vue) | báo lỗi ô trống, thêm mục, toast đúng |
+| Playwright MCP (Next.js, Vue, rộng 320 px) | ô trống, chuỗi có `{}` và thẻ HTML hiện nguyên văn, "Load more", API chết; không tràn ngang, không lỗi console ngoài lỗi cố ý gây ra |
+
+Chưa test: `docker compose build` ở máy này (CI chạy); Expo trên máy thật hoặc máy ảo.
+
+Nhãn `aria-label="Loading"` của `Spinner` (component thư viện trong `components/ui`) vẫn là tiếng Anh. Màn hiện tại luôn đặt `aria-hidden`, nên không đọc ra. P2 quyết định có đổi không.
+
+### 10.2 P0: thử (2026-12-26)
+
+| Thử | Kết quả | Việc cho P2, P3 |
+|---|---|---|
+| `next-intl` 4.17.3, `output: standalone`, `rewrites`, `proxy.ts` | Đạt. `/` tiếng Việt, `/en` tiếng Anh dù `Accept-Language: en`; `/vi` 307 về `/`; `/fr` 404; `/api/*` và file tĩnh không bị chen; không lỗi hydrate | Thêm `'@swc/core': false` vào `allowBuilds`, không có thì `pnpm install` **fail**. Đặt `localeCookie: false` |
+| Next.js: `global-error.tsx` (bản không Sentry) dùng `ErrorFallback`, mà `ErrorFallback` gọi hook ở ngoài provider | Chưa thử lỗi thật; theo cách `next-intl` hoạt động thì sẽ throw | P2 bọc provider riêng cho `global-error` qua `src/i18n`, có test |
+| `@nuxtjs/i18n` 10.8.0 và `routeRules` | Đạt định tuyến và proxy `/api`. `/vi` trả 404 (khác Next.js) | `vue-i18n` phải là dependency trực tiếp. `error.vue` đã dùng `documentHead()`, pack chỉ thay `head.ts` |
+| Test Vue khi có `vue-i18n` | Test mount cần plugin qua `setupFiles`; test SSR (`createSSRApp`) vẫn fail | Pack i18n ghi đè file test SSR |
+| `use-intl` 4.16.2 với React + Vite | 30/30 test, typecheck, build đạt | Test cần `setupFiles` thay `useTranslations` |
+| `use-intl` trên Expo | typecheck, `expo export` đạt; Jest fail cho tới khi thêm `use-intl|intl-messageformat|@formatjs/|@schummar/|icu-minify` vào `transformIgnorePatterns` | Ghép với phần của `sentry-expo` |
+| `Intl.PluralRules` trên Hermes | Tài liệu `doc/IntlAPIs.md` của Hermes không liệt kê `PluralRules`. Chưa chạy trên Hermes (máy không có emulator) | `i18n-expo` thêm `@formatjs/intl-pluralrules`; I18N-22 vẫn phải thử tay |
+| `react/jsx-no-literals` | `eslint-plugin-react` 7.37.5 chưa nhận ESLint 10 của template Vite | **Không dùng.** React dựa vào quy tắc trong skill và test I18N-07 của CLI |
+| `@intlify/vue-i18n/no-raw-text` 4.5.1 | Nhận ESLint 10, không báo nhầm trên các màn; mặc định không bắt `placeholder` | Bật trong pack i18n của Vue và Nuxt, cấu hình thêm thuộc tính |
+
+Test của dự án sinh còn so chữ tiếng Anh. P2 đổi sang `messages.…` để chạy được khi mặc định là `vi` hoặc chỉ có `vi`.
+
+### 10.3 Số liệu
+
+| Bộ test | Kết quả |
+|---|---|
+| Unit và tích hợp CLI | 1325/1325 (100%), trước khi làm: 1286/1286 |
+| Hook của plugin | 328/328 |
+| Script phát hành | 30/30 |
+| typecheck, lint, `validate` | đạt (`gitleaks` không cài nên bước đó bị bỏ qua) |
+
+Coverage `cli/`: statements 96,99%, branches 92,78%, functions 98,48%, lines 98,4%, không giảm so với trước. Coverage đo code TypeScript của CLI, không đo code trong các pack.
+
+### 10.4 Review độc lập PR 1 (2026-12-26)
+
+| # | Phát hiện | Xử lý |
+|---|---|---|
+| 1 | `add sentry` trên dự án cũ ghi `global-error.tsx` import `src/i18n` chưa có | Đã sửa: `add` tạo `src/i18n` còn thiếu; import đường dẫn tương đối vì dự án 0.14.2 chưa có alias `@` trong `vitest.config`. Kiểm thật với dự án sinh bằng `cc-ai-stack@0.14.2`: lint, typecheck, test, build đạt |
+| 2 | Khoá lạ làm form sập lúc render | Đã sửa: hiện chính khoá; schema dùng `satisfies MessageKey` |
+| 3 | Bộ quét I18N-07 bỏ sót nhiều dạng chữ cứng | Đã bổ sung. Vẫn không bắt được chữ gán vào biến rồi mới hiển thị |
+| 4 | `lang` của Nuxt chỉ được so chuỗi mã nguồn | Thêm kiểm tra trong `not-found.spec.ts`, đã chạy trên dự án Nuxt thật |
+| 5 | Nhãn I18N-05 dùng sai case | Đổi thành I18N-18 |
+
+### 10.5 Chú ý khi phát hành
+
+- Không cần thêm biến môi trường hay migration.
+- `update` không đổi code trong `apps/*/src` của dự án cũ.
+- `add sentry` trên dự án Next.js cũ tạo thêm `apps/web/src/i18n`.

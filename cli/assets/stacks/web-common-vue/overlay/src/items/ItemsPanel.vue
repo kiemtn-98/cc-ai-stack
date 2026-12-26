@@ -3,10 +3,12 @@ import { QueryClient, useInfiniteQuery, useMutation } from '@tanstack/vue-query'
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { toast } from 'vue-sonner';
 import UiAlert from '../components/ui/UiAlert.vue';
+import { useT } from '../i18n';
 import { createItem, listItems } from './api';
 import ItemForm from './ItemForm.vue';
 import ItemList from './ItemList.vue';
 
+const t = useT();
 // Passed to the hooks directly, so the panel needs no plugin and works in any app and in tests.
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1 } } });
 // A server-rendered page is visible before it works: typing or submitting then would be lost.
@@ -40,7 +42,7 @@ const add = useMutation(
     },
     onSuccess: async (_item, { clear }) => {
       clear();
-      toast.success('Item added.');
+      toast.success(t('items.added'));
       // A first load still on its way was asked before the save: without this, its old answer would be kept.
       await queryClient.cancelQueries({ queryKey: ['items'] });
       return queryClient.invalidateQueries({ queryKey: ['items'] });
@@ -60,7 +62,7 @@ function submit(title: string, clear: () => void) {
 <template>
   <section class="flex flex-col gap-4">
     <ItemForm :ready="ready" :sending="isAdding" @submit="submit" />
-    <UiAlert v-if="addFailed" variant="destructive">Could not add the item.</UiAlert>
+    <UiAlert v-if="addFailed" variant="destructive">{{ t('items.addFailed') }}</UiAlert>
     <!-- "busy" also while the list is read again after an addition: a new request would cancel that one. -->
     <ItemList
       :items="items"
