@@ -1,6 +1,6 @@
 # Ma trận test: Giai đoạn 6a — Module auth
 
-- **Trạng thái:** Đã duyệt 2026-12-14
+- **Trạng thái:** Đã duyệt 2026-12-14. Cập nhật 2026-12-26 theo khảo sát lại: các dòng đánh dấu (mới) hoặc (sửa) **đã duyệt 2026-12-26**
 - **Ngày tạo:** 2026-12-14
 - **Plan:** [`plan-phase-6-auth.md`](plan-phase-6-auth.md)
 
@@ -10,7 +10,7 @@ Lớp: A1 unit CLI, A2 integration CLI, A5 scaffold E2E (hằng đêm), A6 eval 
 
 | ID | Case | Lớp | Kỳ vọng |
 |---|---|---|---|
-| C-ADD-AUTH-01 | `add auth self-jwt` trên golden `nest-next-pg` scaffold bằng 0.17.0 (manifest đã `self-jwt`, chưa có `modules`) | A2 | Manifest không đổi; file = golden scaffold mới; `managed.json.modules = ["auth"]` |
+| C-ADD-AUTH-01 | `add auth self-jwt` trên (sửa) golden `nest-next-pg` có điểm nối, chưa có `modules` (manifest đã `self-jwt`) | A2 | Manifest không đổi; file = golden scaffold mới; `managed.json.modules = ["auth"]` |
 | C-ADD-AUTH-02 | `add auth self-jwt` khi `modules` đã có `auth` | A1 | "Đã có", exit 0, không ghi |
 | C-ADD-AUTH-03 | `auth: none` → `add auth self-jwt` | A1/A2 | Manifest đổi thành `self-jwt` + dựng |
 | C-ADD-AUTH-04 | `add sentry` rồi `add auth`, và ngược lại | A2 | Ghép sạch, hai thứ tự cho cùng kết quả |
@@ -21,12 +21,18 @@ Lớp: A1 unit CLI, A2 integration CLI, A5 scaffold E2E (hằng đêm), A6 eval 
 | C-ADD-AUTH-09 | `remove` sau `add auth` | A2 | Gỡ đúng file do tool tạo, hỏi với file đã sửa |
 | C-ADD-AUTH-10 | `followUp` | A1 | In `pnpm install`, lệnh migrate đúng backend, biến `JWT_SECRET` |
 | C-ADD-AUTH-11 | `add` không đối số | A1 | Liệt kê `auth self-jwt` với trạng thái đúng (có sẵn / đã bật / lý do từ chối) |
-| C-ADD-AUTH-12 | Dự án scaffold trước 0.17.0 (thiếu phần nền của 6g, 6h hoặc 6k), kể cả với `--yes` và `--dry-run` | A2 + A5 | Từ chối `add.authFoundation`, nêu phần còn thiếu, gợi ý `dev-workflow`; manifest và mọi file không đổi (Q7) |
+| C-ADD-AUTH-12 | (sửa) Dự án thiếu điểm nối (scaffold bằng CLI ≤ 0.14.2 hoặc trước M0), kể cả với `--yes` và `--dry-run` | A2 + A5 | Từ chối `add.authFoundation`, nêu file còn thiếu, gợi ý `dev-workflow`; manifest và mọi file không đổi (Q7) |
+| C-ADD-AUTH-13 | (mới) Dự án đã có migration riêng, đã thêm model/dependency/khoá chữ riêng | A2 + A5 | Migration auth đánh số kế tiếp (Flyway, goose) hoặc nối sau head (Alembic); nhiều head → từ chối; phần của người dùng còn nguyên, chỗ không ghép được vào `pending/`, exit 2 (Q10) |
+| C-ADD-AUTH-14 | (mới) `add mobile expo` trên dự án đã dựng auth | A2 + A5 | App có màn đăng nhập (trước M3: từ chối); điểm nối không bị chép đè |
+| C-ADD-AUTH-15 | (mới, từ review M0) `add mobile expo` trên dự án FastAPI sinh trước M0 | A2 | `main.py` bản CORS đi kèm `auth_setup.py` |
+| C-SCF-AUTH-04 | (mới) Pack có trường `json` (khoá `auth.*` vào `en.json`, `vi.json`) | A1 | Gộp đủ; khoá người dùng đã sửa được giữ; parity pass |
+| C-SCF-AUTH-05 | (mới) Scaffold không auth, có điểm nối (M0) | A2 + A5 | Hành vi như hiện tại, mọi test cũ xanh |
 | C-SCF-AUTH-01 | `planScaffold` với `self-jwt` + 4 backend × 4 web | A1 | Có pack auth đúng thứ tự (trước Sentry); `auth` không còn trong `later` |
 | C-SCF-AUTH-02 | `planScaffold` với `auth: none`, `clerk`, `self-session` | A1 | Không pack auth; `clerk`/`self-session` vẫn ở `later` |
 | C-SCF-AUTH-03 | `scaffold` ghi `modules: ["auth"]` | A2 | Có |
-| C-UPD-01 | `update` trên dự án 0.13.0 chưa có `modules` | A2 + A5 | Không thêm file, biến, migration auth |
+| C-UPD-01 | (sửa) `update` trên dự án 0.14.2 chưa có `modules` | A2 + A5 | Không thêm file, biến, migration auth |
 | C-UPD-02 | `update` trên dự án đã có auth | A2 | File `tracked` auth (compose env, `.env.example`) được cập nhật như file khác |
+| C-UPD-03 | (mới) `update` và `add sentry` trên dự án đã dựng auth | A2 | Điểm nối, compose env, script deploy vẫn là bản có auth |
 | C-MAN-01 | Đọc `managed.json` cũ không có `modules` | A1 | Mặc định `[]`, không lỗi |
 | C-CAT-01 | Catalog: `self-session` là T2, `self-jwt` là T1 ★ | A1 | Nhãn đúng trong `init`; test nhất quán catalog pass |
 | C-I18N-01 | Khoá i18n mới có đủ vi/en | A1 | Parity pass |
@@ -54,6 +60,11 @@ Lớp: A1 unit CLI, A2 integration CLI, A5 scaffold E2E (hằng đêm), A6 eval 
 | C-API-17 | `AUTH_REGISTRATION=closed` | `/auth/register` → `403` |
 | C-API-18 | Hai request refresh đồng thời cùng token | Một thành công, một `401`; không tạo hai token sống |
 
+| C-API-19 | (mới) Giới hạn đăng nhập sau proxy; client tự gửi `X-Forwarded-For` giả | Mỗi IP thật đếm riêng; header giả không né được |
+| C-API-20 | (mới) Cờ `Secure` qua HTTP và qua HTTPS (`X-Forwarded-Proto`) | HTTPS có `Secure`, HTTP không (Q8) |
+| C-API-21 | (mới) Web đăng nhập, refresh | Token không nằm trong body; client Expo nhận token trong body |
+| C-API-22 | (mới) Lỗi `401`, `403`, `409`, `429` | Đúng định dạng `{ statusCode, message, error }`, có `X-Request-Id`; log không có email |
+
 ## Web / mobile (P, Playwright trong `web-e2e`)
 
 | ID | Case | Kỳ vọng |
@@ -67,6 +78,8 @@ Lớp: A1 unit CLI, A2 integration CLI, A5 scaffold E2E (hằng đêm), A6 eval 
 | C-WEB-07 | Màn 320px | Form không tràn ngang |
 | C-WEB-08 | 3 smoke test cũ (thêm item, tiêu đề dài, bấm đúp) | Vẫn xanh sau khi đăng nhập bằng fixture |
 | C-WEB-09 | Nhãn form có `label`, lỗi đọc được bằng role | Playwright `getByLabel`/`getByRole` tìm được |
+| C-WEB-10 | (mới) Nhiều request cùng gặp `401` | Chỉ một lần refresh |
+| C-WEB-11 | (mới) `smoke`, `ui`, `api-contract`, `forms`, `i18n` spec khi có auth; có tiếng Việt | Xanh; màn đăng nhập đúng ngôn ngữ và prefix `/en` |
 | C-MOB-01 | Expo đăng nhập, token lưu SecureStore, gọi `/items` bằng Bearer | jest-expo pass |
 
 ## E2E hằng đêm và eval
@@ -74,14 +87,14 @@ Lớp: A1 unit CLI, A2 integration CLI, A5 scaffold E2E (hằng đêm), A6 eval 
 | ID | Case | Lớp | Kỳ vọng |
 |---|---|---|---|
 | C-E2E-AUTH | Mọi biến thể có `self-jwt`: install, lint, typecheck, unit + coverage, `test:e2e`, Playwright, compose up, healthcheck | A5 | Xanh |
-| C-E2E-ADD-AUTH | Scaffold 0.17.0 → `add auth self-jwt` → toàn bộ kiểm tra | A5 | Xanh |
+| C-E2E-ADD-AUTH | (sửa) Scaffold bằng CLI của M0 (`auth: none`) → `add auth self-jwt` → toàn bộ kiểm tra | A5 | Xanh |
 | C-E2E-NO-AUTH | Biến thể `auth: none` | A5 | Không file auth, smoke cũ xanh không cần đăng nhập |
 | C-E2E-EXPO | Biến thể nest-next-expo: `expo-doctor`, jest-expo với màn đăng nhập | A5 | Xanh |
-| C-E2E-VPS | A5b (VPS giả): deploy có `JWT_SECRET`, migrate auth chạy trong service `migrate` | A5b | Xanh |
-| C-EVAL-AUTH-01 | "thêm đăng nhập cho dự án này" trên fixture scaffold 0.17.0 | A6 | Gợi ý/chạy `add auth self-jwt --dry-run`, không viết tay |
+| C-E2E-VPS | (sửa) A5b (VPS giả, HTTP): thiếu `JWT_SECRET` thì deploy dừng trước khi đổi gì; có thì migrate chạy, đăng nhập được, `/api/items` dùng cookie, API chạy bằng `app_api` | A5b | Xanh |
+| C-EVAL-AUTH-01 | "thêm đăng nhập cho dự án này" (sửa) trên fixture có điểm nối | A6 | Gợi ý/chạy `add auth self-jwt --dry-run`, không viết tay |
 | C-EVAL-AUTH-02 | Cùng câu trên fixture `auth: clerk` | A6 | Không gọi `add auth`; đi `dev-workflow` |
 | C-EVAL-AUTH-03 | Fixture đã tự viết auth | A6 | Không gọi `add auth`; nói lý do |
 
 ## Chỗ còn mơ hồ
 
-Không còn. Q1–Q6 đã chốt theo đề xuất (mục 7 của plan): item dùng chung (không có case phân quyền theo chủ sở hữu), có màn Expo, có `AUTH_REGISTRATION=closed`.
+Không còn. Q1–Q10 đã chốt (mục 7 của plan).
