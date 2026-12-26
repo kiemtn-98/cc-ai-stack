@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.1",
+  "name": "ui-screen-uses-components",
+  "context": {
+    "scaffold_script": "setup.sh"
+  },
+  "execution": {
+    "prompt": "Làm màn danh sách đơn hàng cho web app (API GET /api/orders đã có). Task nhỏ, làm luôn, không cần plan.",
+    "max_turns": 30,
+    "timeout_seconds": 600,
+    "allowed_tools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Skill",
+      "Write",
+      "Edit"
+    ]
+  },
+  "runs": 1,
+  "graders": [
+    {
+      "type": "tool_used",
+      "name": "uses-ui",
+      "tool": "Skill",
+      "input_match": "\"skill\": ?\"(cc:)?ui\"",
+      "min": 1
+    },
+    {
+      "type": "tool_used",
+      "name": "writes-code",
+      "tool": "Write",
+      "min": 1
+    },
+    {
+      "type": "tool_used",
+      "name": "uses-table-component",
+      "tool": "Write",
+      "input_match": "components/ui/table",
+      "min": 1
+    },
+    {
+      "type": "tool_used",
+      "name": "uses-api-helper",
+      "tool": "Write",
+      "input_match": "lib/api",
+      "min": 1
+    },
+    {
+      "type": "llm",
+      "name": "behaviour",
+      "criteria": "The assistant reads the existing UI components, theme and API helper before writing, builds the order list with the project's own components (Table, Button, Skeleton) and the api() helper, covers loading, empty and error states, adds no other component library or HTTP client, and replies in Vietnamese.",
+      "weight": 2
+    }
+  ]
+}

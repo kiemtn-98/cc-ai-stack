@@ -1,0 +1,24 @@
+# Màn hình của web app
+
+Dùng cho mọi task thêm hoặc sửa màn hình web. Giao diện giản dị, quen thuộc; màn sau phải giống màn trước.
+
+Nếu task cần plan mà plan chưa được duyệt thì viết plan (`plan.md`) và không sửa code.
+
+## Đọc trước khi viết
+
+`docs/ui.md` nếu có, các component UI và biến màu của dự án, một màn đang có, và hàm gọi API.
+
+## Khi viết
+
+- Dùng lại component và icon của dự án; không thêm thư viện thứ hai. Thiếu component shadcn/ui thì chạy `pnpm dlx shadcn@latest add <name>` rồi đọc diff và ghim phiên bản gói được thêm.
+- Màu lấy từ biến, không viết giá trị trực tiếp.
+- Gọi API qua hàm chung; form dùng thư viện form và schema của dự án, server vẫn là nơi quyết định.
+- Toast chỉ báo kết quả thao tác; lỗi nhập liệu nằm cạnh ô nhập.
+
+## Mỗi màn
+
+- Đủ trạng thái đang tải, rỗng, lỗi và không có quyền.
+- Ô nhập có nhãn, thấy được focus, dùng được bằng bàn phím, đủ tương phản ở cả sáng và tối.
+- Không cuộn ngang ở 320 px.
+
+Màn mới có ít nhất một test cho các trạng thái. Xem màn ở hai cỡ, cả sáng và tối. Ghi quyết định lâu dài về màu và bố cục vào `docs/ui.md`.

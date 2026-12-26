@@ -25,6 +25,10 @@
       "en": "Review the change against the case matrix and plan before opening a PR. Use after implementing size M/L or risky work.",
       "vi": "Review thay đổi đối chiếu ma trận case và plan trước khi mở PR. Dùng sau khi implement việc cỡ M/L hoặc rủi ro."
     },
+    "ui": {
+      "en": "Build screens with the components and colors of the project, every state covered. Use for any task that adds or changes a web screen.",
+      "vi": "Làm màn hình bằng component và màu của dự án, đủ mọi trạng thái. Dùng cho mọi task thêm hoặc sửa màn hình web."
+    },
     "deploy": {
       "en": "Deploy safely, one confirmed gate at a time, with backup and rollback. Use for any deploy or server change.",
       "vi": "Deploy an toàn, từng cổng được xác nhận, có backup và rollback. Dùng cho mọi lần deploy hoặc thay đổi server."

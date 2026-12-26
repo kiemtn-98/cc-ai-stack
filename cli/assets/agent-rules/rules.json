@@ -89,6 +89,17 @@
         { "id": "ask-when-ambiguous", "source": "ask one question instead of guessing", "en": "ask one question instead of guessing", "vi": "hỏi một câu thay vì đoán" },
         { "id": "only-suggest", "source": "Only suggest", "en": "Only suggest", "vi": "Chỉ gợi ý" }
       ]
+    },
+    "ui": {
+      "sources": ["ui/SKILL.md", "ui/references/screens.md"],
+      "rules": [
+        { "id": "read-first", "source": "Read before writing", "en": "Read before writing", "vi": "Đọc trước khi viết" },
+        { "id": "reuse-components", "source": "Reuse the components", "en": "Reuse the components", "vi": "Dùng lại component" },
+        { "id": "all-states", "source": "loading, empty, error and no permission", "en": "loading, empty, error and no permission", "vi": "đang tải, rỗng, lỗi và không có quyền" },
+        { "id": "quality-floor", "source": "320 px", "en": "320 px", "vi": "320 px" },
+        { "id": "ui-decisions", "source": "docs/ui\\.md", "en": "docs/ui\\.md", "vi": "docs/ui\\.md" },
+        { "id": "approval-first", "source": "plan is not approved", "en": "plan is not approved", "vi": "plan chưa được duyệt" }
+      ]
     }
   }
 }
