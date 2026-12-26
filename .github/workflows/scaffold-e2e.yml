@@ -316,6 +316,41 @@ jobs:
           path: ${{ runner.temp }}/scaffold.log
           if-no-files-found: ignore
 
+  # The pinned Expo template falls behind when Expo publishes a patch. Checked here, apart from the other
+  # jobs, so that it neither turns a pull request red nor stops their e2e steps.
+  expo-versions:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Build the CLI
+        run: pnpm install --frozen-lockfile && pnpm build
+      - name: Compare the pinned versions with the installed Expo SDK
+        run: |
+          set -euo pipefail
+          cli="$PWD/cli/dist/index.js"
+          git config --global user.name ci
+          git config --global user.email ci@example.invalid
+          cd "$RUNNER_TEMP"
+          {
+            node "$cli" init app --preset nest-next-expo-pg --yes --lang en
+            cd app
+            node "$cli" scaffold
+            pnpm install --no-frozen-lockfile
+            CI=1 pnpm --filter mobile exec expo install --check
+          } 2>&1 | tee "$RUNNER_TEMP/scaffold.log"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: expo-versions
+          path: ${{ runner.temp }}/scaffold.log
+          if-no-files-found: ignore
+
   # A5b: a freshly generated project is deployed with its own scripts to a fake VPS (sshd + Docker in a container).
   deploy:
     runs-on: ubuntu-latest
@@ -391,7 +426,7 @@ jobs:
           if-no-files-found: ignore
 
   report:
-    needs: [scaffold, deploy, upgrade]
+    needs: [scaffold, deploy, upgrade, expo-versions]
     # Only the nightly run files an issue; pull requests already show the failure.
     if: failure() && github.event_name == 'schedule'
     runs-on: ubuntu-latest

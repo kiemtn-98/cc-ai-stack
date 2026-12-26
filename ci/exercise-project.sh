@@ -2,9 +2,14 @@
 # Installs a generated project and runs everything it ships: checks, tests, build, containers and e2e.
 # Usage: ci/exercise-project.sh <project dir>
 set -euo pipefail
+. "$(dirname "${BASH_SOURCE[0]}")/retry.sh"
 cd "$1"
 cp .env.example .env
 pnpm install --no-frozen-lockfile
+if [ -f apps/api/mvnw ]; then
+  # Maven Central answers 429 now and then; fetch the dependencies before the checks need them.
+  retry 3 sh -c 'cd apps/api && sh ./mvnw -B -q dependency:go-offline'
+fi
 pnpm lint
 pnpm typecheck
 pnpm test
@@ -23,13 +28,17 @@ if [ -d apps/mobile ]; then
   pnpm turbo run build --filter=mobile | tee build2.log
   grep -q 'FULL TURBO' build2.log
   rm build2.log
-  pnpm --filter mobile run doctor
+  # Expo publishes new patch versions at any time, which says nothing about the change under test.
+  # The "expo-versions" job of scaffold-e2e reports outdated pins.
+  EXPO_DOCTOR_SKIP_DEPENDENCY_VERSION_CHECK=1 pnpm --filter mobile run doctor
   docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.7 -color=false
 fi
 pnpm db:up
 pnpm test:e2e
-pnpm --filter web exec playwright install --with-deps chromium
+retry 3 pnpm --filter web exec playwright install --with-deps chromium
 pnpm e2e
+# Only the image build is retried: it downloads from outside, while a failing start is a real failure.
+retry 3 docker compose build
 docker compose up -d --build --wait
 curl --fail --retry 20 --retry-all-errors --retry-delay 2 http://localhost:3000/api/health
 E2E_BASE_URL=http://localhost:3000 pnpm e2e
