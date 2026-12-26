@@ -4,8 +4,8 @@ package config
 import (
 	"bufio"
 	"errors"
-	"fmt"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 )
@@ -18,7 +18,15 @@ type Config struct {
 	CORSOrigins []string
 	// SentryDSN is empty unless error reporting is on.
 	SentryDSN string
+	// LogFormat is "json" in the containers; readable text otherwise.
+	LogFormat string
 }
+
+var (
+	databaseURLForm = regexp.MustCompile(`^postgres(ql)?://.`)
+	// An origin is a scheme and a host, without a path. "*" is accepted and ignored by the CORS setup.
+	originForm = regexp.MustCompile(`^https?://[^/?#@\s]+/*$`)
+)
 
 // ErrNoDatabaseURL is returned when DATABASE_URL is missing.
 var ErrNoDatabaseURL = errors.New("DATABASE_URL is not set (see .env.example)")
@@ -30,15 +38,28 @@ func Load(getenv func(string) string) (Config, error) {
 		DatabaseURL: strings.TrimSpace(getenv("DATABASE_URL")),
 		CORSOrigins: ParseOrigins(getenv("CORS_ORIGINS")),
 		SentryDSN:   strings.TrimSpace(getenv("SENTRY_DSN")),
+		LogFormat:   getenv("LOG_FORMAT"),
 	}
 	if cfg.Port == "" {
 		cfg.Port = "3001"
 	}
 	if port, err := strconv.Atoi(cfg.Port); err != nil || port < 0 || port > 65535 {
-		return Config{}, fmt.Errorf("PORT %q is not a port number", cfg.Port)
+		return Config{}, errors.New("PORT is not a port number")
 	}
 	if cfg.DatabaseURL == "" {
 		return Config{}, ErrNoDatabaseURL
+	}
+	// The messages never show a value: DATABASE_URL holds a password.
+	if !databaseURLForm.MatchString(cfg.DatabaseURL) {
+		return Config{}, errors.New("DATABASE_URL must be a postgresql:// URL (see .env.example)")
+	}
+	for _, origin := range cfg.CORSOrigins {
+		if origin != "*" && !originForm.MatchString(origin) {
+			return Config{}, errors.New("CORS_ORIGINS must list origins such as https://example.com, separated by commas")
+		}
+	}
+	if cfg.LogFormat != "" && cfg.LogFormat != "json" && cfg.LogFormat != "text" {
+		return Config{}, errors.New(`LOG_FORMAT must be "json" or "text"`)
 	}
 	return cfg, nil
 }

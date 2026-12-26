@@ -1,5 +1,6 @@
 # Copy to .env. Never commit .env.
 DATABASE_URL=postgresql://app:app@localhost:5432/app
+# LOG_FORMAT=json writes one JSON object per line, as the containers do. Unset: readable text.
 # Used by e2e tests, which delete data. The database name must end with "_test".
 DATABASE_URL_TEST=postgresql://app:app@localhost:5433/app_test__ENV_CORS__
 

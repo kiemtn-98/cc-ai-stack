@@ -58,3 +58,11 @@ def test_c_sen_02_sends_an_unhandled_error_once_without_printing_the_dsn(
     assert "private-note" not in transport.events[0]
     output = capsys.readouterr()
     assert "publickey" not in output.out + output.err + caplog.text
+
+
+def test_lg_06_tags_a_reported_error_with_the_request_id(transport: Capture) -> None:
+    observability.init(DSN, transport=transport)
+    observability.report(RuntimeError("tagged error"), "trace-sentry")
+    sentry_sdk.flush()
+    assert len(transport.events) == 1
+    assert "trace-sentry" in transport.events[0]

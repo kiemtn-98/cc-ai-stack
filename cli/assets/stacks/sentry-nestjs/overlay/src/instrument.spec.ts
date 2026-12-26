@@ -1,6 +1,7 @@
 import { BadRequestException, Controller, Get, INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as Sentry from '@sentry/nestjs';
+import { reportError } from './errors/report-error';
 import { initSentry } from './instrument';
 import { ObservabilityModule } from './observability.module';
 
@@ -70,5 +71,12 @@ describe('error reporting', () => {
     expect(events[0]).toContain('test error');
     expect(logs.flatMap((spy) => spy.mock.calls).join()).not.toContain('publickey');
     logs.forEach((spy) => spy.mockRestore());
+  });
+
+  it('[LG-06] tags a reported error with the request id', async () => {
+    sent.length = 0;
+    reportError(new Error('tagged error'), 'trace-sentry');
+    await Sentry.flush(2000);
+    expect(sent.join()).toContain('"requestId":"trace-sentry"');
   });
 });

@@ -33,6 +33,10 @@ func SetupWith(options sentry.ClientOptions) (gin.HandlerFunc, func(), error) {
 	}
 	reporter := sentrygin.New(sentrygin.Options{Repanic: true})
 	middleware := func(c *gin.Context) {
+		// The request id is a tag, so an event can be matched with its log lines.
+		hub := sentry.CurrentHub().Clone()
+		hub.Scope().SetTag("requestId", c.Writer.Header().Get("X-Request-Id"))
+		c.Request = c.Request.WithContext(sentry.SetHubOnContext(c.Request.Context(), hub))
 		// A panic is reported by reporter, which then panics again for the recovery to answer 500.
 		reporter(c)
 		// A handler that failed on its own answered 500 and left the cause in c.Errors.

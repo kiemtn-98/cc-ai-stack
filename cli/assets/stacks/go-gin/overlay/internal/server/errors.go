@@ -22,8 +22,8 @@ func BadRequest(c *gin.Context, problems ...string) {
 // recovery turns a panic into a 500 that does not reveal the stack, and logs it.
 func recovery(logger *slog.Logger) gin.HandlerFunc {
 	return gin.CustomRecoveryWithWriter(nil, func(c *gin.Context, recovered any) {
-		logger.Error("panic in a handler", "method", c.Request.Method, "path", c.Request.URL.Path, "panic", recovered, "stack", string(debug.Stack()))
-		c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"statusCode": http.StatusInternalServerError, "message": "Internal server error"})
+		logger.ErrorContext(c.Request.Context(), "panic in a handler", "method", c.Request.Method, "path", c.Request.URL.Path, "panic", recovered, "stack", string(debug.Stack()))
+		Fail(c, http.StatusInternalServerError, "Internal server error")
 	})
 }
 

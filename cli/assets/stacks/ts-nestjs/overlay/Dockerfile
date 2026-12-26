@@ -12,10 +12,11 @@ RUN pnpm --filter api build
 
 FROM node:24-alpine
 WORKDIR /app
-ENV NODE_ENV=production
+ENV NODE_ENV=production LOG_FORMAT=json
 COPY --from=build --chown=node:node /app ./
 WORKDIR /app/apps/api
 USER node
 EXPOSE 3001
-# Applies pending migrations, then starts. Suitable for a single instance.
-CMD ["sh", "-c", "node_modules/.bin/prisma migrate deploy && node dist/main"]
+# Checks the variables, applies pending migrations, then starts. Suitable for a single instance.
+# (A project generated before check-env.ts existed starts without the check.)
+CMD ["sh", "-c", "{ [ ! -f dist/check-env.js ] || node dist/check-env; } && node_modules/.bin/prisma migrate deploy && exec node dist/main"]

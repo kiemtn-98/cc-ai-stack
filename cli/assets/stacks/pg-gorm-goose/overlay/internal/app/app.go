@@ -16,6 +16,7 @@ import (
 	"api/internal/config"
 	"api/internal/db"
 	"api/internal/items"
+	"api/internal/logging"
 	"api/internal/observability"
 	"api/internal/server"
 
@@ -50,8 +51,10 @@ func openPostgres(url string) (Database, error) { return db.Open(url) }
 
 // Run executes one command and returns the exit status of the process.
 func Run(ctx context.Context, args []string, o Options) int {
-	logger := slog.New(slog.NewJSONHandler(o.Stdout, nil))
+	format := o.Getenv("LOG_FORMAT")
+	logger := logging.New(o.Stdout, format)
 	slog.SetDefault(logger)
+	failures := logging.New(o.Stderr, format)
 	command := "serve"
 	if len(args) > 0 {
 		command = args[0]
@@ -62,7 +65,7 @@ func Run(ctx context.Context, args []string, o Options) int {
 	}
 	cfg, err := config.Load(o.Getenv)
 	if err != nil {
-		fmt.Fprintln(o.Stderr, "configuration error:", err)
+		failures.Error("configuration error: " + err.Error())
 		return 1
 	}
 	open := o.Open
@@ -71,7 +74,7 @@ func Run(ctx context.Context, args []string, o Options) int {
 	}
 	database, err := open(cfg.DatabaseURL)
 	if err != nil {
-		fmt.Fprintln(o.Stderr, "database error:", err)
+		failures.Error("database error: " + err.Error())
 		return 1
 	}
 	defer database.Close()
@@ -79,13 +82,13 @@ func Run(ctx context.Context, args []string, o Options) int {
 	if command == "migrate" {
 		// The server never migrates: this is the step the deploy pipeline runs on its own, after a backup.
 		if err := database.Migrate(ctx); err != nil {
-			fmt.Fprintln(o.Stderr, "migration failed:", err)
+			failures.Error("migration failed: " + err.Error())
 			return 1
 		}
 		return 0
 	}
 	if err := serve(ctx, cfg, database, o, logger); err != nil {
-		fmt.Fprintln(o.Stderr, "server error:", err)
+		failures.Error("server error: " + err.Error())
 		return 1
 	}
 	return 0

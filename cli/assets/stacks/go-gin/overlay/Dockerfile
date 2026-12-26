@@ -15,6 +15,7 @@ FROM alpine:__ALPINE_VERSION__
 RUN apk add --no-cache ca-certificates tzdata && adduser -D app
 COPY --from=build /out/api /app/api
 USER app
+ENV LOG_FORMAT=json
 EXPOSE 3001
 # Applies pending migrations, then starts. Suitable for a single instance.
 CMD ["sh", "-c", "/app/api migrate && exec /app/api serve"]

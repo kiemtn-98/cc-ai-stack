@@ -4,7 +4,8 @@ package server
 import (
 	"context"
 	"log/slog"
-	"time"
+
+	"api/internal/logging"
 
 	"github.com/gin-gonic/gin"
 )
@@ -35,16 +36,18 @@ func New(o Options) *gin.Engine {
 	if logger == nil {
 		logger = slog.Default()
 	}
+	logger = slog.New(logging.Wrap(logger.Handler()))
 	engine := gin.New()
 	// An unknown path answers 404 in the common format, with or without a trailing slash.
 	engine.RedirectTrailingSlash = false
 	engine.RedirectFixedPath = false
 	engine.NoRoute(notFound)
 
-	engine.Use(recovery(logger))
+	// Outermost, so that a request that panics gets its line and its id too.
+	engine.Use(requestLog(logger), recovery(logger))
 	// Reporting sits inside the recovery: it sees a panic first, reports it and lets the recovery answer 500.
 	engine.Use(o.Middleware...)
-	engine.Use(accessLog(logger), cors(o.CORSOrigins))
+	engine.Use(cors(o.CORSOrigins))
 
 	api := engine.Group("/api")
 	api.GET("/health", health(o.Pinger))
@@ -53,13 +56,4 @@ func New(o Options) *gin.Engine {
 		register(api)
 	}
 	return engine
-}
-
-// accessLog writes one JSON line per request.
-func accessLog(logger *slog.Logger) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		start := time.Now()
-		c.Next()
-		logger.Info("request", "method", c.Request.Method, "path", c.Request.URL.Path, "status", c.Writer.Status(), "ms", time.Since(start).Milliseconds())
-	}
 }

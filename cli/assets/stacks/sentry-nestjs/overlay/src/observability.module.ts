@@ -10,7 +10,8 @@ class ReportingFilter extends SentryGlobalFilter {
   }
 }
 
-// Reports the exceptions that no other filter handles; HTTP errors such as 400 and 404 are not reported.
+// The API's own filter (setupHttp) replaces the one below and reports through errors/report-error.ts.
+// Without it, this one reports the exceptions no other filter handles; 400 and 404 are not reported.
 @Module({
   imports: [SentryModule.forRoot()],
   providers: [{ provide: APP_FILTER, useClass: ReportingFilter }],

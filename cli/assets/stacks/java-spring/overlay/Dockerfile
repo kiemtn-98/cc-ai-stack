@@ -12,6 +12,9 @@ RUN adduser -D app
 WORKDIR /app
 COPY --from=build /app/apps/api/target/app.jar app.jar
 USER app
+# Kept in the environment: the deploy files run their own "java" commands. The JVM prints one line about it,
+# the only one of the log that is not JSON.
+ENV LOG_FORMAT=json
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=60"
 EXPOSE 3001
 # Applies pending migrations, then starts. Suitable for a single instance.

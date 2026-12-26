@@ -102,7 +102,7 @@ func TestAPanicAnswers500AndTheServerKeepsRunning(t *testing.T) {
 	})
 	recorder := call(t, handler, http.MethodGet, "/api/boom")
 	body := decode(t, recorder)
-	if recorder.Code != http.StatusInternalServerError || body["message"] != "Internal server error" {
+	if recorder.Code != http.StatusInternalServerError || body["message"] != "Internal server error" || body["error"] != "Internal Server Error" {
 		t.Fatalf("got %d %s", recorder.Code, recorder.Body.String())
 	}
 	if strings.Contains(recorder.Body.String(), "secret detail") || strings.Contains(recorder.Body.String(), "goroutine") {
@@ -154,9 +154,9 @@ func TestMiddlewareOfTheCallerRunsAroundTheRoutes(t *testing.T) {
 
 func TestAccessLogWritesOneJSONLinePerRequest(t *testing.T) {
 	var logs bytes.Buffer
-	call(t, New(Options{Pinger: up(), Logger: slog.New(slog.NewJSONHandler(&logs, nil))}), http.MethodGet, "/api/health")
+	call(t, New(Options{Pinger: up(), Logger: slog.New(slog.NewJSONHandler(&logs, nil))}), http.MethodGet, "/api/nothing")
 	var line map[string]any
-	if err := json.Unmarshal(logs.Bytes(), &line); err != nil || line["path"] != "/api/health" || line["status"] != float64(200) {
+	if err := json.Unmarshal(logs.Bytes(), &line); err != nil || line["path"] != "/api/nothing" || line["status"] != float64(404) {
 		t.Fatalf("got %q", logs.String())
 	}
 }

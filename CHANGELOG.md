@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Changed (new projects)
+- The four backends answer every error under `/api` with `{ "statusCode", "message", "error" }`, including 404, 405, 415 and 500. A 500 always says `Internal server error`; the cause is only in the log. Which status a wrong method (404 or 405) or a wrong content type (400 or 415) gets still follows the framework.
+- Every request has an id, returned in `X-Request-Id` and written on each log line of the request. An id sent by the caller is kept when it matches `[A-Za-z0-9_-]{1,64}`. Sentry events carry it as the tag `requestId`.
+- One log line per request (method, path, status, duration), without the query string, body, cookies or `Authorization`. `/api/health` is logged only when it fails. The containers write JSON lines (`LOG_FORMAT=json` in the Dockerfiles); `pnpm dev` writes readable text.
+- A missing or wrong `DATABASE_URL`, `PORT`, `CORS_ORIGINS` or `LOG_FORMAT` stops the API at start-up with the name of the variable, never its value. FastAPI no longer falls back to a `localhost` database when `DATABASE_URL` is missing.
+- Not JSON in the container logs: the JVM's one `Picked up JAVA_TOOL_OPTIONS` line, and the output of `prisma migrate deploy` (NestJS).
+- `apps/web/e2e/api-contract.spec.ts` checks the error format and the request id on whichever backend the project has.
+
+Operation notes for existing projects: the code under `apps/*/src` is yours, so `update` does not change it and the API keeps its old behaviour. `update` does offer the new Dockerfiles, and they work with the older code: `LOG_FORMAT` is ignored by it, and the NestJS command runs the variable check only when it is there.
+
 ### Fixed
 - Expo: the pinned template is now `expo-template-default` 58.0.41, so `pnpm --filter mobile run doctor` passes again on a new project (`react-native-worklets` 0.13.3). Operation note: a project generated earlier keeps its own `apps/mobile/package.json`, which `update` does not overwrite; run `npx expo install --fix` in `apps/mobile`.
 

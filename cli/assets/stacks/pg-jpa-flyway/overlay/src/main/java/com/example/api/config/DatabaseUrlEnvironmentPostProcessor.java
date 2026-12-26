@@ -17,6 +17,7 @@ public class DatabaseUrlEnvironmentPostProcessor implements EnvironmentPostProce
 
     @Override
     public void postProcessEnvironment(ConfigurableEnvironment environment, SpringApplication application) {
+        EnvironmentCheck.check(environment, application);
         boolean e2e = environment.acceptsProfiles(Profiles.of("e2e"));
         String variable = e2e ? "DATABASE_URL_TEST" : "DATABASE_URL";
         String value = environment.getProperty(variable);

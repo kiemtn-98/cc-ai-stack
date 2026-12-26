@@ -1,7 +1,6 @@
 package com.example.api.observability;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -16,6 +15,7 @@ import io.sentry.SentryItemType;
 import io.sentry.SentryOptions;
 import io.sentry.transport.ITransport;
 import io.sentry.transport.RateLimiter;
+import jakarta.servlet.ServletException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -101,11 +101,15 @@ class SentryReportingTest {
 
     @Test
     void sendsAnUnhandledErrorOnceWithoutHeadersBodiesOrBreadcrumbs() throws Exception {
-        // MockMvc hands the unhandled error to the test; a server would answer 500.
-        assertThatThrownBy(() -> mvc.perform(get("/boom")
-                        .header("Cookie", "session=private-cookie")
-                        .header("Authorization", "Bearer private-token")))
-                .hasMessageContaining("test error");
+        try {
+            mvc.perform(get("/boom")
+                            .header("Cookie", "session=private-cookie")
+                            .header("Authorization", "Bearer private-token"))
+                    .andExpect(status().isInternalServerError());
+        } catch (ServletException unhandled) {
+            // Without an exception handler MockMvc hands the error to the test; a server would answer 500.
+            assertThat(unhandled).hasMessageContaining("test error");
+        }
         Sentry.flush(2000);
         assertThat(EVENTS).hasSize(1);
         assertThat(EVENTS.get(0)).contains("test error");

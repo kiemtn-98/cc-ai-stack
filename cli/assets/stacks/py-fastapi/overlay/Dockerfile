@@ -10,7 +10,7 @@ COPY apps/api/migrations migrations
 COPY apps/api/src src
 
 FROM python:3.13-alpine
-ENV PATH=/app/apps/api/.venv/bin:$PATH PYTHONPATH=/app/apps/api/src PYTHONUNBUFFERED=1
+ENV PATH=/app/apps/api/.venv/bin:$PATH PYTHONPATH=/app/apps/api/src PYTHONUNBUFFERED=1 LOG_FORMAT=json
 RUN adduser -D app
 # The virtual environment holds absolute paths, so it stays where it was built.
 WORKDIR /app/apps/api

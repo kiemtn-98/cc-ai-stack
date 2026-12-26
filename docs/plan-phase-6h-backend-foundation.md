@@ -1,6 +1,6 @@
 # Plan: Giai đoạn 6h — Nền tảng backend: log, lỗi, phân trang, cấu hình
 
-- **Trạng thái:** Đã duyệt 2026-12-15 theo đề xuất, chưa triển khai
+- **Trạng thái:** P0, P1 đã triển khai 2026-12-26 (PR 1); P2, P3 chưa làm
 - **Ngày tạo:** 2026-12-15
 - **Plan tổng:** [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md) (giai đoạn 6)
 - **Liên quan:** [`plan-phase-6g-web-ui.md`](plan-phase-6g-web-ui.md) (làm trước, có `ApiError` ở web), [`plan-phase-6-auth.md`](plan-phase-6-auth.md) (làm sau, dùng lại log và định dạng lỗi)
@@ -166,3 +166,42 @@ Mỗi phần một PR, hoàn lại được riêng. Nếu phân trang (P2) vư�
 2. **Phân trang:** dùng con trỏ (phương án A).
 3. **Nhúng iframe:** chặn mặc định bằng `frame-ancestors 'none'`. Dự án cần nhúng thì tự mở; CHANGELOG ghi rõ cho dự án cũ chạy `update`.
 4. **Pilot A7:** chạy tiếp với bản hiện có, không chờ phần này.
+
+## 9. Kết quả PR 1 (P0 + P1), 2026-12-26
+
+### 9.1 Kết quả đo (P0) và phần chốt thêm
+
+| Request | NestJS | FastAPI | Spring | Gin |
+|---|---|---|---|---|
+| 404 | đúng định dạng | `{"detail"}` | `{timestamp,…}` | đúng |
+| Sai method | 404 | 405, `{"detail"}` | 405, `{timestamp}` | 404 |
+| `Content-Type` sai | 400 (form thì nhận, 201) | 400 | 415 | 400 |
+| 500 | thiếu `error` | không có body JSON | `{timestamp,…}` | nhánh panic thiếu `error` |
+
+- **3.1:** thống nhất định dạng; mã 404/405 và 400/415 giữ theo framework. Test hợp đồng chấp nhận cả hai.
+- **3.2:** NestJS kế thừa `ConsoleLogger`, Spring dùng `StructuredLogFormatter` riêng để cùng tên trường `time`, `level`, `msg`.
+- NestJS và FastAPI đặt phần nối log/lỗi ngoài `configure-app.ts` và `main.py`, vì `add mobile expo` thay hai file này trên dự án cũ.
+- Gin vẫn cho `PORT=0` (test dùng cổng ngẫu nhiên); ba backend kia từ chối.
+
+### 9.2 Việc đã làm
+
+Định dạng lỗi, mã request, log một dòng mỗi request, `LOG_FORMAT`, kiểm biến môi trường cho cả bốn backend; tag `requestId` cho Sentry; `apps/web/e2e/api-contract.spec.ts`; kiểm log JSON trong `ci/deploy-e2e.sh`; CHANGELOG.
+
+### 9.3 Test
+
+- CLI: 1247 (vitest) + 328 (hook) + 30 (release) đạt; lint, typecheck, `validate` đạt (bỏ qua gitleaks vì máy không cài).
+- Dự án sinh mới (5 tổ hợp, gồm Expo + Sentry): lint, typecheck, unit test, build đạt; e2e trên compose đạt 14–15 test mỗi dự án.
+- Nâng cấp từ CLI trên `main` (4 backend): `update`, `add sentry`, `add mobile expo`, rồi typecheck, test, lint của API đạt. Phải tự giải quyết conflict ở `pnpm-workspace.yaml` (lỗi có sẵn, không do phần này).
+- Round 2 (Claude in Chrome, React + NestJS) và round 3 (Playwright MCP, Vue + FastAPI) đạt; một lỗi tìm được (404 của NestJS lặp lại query string) đã thành test.
+- Coverage: NestJS 97% dòng, FastAPI 98%, Spring 99%, Gin 91%.
+- Review độc lập (`cc:independent-reviewer`): 7 phát hiện, đã sửa 6 (cờ bộ nhớ JVM bị mất trên bản deploy; unit test FastAPI cũ sau `add mobile expo`; kiểm `CORS_ORIGINS` lúc nạp cấu hình; tag Sentry cho `HTTPException(500)`; mã trạng thái không chuẩn; test health check thiếu một nửa); phát hiện còn lại là phần plan chưa commit.
+- Sau khi sửa: sinh lại 5 dự án, lint, typecheck, test, build đạt.
+- **Chưa test:** `ci/deploy-e2e.sh` chạy trên CI; bản AWS. Sau các sửa theo review không chạy lại e2e trên compose (CI chạy).
+
+### 9.4 Lưu ý vận hành
+
+- Dự án cũ: `update` chỉ mang Dockerfile và `.env.example` mới; code trong `apps/*/src` giữ nguyên nên API vẫn trả định dạng cũ.
+- Không phải JSON trong log container: output migration của Prisma CLI (NestJS), và một dòng `Picked up JAVA_TOOL_OPTIONS` (Spring). Giữ biến này vì compose production và ECS chạy lệnh `java` riêng, không dùng `CMD` của image.
+- NestJS vẫn nhận body `x-www-form-urlencoded`; cần xem lại khi làm auth (6a) vì liên quan CSRF.
+- `cc-ai-stack add mobile expo` trên dự án FastAPI cũ mang theo cấu hình bắt buộc `DATABASE_URL`; pack CORS kèm `tests/conftest.py` đặt giá trị giả cho unit test.
+- **Giới hạn của test (từ review độc lập):** LG-05 chỉ kiểm một dòng log trên bản deploy; job `upgrade` chỉ chạy NestJS.
