@@ -18,8 +18,8 @@ const overlay = (pack: string) => fileURLToPath(assetUrl(`stacks/${pack}/overlay
 
 // Each app with the packs that write its screens. "components/ui" holds copies of library components.
 const APPS = {
-  react: ['web-common', 'ts-nextjs', 'ts-react-vite', 'forms-react', 'sentry-nextjs', 'sentry-react-vite'],
-  vue: ['web-common-vue', 'ts-vue-vite', 'ts-nuxt', 'forms-vue', 'sentry-vue', 'sentry-nuxt'],
+  react: ['web-common', 'ts-nextjs', 'ts-react-vite', 'forms-react', 'sentry-nextjs', 'sentry-react-vite', 'i18n-nextjs', 'i18n-react-vite'],
+  vue: ['web-common-vue', 'ts-vue-vite', 'ts-nuxt', 'forms-vue', 'sentry-vue', 'sentry-nuxt', 'i18n-vue-vite', 'i18n-nuxt'],
   expo: ['ts-expo', 'sentry-expo'],
 };
 
@@ -125,7 +125,7 @@ describe('[I18N-07] no screen holds its own text', () => {
 
   it('covers the common pack of every web and mobile stack', () => {
     const covered = Object.values(APPS).flat();
-    for (const web of Object.values(WEBS)) expect(covered).toEqual(expect.arrayContaining([web.pack, web.common, web.forms.pack, web.sentry.pack]));
+    for (const web of Object.values(WEBS)) expect(covered).toEqual(expect.arrayContaining([web.pack, web.common, web.forms.pack, web.sentry.pack, web.i18n.pack]));
     for (const mobile of Object.values(MOBILES)) expect(covered).toEqual(expect.arrayContaining([mobile.pack, mobile.sentry.pack]));
   });
 });

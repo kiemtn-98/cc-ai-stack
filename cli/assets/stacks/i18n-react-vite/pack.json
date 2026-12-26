@@ -1,0 +1,8 @@
+{
+  "target": "apps/web",
+  "package": {
+    "dependencies": {
+      "use-intl": "4.16.2"
+    }
+  }
+}

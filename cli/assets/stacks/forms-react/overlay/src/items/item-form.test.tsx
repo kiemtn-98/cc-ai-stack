@@ -3,13 +3,14 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ItemForm } from './item-form';
 import { itemSchema } from './schema';
+import { messages } from '../i18n';
 
 afterEach(cleanup);
 
 const setup = () => {
   const onSubmit = vi.fn();
   render(<ItemForm sending={false} onSubmit={onSubmit} />);
-  return { onSubmit, input: screen.getByLabelText('New item') as HTMLInputElement };
+  return { onSubmit, input: screen.getByLabelText(messages.items.newItem) as HTMLInputElement };
 };
 
 describe('itemSchema', () => {
@@ -27,9 +28,9 @@ describe('ItemForm', () => {
   it.each(['', '   '])('explains a title of %j next to the input and sends nothing', async (title) => {
     const { onSubmit, input } = setup();
     if (title) await userEvent.type(input, title);
-    await userEvent.click(screen.getByRole('button', { name: 'Add' }));
+    await userEvent.click(screen.getByRole('button', { name: messages.items.add }));
     const error = await screen.findByRole('alert');
-    expect(error.textContent).toBe('Enter a title.');
+    expect(error.textContent).toBe(messages.form.titleRequired);
     expect(input.getAttribute('aria-invalid')).toBe('true');
     expect(input.getAttribute('aria-describedby')).toBe(error.id);
     expect(document.activeElement).toBe(input);
@@ -40,8 +41,8 @@ describe('ItemForm', () => {
     const { onSubmit, input } = setup();
     await userEvent.click(input);
     await userEvent.paste('a\0b');
-    await userEvent.click(screen.getByRole('button', { name: 'Add' }));
-    expect((await screen.findByRole('alert')).textContent).toBe('Remove the NUL character.');
+    await userEvent.click(screen.getByRole('button', { name: messages.items.add }));
+    expect((await screen.findByRole('alert')).textContent).toBe(messages.form.titleNul);
     expect(onSubmit).not.toHaveBeenCalled();
   });
 

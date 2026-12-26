@@ -11,6 +11,19 @@ const pickMany = <const T extends readonly string[]>(ids: T) =>
       message: '"auto" and "none" cannot be combined with other values',
     });
 
+const locale = z.enum(IDS.locale);
+
+/** Absent means an app in English only; a CLI that does not know the field still reads such a manifest. */
+const i18n = z
+  .strictObject({
+    locales: z
+      .array(locale)
+      .min(1)
+      .refine((list) => new Set(list).size === list.length, { message: 'a language is listed twice' }),
+    defaultLocale: locale,
+  })
+  .refine(({ locales, defaultLocale }) => locales.includes(defaultLocale), { message: 'must be one of "locales"', path: ['defaultLocale'] });
+
 const schema = z.strictObject({
   schemaVersion: z.literal(1),
   name: z.string().regex(/^[a-z0-9][a-z0-9._-]*$/, 'use lowercase letters, digits, ".", "_" or "-"'),
@@ -27,6 +40,7 @@ const schema = z.strictObject({
   backend: z.strictObject({ framework: pick(IDS.backend), api: pickMany(IDS.api) }),
   frontend: z.strictObject({ framework: pick(IDS.frontend), ui: pickMany(IDS.ui), state: pickMany(IDS.state), forms: pick(IDS.forms).default('none') }),
   mobile: pick(IDS.mobile),
+  i18n: i18n.optional(),
   data: z.strictObject({
     db: pick(IDS.db),
     orm: pick(IDS.orm),

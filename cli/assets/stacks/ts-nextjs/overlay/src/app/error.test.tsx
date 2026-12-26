@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { reportRenderError } from '@/report-error';
 import ErrorPage from './error';
+import { messages } from '@/i18n';
 
 vi.mock('@/report-error', () => ({ reportRenderError: vi.fn() }));
 
@@ -17,10 +18,10 @@ describe('error page', () => {
     const error = new Error('secret detail');
     const view = render(<ErrorPage error={error} retry={retry} />);
     view.rerender(<ErrorPage error={error} retry={retry} />);
-    expect(view.baseElement.textContent).toContain('Something went wrong');
+    expect(view.baseElement.textContent).toContain(messages.error.title);
     expect(view.baseElement.textContent).not.toContain('secret detail');
     expect(reportRenderError).toHaveBeenCalledTimes(1);
-    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await userEvent.click(screen.getByRole('button', { name: messages.error.retry }));
     // retry fetches the data of the server again; reset would only render the old answer.
     expect(retry).toHaveBeenCalledOnce();
   });

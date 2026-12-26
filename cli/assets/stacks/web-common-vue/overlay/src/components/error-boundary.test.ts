@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, nextTick } from 'vue';
 import { reportRenderError } from '../report-error';
 import AppErrorBoundary from './AppErrorBoundary.vue';
+import { messages } from '../i18n';
 
 vi.mock('../report-error', () => ({ reportRenderError: vi.fn() }));
 
@@ -54,7 +55,7 @@ describe('AppErrorBoundary', () => {
 
     const wrapper = mount(AppErrorBoundary, { slots: { default: () => h(Screen) } });
     await nextTick();
-    expect(wrapper.text()).toContain('Something went wrong');
+    expect(wrapper.text()).toContain(messages.error.title);
     expect(wrapper.text()).not.toContain('secret detail');
     expect(reportRenderError).toHaveBeenCalledTimes(1);
     // Without an error reporting tool the console is the only trace.

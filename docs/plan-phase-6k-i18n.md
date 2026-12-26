@@ -1,6 +1,6 @@
 # Plan: Giai đoạn 6k — Đa ngôn ngữ cho app web và mobile
 
-- **Trạng thái:** Đã duyệt 2026-12-15 theo đề xuất (Q1–Q6, mục 8); P0 và P1 đã triển khai 2026-12-26 (branch `feat/i18n-seam`, đã review độc lập); P2, P3 chưa làm
+- **Trạng thái:** Đã duyệt 2026-12-15 theo đề xuất (Q1–Q6, mục 8); P0 và P1 đã triển khai 2026-12-26 (branch `feat/i18n-seam`, PR #117, đã review độc lập); P2 đã triển khai 2026-12-26 (branch `feat/i18n-web`, chưa review); P3 chưa làm
 - **Ngày tạo:** 2026-12-15
 - **Plan tổng:** [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md) (giai đoạn 6)
 - **Liên quan:** [`plan-phase-6g-web-ui.md`](plan-phase-6g-web-ui.md) (phải xong trước), [`plan-phase-6h-backend-foundation.md`](plan-phase-6h-backend-foundation.md) (định dạng lỗi), [`plan-phase-6-auth.md`](plan-phase-6-auth.md) (màn đăng nhập), 6i (giao diện mobile, chưa có plan)
@@ -307,3 +307,50 @@ Coverage `cli/`: statements 96,99%, branches 92,78%, functions 98,48%, lines 98,
 - Không cần thêm biến môi trường hay migration.
 - `update` không đổi code trong `apps/*/src` của dự án cũ.
 - `add sentry` trên dự án Next.js cũ tạo thêm `apps/web/src/i18n`.
+
+### 10.6 P2: web (2026-12-26)
+
+**Đã làm**
+
+- Manifest `i18n` (không bắt buộc) và hai câu hỏi trong `init`. Câu chọn ngôn ngữ được để trống; điều kiện của câu mặc định dùng rule mới `all` cho câu chọn nhiều.
+- Bốn pack `i18n-nextjs`, `i18n-react-vite`, `i18n-vue-vite`, `i18n-nuxt`, chỉ thêm khi có ngôn ngữ khác tiếng Anh. Không pack nào ghi đè màn hình.
+- `pack.json` có thêm `move`: pack Next.js chuyển các trang vào `app/[locale]/`.
+- Điểm nối thêm ở pack gốc (bản một ngôn ngữ không làm gì): `LanguageSwitcher`, `src/i18n/start.ts` (Vite), `standalone.tsx` và `link.ts` (Next.js), `useHomePath` (Nuxt).
+- Test của dự án sinh đọc chữ từ `messages`; e2e dùng placeholder điền theo ngôn ngữ mặc định. Dự án không chọn ngôn ngữ: `smoke.spec.ts`, `playwright.config.ts`, `index.html` giữ nguyên từng byte.
+- CI `scaffold-e2e` thêm 4 dòng i18n (Next.js kèm Sentry, React, Vue, Nuxt).
+
+**Khác plan**
+
+- Mobile chưa có pack: chọn ngôn ngữ cho dự án có mobile thì `scaffold` ghi `i18n (mobile)` vào danh sách chưa sinh, cho tới P3.
+- Test của React, Vue và Nuxt không cần `setupFiles` như P0 dự kiến; chỉ Next.js cần (`src/i18n/test-setup.ts`).
+- React + Vite và Vue + Vite đặt ngôn ngữ ngoài component (không cần provider), nên không ghi đè `main.tsx` và test SSR.
+
+**Test (dự án thật)**
+
+| Dự án | lint, typecheck, unit, build | e2e dev | e2e image production |
+|---|---|---|---|
+| Next.js, `vi`, Sentry | đạt | 24 pass, 3 skip | 27/27 |
+| React + Vite, `vi`, Sentry | đạt | 19 pass, 3 skip | không chạy |
+| Vue + Vite, `en` | đạt | 19 pass, 3 skip | 22/22 |
+| Nuxt, `vi`, Sentry | đạt | 24 pass, 3 skip | 27/27 |
+
+- API e2e: 9/9 ở cả bốn. 3 test skip ở bản dev là test header, chỉ chạy trên bản build.
+- `add sentry` và `update` trên dự án Next.js đã có i18n: đúng, lint, typecheck, test, build đạt.
+- Rule `no-raw-text` của Vue và Nuxt: đã cài thử chữ cứng, lint báo lỗi.
+- Claude in Chrome (Next.js, Vue): lỗi ô trống, thêm mục, đổi ngôn ngữ, tải lại vẫn giữ.
+- Playwright MCP (rộng 320 px): chuỗi có `{}`, thẻ HTML hiện nguyên văn; "Xem tiếp"; API trả 500 chỉ hiện câu đã dịch; `/vi` 307, `/fr` 404, `/api` không bị chen; trang 404 theo ngôn ngữ. Lỗi console chỉ là 500 và 404 cố ý gây ra.
+- Bug tìm được khi chạy dự án thật: `error.test.tsx` chuyển vào `[locale]` thì import tương đối gãy. Đã sửa, có test trong CLI.
+
+**Số liệu**
+
+- CLI: 1394/1394 (100%). Coverage `cli/`: statements 97,02%, branches 92,89%, functions 98,5%, lines 98,45%.
+- Hook 328/328, script phát hành 30/30, typecheck, lint, `validate` đạt (`gitleaks` không cài).
+
+**Chưa test:** job CI mới (chạy khi mở PR); image production của React + Vite; chỉ chọn một mình `vi` trên dự án thật (mới có test CLI); Expo (P3).
+
+**Chú ý khi vận hành**
+
+- Nuxt: thẻ `hreflang` đang là đường dẫn tương đối. Máy tìm kiếm cần URL đầy đủ: đặt `i18n.baseUrl` theo tên miền thật.
+- Next.js: `timeZone` ở `src/i18n/time-zone.ts` (`Asia/Ho_Chi_Minh` khi mặc định `vi`, `UTC` khi `en`).
+- Trang lỗi 404 của Nuxt không có header nên không có nút đổi.
+- CLI cũ không đọc được manifest có `i18n`.

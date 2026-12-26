@@ -1,0 +1,17 @@
+{
+  "target": "apps/web",
+  "remove": [
+    "src/app/layout.tsx"
+  ],
+  "move": {
+    "src/app/page.tsx": "src/app/[locale]/page.tsx",
+    "src/app/error.tsx": "src/app/[locale]/error.tsx",
+    "src/app/error.test.tsx": "src/app/[locale]/error.test.tsx",
+    "src/app/not-found.tsx": "src/app/[locale]/not-found.tsx"
+  },
+  "package": {
+    "dependencies": {
+      "next-intl": "4.17.3"
+    }
+  }
+}

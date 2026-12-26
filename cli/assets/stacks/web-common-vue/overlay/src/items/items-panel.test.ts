@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 import { Toaster } from 'vue-sonner';
 import ItemsPanel from './ItemsPanel.vue';
+import { messages } from '../i18n';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
@@ -17,7 +18,8 @@ function stubApi({ items = [], listFails, createStatus, offline, failMore = 0 }:
   const fetch = vi.fn(async (url: string, init?: RequestInit) => {
     if (init?.method === 'POST') {
       if (offline) throw new TypeError('fetch failed');
-      if (createStatus) return json({}, createStatus);
+      // [I18N-15] What the server says is never shown.
+      if (createStatus) return json({ message: 'Internal server error' }, createStatus);
       items.unshift({ id: items.length + 1, ...JSON.parse(String(init.body)) });
       return json(items[0], 201);
     }
@@ -59,14 +61,14 @@ describe('ItemsPanel', () => {
   it('says when there are no items', async () => {
     stubApi();
     await render();
-    await shows('No items yet.');
+    await shows(messages.items.empty);
   });
 
   it('says that the list is loading', async () => {
     vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})));
     await render();
-    expect(wrapper.get('[role="status"]').text()).toBe('Loading…');
-    expect(wrapper.text()).not.toContain('No items yet.');
+    expect(wrapper.get('[role="status"]').text()).toBe(messages.common.loading);
+    expect(wrapper.text()).not.toContain(messages.items.empty);
   });
 
   it('announces a saved item without repeating its title', async () => {
@@ -74,7 +76,7 @@ describe('ItemsPanel', () => {
     const toaster = mount(Toaster, { attachTo: document.body });
     await render();
     await submit('Buy milk');
-    await vi.waitFor(() => expect(document.querySelector('[aria-live]')?.textContent).toContain('Item added.'));
+    await vi.waitFor(() => expect(document.querySelector('[aria-live]')?.textContent).toContain(messages.items.added));
     expect(document.querySelector('[aria-live]')!.textContent).not.toContain('Buy milk');
     toaster.unmount();
   });
@@ -89,7 +91,7 @@ describe('ItemsPanel', () => {
       return saved ? new Promise<Response>(() => {}) : json(page([]));
     }));
     await render();
-    await shows('No items yet.');
+    await shows(messages.items.empty);
     await submit('slow');
     await vi.waitFor(() => expect(wrapper.get('input').element.value).toBe(''));
   });
@@ -117,7 +119,7 @@ describe('ItemsPanel', () => {
     stubApi({ items: [{ id: 1, title: 'Buy milk' }] });
     await render();
     await shows('Buy milk');
-    expect(wrapper.text()).not.toContain('No items yet.');
+    expect(wrapper.text()).not.toContain(messages.items.empty);
   });
 
   it('sends the trimmed title, clears the input and shows the item', async () => {
@@ -156,7 +158,7 @@ describe('ItemsPanel', () => {
     stubApi(options);
     await render();
     await submit('x');
-    await vi.waitFor(() => expect(wrapper.get('[role="alert"]').text()).toBe('Could not add the item.'));
+    await vi.waitFor(() => expect(wrapper.get('[role="alert"]').text()).toBe(messages.items.addFailed));
     expect(wrapper.get('button').element.disabled).toBe(false);
     // What was typed stays, so the user can try again.
     expect(wrapper.get('input').element.value).toBe('x');
@@ -164,7 +166,7 @@ describe('ItemsPanel', () => {
 
   // Newest first, as the API answers them.
   const three = () => [{ id: 3, title: 'three' }, { id: 2, title: 'two' }, { id: 1, title: 'one' }];
-  const loadMore = () => wrapper.findAll('button').find((button) => button.text() === 'Load more');
+  const loadMore = () => wrapper.findAll('button').find((button) => button.text() === messages.items.loadMore);
 
   it('[PG-04] loads more until the last page', async () => {
     const fetch = stubApi({ items: three() });
@@ -191,9 +193,9 @@ describe('ItemsPanel', () => {
     await render();
     await shows('three');
     await loadMore()!.trigger('click');
-    await shows('Could not load more items.');
+    await shows(messages.items.loadMoreFailed);
     expect(wrapper.text()).toContain('three');
-    expect(wrapper.text()).not.toContain('Could not reach the API.');
+    expect(wrapper.text()).not.toContain(messages.items.unreachable);
     await loadMore()!.trigger('click');
     await shows('one');
     expect(wrapper.find('[role="alert"]').exists()).toBe(false);
@@ -202,7 +204,7 @@ describe('ItemsPanel', () => {
   it('reports an unreachable API', async () => {
     stubApi({ listFails: true });
     await render();
-    await shows('Could not reach the API.');
+    await shows(messages.items.unreachable);
   });
 
   it('shows a title with HTML as text', async () => {

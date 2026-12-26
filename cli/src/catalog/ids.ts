@@ -15,6 +15,8 @@ export const IDS = {
   ui: ['tailwind', 'shadcn', 'mui', 'antd', 'chakra'],
   state: ['tanstack-query', 'tanstack-router', 'zustand'],
   forms: ['react-hook-form', 'tanstack-form'],
+  // Languages of the generated app; the pack of each web stack ships their translations.
+  locale: ['vi', 'en'],
   mobile: ['expo', 'flutter', 'native', 'kmp'],
   db: ['postgres', 'mysql', 'mongodb', 'sqlite', 'sqlserver', 'supabase', 'neon'],
   orm: [

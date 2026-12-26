@@ -64,6 +64,11 @@ jobs:
           # Not presets: Sentry in the Go api and the Vite web app, then CORS, Expo and Sentry next to Nuxt.
           - { name: gin-vite-sentry, preset: gin-next-pg, observability: sentry, web: react-vite }
           - { name: gin-nuxt-expo-sentry, preset: gin-next-pg, observability: sentry, web: nuxt, mobile: expo }
+          # I18N-16: the language pack of each web stack, in Vietnamese and in English first.
+          - { name: nest-next-i18n-sentry, preset: nest-next-pg, observability: sentry, i18n: vi }
+          - { name: nest-react-i18n, preset: nest-react-pg, i18n: vi }
+          - { name: nest-vue-i18n, preset: nest-vue-pg, i18n: en }
+          - { name: nest-nuxt-i18n, preset: nest-nuxt-pg, i18n: vi }
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -112,6 +117,7 @@ jobs:
           MOBILE: ${{ matrix.mobile }}
           PLAIN: ${{ matrix.plain }}
           NOFORMS: ${{ matrix.noforms }}
+          I18N: ${{ matrix.i18n }}
         run: |
           set -euo pipefail
           cli="$PWD/cli/dist/index.js"
@@ -146,6 +152,9 @@ jobs:
             if [ -n "$NOFORMS" ]; then
               sed -i 's/^  forms: .*/  forms: none/' "$manifest"
               grep -q '^  forms: none$' "$manifest"
+            fi
+            if [ -n "$I18N" ]; then
+              printf 'i18n:\n  locales: [vi, en]\n  defaultLocale: %s\n' "$I18N" >> "$manifest"
             fi
             node "$cli" scaffold
             bash "$GITHUB_WORKSPACE/ci/exercise-project.sh" "$PWD"

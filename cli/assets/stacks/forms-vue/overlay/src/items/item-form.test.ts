@@ -3,6 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import ItemForm from './ItemForm.vue';
 import { itemSchema } from './schema';
+import { messages } from '../i18n';
 
 afterEach(() => {
   document.body.innerHTML = '';
@@ -34,7 +35,7 @@ describe('ItemForm', () => {
     const { wrapper, submit } = setup();
     await submit(title);
     const error = wrapper.get('[role="alert"]');
-    expect(error.text()).toBe('Enter a title.');
+    expect(error.text()).toBe(messages.form.titleRequired);
     const input = wrapper.get('input');
     expect(input.attributes('aria-invalid')).toBe('true');
     expect(input.attributes('aria-describedby')).toBe(error.attributes('id'));
@@ -45,7 +46,7 @@ describe('ItemForm', () => {
   it('explains a pasted NUL character and sends nothing', async () => {
     const { wrapper, submit } = setup();
     await submit('a\0b');
-    expect(wrapper.get('[role="alert"]').text()).toBe('Remove the NUL character.');
+    expect(wrapper.get('[role="alert"]').text()).toBe(messages.form.titleNul);
     expect(wrapper.emitted('submit')).toBeUndefined();
   });
 

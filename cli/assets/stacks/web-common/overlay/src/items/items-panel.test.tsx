@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Toaster } from '@/components/ui/sonner';
 import { ItemsPanel } from './items-panel';
+import { messages } from '../i18n';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
@@ -15,7 +16,8 @@ function stubApi(options: { listFails?: boolean; createFails?: boolean; seed?: s
   let failures = options.failMore ?? 0;
   const fetch = vi.fn(async (url: string, init?: RequestInit) => {
     if (init?.method === 'POST') {
-      if (options.createFails) return json({}, 500);
+      // [I18N-15] What the server says is never shown.
+      if (options.createFails) return json({ message: 'Internal server error' }, 500);
       items.unshift({ id: items.length + 1, ...JSON.parse(String(init.body)) });
       return json(items[0], 201);
     }
@@ -44,17 +46,17 @@ describe('ItemsPanel', () => {
   it('adds an item and shows it', async () => {
     stubApi();
     render(<ItemsPanel />);
-    await screen.findByText('No items yet.');
-    await userEvent.type(screen.getByLabelText('New item'), 'Buy milk');
-    await userEvent.click(screen.getByRole('button', { name: 'Add' }));
+    await screen.findByText(messages.items.empty);
+    await userEvent.type(screen.getByLabelText(messages.items.newItem), 'Buy milk');
+    await userEvent.click(screen.getByRole('button', { name: messages.items.add }));
     expect(await screen.findByText('Buy milk')).toBeTruthy();
   });
 
   it('says that the list is loading', () => {
     vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})));
     render(<ItemsPanel />);
-    expect(screen.getByRole('status').textContent).toBe('Loading…');
-    expect(screen.queryByText('No items yet.')).toBeNull();
+    expect(screen.getByRole('status').textContent).toBe(messages.common.loading);
+    expect(screen.queryByText(messages.items.empty)).toBeNull();
   });
 
   it('announces a saved item without repeating its title, and clears the input', async () => {
@@ -65,12 +67,12 @@ describe('ItemsPanel', () => {
         <Toaster />
       </>,
     );
-    await userEvent.type(screen.getByLabelText('New item'), 'Buy milk{Enter}');
+    await userEvent.type(screen.getByLabelText(messages.items.newItem), 'Buy milk{Enter}');
     // The toaster keeps the messages of earlier tests.
-    const [toast] = await screen.findAllByText('Item added.');
+    const [toast] = await screen.findAllByText(messages.items.added);
     expect(toast!.closest('[aria-live]')).not.toBeNull();
     expect(await screen.findByText('Buy milk')).toBeTruthy();
-    expect((screen.getByLabelText('New item') as HTMLInputElement).value).toBe('');
+    expect((screen.getByLabelText(messages.items.newItem) as HTMLInputElement).value).toBe('');
   });
 
   it('clears the input as soon as the item is saved, without waiting for the list', async () => {
@@ -83,8 +85,8 @@ describe('ItemsPanel', () => {
       return saved ? new Promise<Response>(() => {}) : json(page([]));
     }));
     render(<ItemsPanel />);
-    await screen.findByText('No items yet.');
-    const input = screen.getByLabelText('New item') as HTMLInputElement;
+    await screen.findByText(messages.items.empty);
+    const input = screen.getByLabelText(messages.items.newItem) as HTMLInputElement;
     await userEvent.type(input, 'slow{Enter}');
     await vi.waitFor(() => expect(input.value).toBe(''));
   });
@@ -102,7 +104,7 @@ describe('ItemsPanel', () => {
       return json(page(items));
     }));
     render(<ItemsPanel />);
-    await userEvent.type(screen.getByLabelText('New item'), 'early{Enter}');
+    await userEvent.type(screen.getByLabelText(messages.items.newItem), 'early{Enter}');
     await vi.waitFor(() => expect(items).toHaveLength(1));
     answers[0]!(json(page([])));
     expect(await screen.findByText('early')).toBeTruthy();
@@ -111,7 +113,7 @@ describe('ItemsPanel', () => {
   it('does not send a blank title', async () => {
     const fetch = stubApi();
     render(<ItemsPanel />);
-    await userEvent.type(screen.getByLabelText('New item'), '   {Enter}');
+    await userEvent.type(screen.getByLabelText(messages.items.newItem), '   {Enter}');
     expect(fetch.mock.calls.filter(([, init]) => init?.method === 'POST')).toEqual([]);
   });
 
@@ -119,7 +121,7 @@ describe('ItemsPanel', () => {
   it('sends one request when submitted twice in a row', async () => {
     const fetch = stubApi();
     render(<ItemsPanel />);
-    const input = screen.getByLabelText('New item');
+    const input = screen.getByLabelText(messages.items.newItem);
     await userEvent.type(input, 'once');
     const form = input.closest('form')!;
     fireEvent.submit(form);
@@ -131,10 +133,10 @@ describe('ItemsPanel', () => {
   it('reports a failed create', async () => {
     stubApi({ createFails: true });
     render(<ItemsPanel />);
-    await userEvent.type(screen.getByLabelText('New item'), 'x{Enter}');
-    expect((await screen.findByRole('alert')).textContent).toBe('Could not add the item.');
+    await userEvent.type(screen.getByLabelText(messages.items.newItem), 'x{Enter}');
+    expect((await screen.findByRole('alert')).textContent).toBe(messages.items.addFailed);
     // What was typed stays, so the user can try again.
-    expect((screen.getByLabelText('New item') as HTMLInputElement).value).toBe('x');
+    expect((screen.getByLabelText(messages.items.newItem) as HTMLInputElement).value).toBe('x');
   });
 
   it('[PG-04] loads more until the last page', async () => {
@@ -142,10 +144,10 @@ describe('ItemsPanel', () => {
     render(<ItemsPanel />);
     await screen.findByText('three');
     expect(screen.queryByText('one')).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Load more' }));
+    await userEvent.click(screen.getByRole('button', { name: messages.items.loadMore }));
     expect(await screen.findByText('one')).toBeTruthy();
     expect(screen.getByText('three')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull();
+    expect(screen.queryByRole('button', { name: messages.items.loadMore })).toBeNull();
     expect(fetch.mock.calls.map(([url]) => url)).toEqual(['/api/items', '/api/items?cursor=2']);
   });
 
@@ -153,7 +155,7 @@ describe('ItemsPanel', () => {
     stubApi({ seed: ['one', 'two'] });
     render(<ItemsPanel />);
     await screen.findByText('two');
-    expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull();
+    expect(screen.queryByRole('button', { name: messages.items.loadMore })).toBeNull();
   });
 
   it('[PG-04] keeps the list when the next page fails, and tries again', async () => {
@@ -161,10 +163,10 @@ describe('ItemsPanel', () => {
     stubApi({ seed: ['one', 'two', 'three'], failMore: 2 });
     render(<ItemsPanel />);
     await screen.findByText('three');
-    await userEvent.click(screen.getByRole('button', { name: 'Load more' }));
-    expect((await screen.findByRole('alert', undefined, { timeout: 5000 })).textContent).toBe('Could not load more items.');
+    await userEvent.click(screen.getByRole('button', { name: messages.items.loadMore }));
+    expect((await screen.findByRole('alert', undefined, { timeout: 5000 })).textContent).toBe(messages.items.loadMoreFailed);
     expect(screen.getByText('three')).toBeTruthy();
-    await userEvent.click(screen.getByRole('button', { name: 'Load more' }));
+    await userEvent.click(screen.getByRole('button', { name: messages.items.loadMore }));
     expect(await screen.findByText('one')).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();
   });
@@ -173,6 +175,6 @@ describe('ItemsPanel', () => {
     stubApi({ listFails: true });
     render(<ItemsPanel />);
     const alert = await screen.findByRole('alert', undefined, { timeout: 5000 });
-    expect(alert.textContent).toBe('Could not reach the API.');
+    expect(alert.textContent).toBe(messages.items.unreachable);
   });
 });

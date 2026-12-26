@@ -7,7 +7,7 @@ export type Label = Record<Lang, string>;
 export type Tier = 'T1' | 'T2' | 'T3';
 export type Value = string | number | string[];
 /** All listed fields must match. An array of conditions means "any of them". */
-export type Condition = Record<string, { in?: string[]; not?: string[] }>;
+export type Condition = Record<string, { in?: string[]; not?: string[]; /** For a list: it holds every one of these. */ all?: string[] }>;
 
 export type Option = {
   id: string;
@@ -29,6 +29,8 @@ export type Question = {
   /** Static default; `defaults` and option `implies` take precedence. */
   default: Value;
   defaults?: { when: Condition; value: Value }[];
+  /** A list that may be left empty. */
+  optional?: boolean;
   /** Value written when the question is not asked. */
   hidden?: Value;
   /** Extra choices besides the options. */
@@ -285,6 +287,24 @@ export const QUESTIONS: Question[] = [
       { expo: 'Expo (React Native)', flutter: 'Flutter', native: 'Swift / Kotlin', kmp: 'Kotlin Multiplatform' },
       { t1: ['expo'] },
     ),
+  },
+  {
+    field: 'i18n.locales',
+    kind: 'multi',
+    label: label('App interface languages (none: English only)', 'Ngôn ngữ giao diện app (bỏ trống: chỉ tiếng Anh)'),
+    requires: [HAS_FRONTEND, { mobile: { not: ['none'] } }],
+    default: [],
+    hidden: [],
+    optional: true,
+    options: options(IDS.locale, { vi: ['Vietnamese', 'Tiếng Việt'], en: ['English', 'Tiếng Anh'] }, { t1: ['vi', 'en'] }),
+  },
+  {
+    field: 'i18n.defaultLocale',
+    kind: 'select',
+    label: label('Default language of the app', 'Ngôn ngữ mặc định của app'),
+    requires: { 'i18n.locales': { all: ['vi', 'en'] } },
+    default: 'vi',
+    options: options(IDS.locale, { vi: ['Vietnamese', 'Tiếng Việt'], en: ['English', 'Tiếng Anh'] }, { t1: ['vi', 'en'] }),
   },
   {
     field: 'infra.target',

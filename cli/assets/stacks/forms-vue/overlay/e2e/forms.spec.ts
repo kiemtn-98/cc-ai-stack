@@ -11,10 +11,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.goto('/');
     // Colors are read once the page is still: a button fading in would be measured half transparent.
     await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation: none !important; }' });
-    await page.getByRole('button', { name: 'Add' }).click();
-    await expect(page.getByText('Enter a title.')).toBeVisible();
-    await expect(page.getByLabel('New item')).toBeFocused();
-    await expect(page.getByLabel('New item')).toHaveAttribute('aria-invalid', 'true');
+    await page.getByRole('button', { name: '__T_ITEMS_ADD__' }).click();
+    await expect(page.getByText('__T_FORM_TITLE_REQUIRED__')).toBeVisible();
+    await expect(page.getByLabel('__T_ITEMS_NEW_ITEM__')).toBeFocused();
+    await expect(page.getByLabel('__T_ITEMS_NEW_ITEM__')).toHaveAttribute('aria-invalid', 'true');
     const { violations } = await new AxeBuilder({ page }).analyze();
     expect(violations.filter(({ impact }) => impact === 'serious' || impact === 'critical')).toEqual([]);
     expect(posts).toBe(0);
@@ -24,7 +24,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 // The form must not let through what the API refuses, nor stop short of what it accepts.
 test('the API has the same limit of 200 characters as the form', async ({ page, request }) => {
   await page.goto('/');
-  await expect(page.getByLabel('New item')).toHaveAttribute('maxlength', '200');
+  await expect(page.getByLabel('__T_ITEMS_NEW_ITEM__')).toHaveAttribute('maxlength', '200');
   const create = (title: string) => request.post('/api/items', { data: { title } });
   const stamp = `${Date.now()}`;
   expect((await create(stamp.padEnd(200, 'x'))).status()).toBe(201);

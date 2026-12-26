@@ -2,6 +2,7 @@ import * as Sentry from '@sentry/nextjs';
 import { render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import GlobalError from './global-error';
+import { messages } from '../i18n';
 
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn() }));
 
@@ -22,7 +23,7 @@ describe('error reporting for render errors', () => {
     const view = mount(error);
     expect(Sentry.captureException).toHaveBeenCalledTimes(1);
     expect(Sentry.captureException).toHaveBeenCalledWith(error);
-    expect(view.baseElement.textContent).toContain('Something went wrong');
+    expect(view.baseElement.textContent).toContain(messages.error.title);
     // The fallback must not show the message of the error to the visitor.
     expect(view.baseElement.textContent).not.toContain('render failed');
   });

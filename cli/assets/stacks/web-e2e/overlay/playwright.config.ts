@@ -22,7 +22,7 @@ const API_PORT = 3101;
 
 export default defineConfig({
   testDir: './e2e',
-  use: { baseURL: external ?? `http://localhost:${WEB_PORT}` },
+  use: { baseURL: external ?? `http://localhost:${WEB_PORT}`__PLAYWRIGHT_LOCALE__ },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   // Otherwise start both apps on their own ports, against the test database only.
   webServer: external

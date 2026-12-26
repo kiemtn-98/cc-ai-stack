@@ -1,5 +1,5 @@
 // A stack pack is: files to remove from the generator output, files to copy and a package.json patch.
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assetUrl, readAsset } from '../assets-dir';
@@ -8,6 +8,8 @@ type Json = Record<string, unknown>;
 export type Pack = {
   target: string;
   remove?: string[];
+  /** Files of earlier packs that go to another path, such as pages under "[locale]". */
+  move?: Record<string, string>;
   package?: Json;
   /** Overlay files copied as they are: they hold text that looks like a placeholder, such as the Maven wrapper scripts. */
   verbatim?: string[];
@@ -66,6 +68,12 @@ export function applyPack(staging: string, name: string, values: Record<string, 
   const target = join(staging, pack.target);
 
   for (const path of pack.remove ?? []) rmSync(join(target, path), { recursive: true, force: true });
+
+  for (const [from, to] of Object.entries(pack.move ?? {})) {
+    if (!existsSync(join(target, from))) continue;
+    mkdirSync(dirname(join(target, to)), { recursive: true });
+    renameSync(join(target, from), join(target, to));
+  }
 
   copyDirectory(fileURLToPath(assetUrl(`stacks/${name}/overlay`)), target, values, pack.verbatim);
 
