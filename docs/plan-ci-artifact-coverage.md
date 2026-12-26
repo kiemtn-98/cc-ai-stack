@@ -1,6 +1,6 @@
 # Plan: CI không tải artifact lên (F-05) và coverage đo đủ hơn (F-04)
 
-- **Trạng thái:** Đã duyệt theo đề xuất và triển khai 2026-12-26 trên branch `fix/ci-artifact-coverage`, đã review độc lập; chưa commit
+- **Trạng thái:** Đã duyệt theo đề xuất và triển khai 2026-12-26 trên branch `fix/ci-artifact-coverage`, đã review độc lập; PR #120
 - **Ngày tạo:** 2026-12-26
 - **Nguồn:** phát hiện F-04, F-05 ở [`plan-pilot-a7.md`](plan-pilot-a7.md) mục 8
 - **Cỡ task:** **S–M**, một PR. Chỉ đổi file sinh ra cho dự án, không đổi schema hay lệnh của CLI
