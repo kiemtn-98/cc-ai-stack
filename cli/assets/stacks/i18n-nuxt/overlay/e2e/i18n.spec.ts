@@ -45,6 +45,8 @@ test('[I18N-09] [I18N-17] the switcher works from the keyboard, and a reload kee
   await page.getByRole('navigation').getByRole('link', { name: names[next] }).press('Enter');
   await expect(page.locator('html')).toHaveAttribute('lang', next);
   await expect(page.getByLabel(messages[next].items.newItem)).toBeVisible();
+  // The address changes after the language does: a reload before that asks for the old page.
+  await expect.poll(() => new URL(page.url()).pathname).toBe(`/${next}`);
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('lang', next);
   await page.getByRole('navigation').getByRole('link', { name: names[defaultLocale] }).click();

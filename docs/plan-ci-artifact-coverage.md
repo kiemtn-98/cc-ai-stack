@@ -154,3 +154,12 @@ Lý do chặn ở 80: NestJS mẫu đạt 87% branches. Nếu dùng chung một 
 
 - Không có biến môi trường, migration hay dependency mới.
 - Dự án cũ nhận `ci.yml` mới qua `cc-ai-stack update`; cấu hình coverage thì chép tay nếu muốn (CHANGELOG).
+
+### Sửa CI đỏ của PR #120 (2026-12-26)
+
+Job `scaffold (nest-nuxt-i18n)`:
+
+- **Coverage:** `LanguageSwitcher.vue` của Nuxt bị loại khỏi số đo vì vitest không resolve được `#i18n` (do mục "đo toàn bộ `src`" của PR này làm lộ ra). Bỏ dòng import (Nuxt tự import `useSwitchLocalePath`) và thêm `src/i18n/switcher.test.ts`.
+- **Test trình duyệt I18N-09:** reload trước khi URL đổi (`<html lang>` đổi sớm hơn). Spec của Nuxt và Next.js chờ URL rồi mới reload. Lỗi ở test, không ở sản phẩm.
+
+Kiểm trên project `nest-nuxt-pg` (vi, en) sinh ra ở máy, bản production: trước khi sửa I18N-09 fail; sau khi sửa e2e 28 pass, 1 skip (case một ngôn ngữ); lặp `i18n.spec.ts` 30 lần 240 pass, 0 fail. Unit của web 50/50, coverage dòng 100%, câu lệnh 93,52%, nhánh 95,45%, hàm 90,56%. CLI 1444/1444.

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useSwitchLocalePath } from '#i18n';
 import { useI18n } from 'vue-i18n';
 import { locales, names, switcherLabel, type Locale } from './config';
 
