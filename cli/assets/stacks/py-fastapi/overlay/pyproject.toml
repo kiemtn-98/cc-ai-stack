@@ -3,7 +3,7 @@ name = "api"
 version = "0.0.0"
 requires-python = ">=3.13,<3.14"
 dependencies = [
-  "alembic==1.20.1",
+  "alembic==1.20.1",__API_AUTH_DEPENDENCY__
   "fastapi==0.166.0",
   "psycopg[binary]==3.3.10",
   "pydantic==2.14.4",

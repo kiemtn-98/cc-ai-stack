@@ -44,7 +44,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import(ErrorsAndLogsTest.Probe.class)
+@Import(__API_PROBE_IMPORTS__)
 class ErrorsAndLogsTest {
 
     @ResponseStatus(HttpStatus.FORBIDDEN)

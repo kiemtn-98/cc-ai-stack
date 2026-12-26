@@ -48,7 +48,7 @@ describe('FastAPI scaffold plan', () => {
     expect(plan.unsupported).toEqual([]);
     expect(plan.packs).toEqual([
       'monorepo-turbo', 'py-fastapi', 'pg-sqlalchemy', webPack, 'web-e2e', 'web-common', 'ui-shadcn', 'forms-react',
-      'infra-vps-compose', 'deploy-vps-compose', 'ci-github', 'deploy-github-vps',
+      'infra-vps-compose', 'auth-fastapi', 'auth-web-react', 'deploy-vps-compose', 'ci-github', 'deploy-github-vps',
     ]);
     expect(plan.steps.map((s) => s.app)).toEqual(['web']);
     expect(plan.postSteps).toEqual([{ app: 'api', command: 'uv', args: ['lock', '--directory', 'api'] }]);

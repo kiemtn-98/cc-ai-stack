@@ -57,7 +57,7 @@ func newHarness(values map[string]string, store items.Store) *harness {
 		values = map[string]string{"DATABASE_URL": "postgresql://app:app@localhost/app", "PORT": "0"}
 	}
 	h.options = Options{
-		Getenv:    env(values),
+		Getenv:    testEnv(env(values)),
 		Stdout:    &h.out,
 		Stderr:    &h.err,
 		Spec:      []byte("openapi: 3.1.0\n"),
@@ -149,7 +149,7 @@ func TestSIGTERMLetsTheRunningRequestFinish(t *testing.T) {
 	var body string
 	go func() {
 		defer wg.Done()
-		response, err := http.Get(url)
+		response, err := testGet(url)
 		if err != nil {
 			t.Error(err)
 			return

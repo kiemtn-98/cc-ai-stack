@@ -1,5 +1,5 @@
 // The modules "add" knows: each one is a change of the manifest, with its conditions.
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { IDS } from '../catalog/ids';
 import type { Manifest } from '../manifest/schema';
@@ -7,6 +7,7 @@ import { dependencyBotFiles } from '../render/github';
 import { listFiles } from '../scaffold/overlay';
 import { planScaffold } from '../scaffold/plan';
 import { BACKENDS, WEBS } from '../scaffold/stacks';
+import { alembicHeads } from './migrations';
 
 export const MODULES: Record<string, readonly string[]> = {
   sentry: [],
@@ -69,20 +70,22 @@ function ownAuth({ root, manifest }: Project): string[] {
   const own = BACKENDS[manifest.backend.framework]?.auth?.own;
   if (!own) return [];
   const directory = join(root, own.directory);
+  const [emptyPath, stillEmpty] = own.empty ?? [];
+  const place = emptyPath === undefined ? undefined : readIfThere(root, emptyPath);
   const found = existsSync(directory)
     ? listFiles(directory)
-        .filter((name) => {
-          if (!own.files.includes(name)) return true;
-          // The empty module of the foundation, not one the user filled in.
-          return !/@Module\(\{\}\)/.test(readFileSync(join(directory, name), 'utf8'));
-        })
+        .filter((name) => !name.includes('__pycache__') && !own.files.includes(name))
         .map((name) => `${own.directory}/${name}`)
     : [];
+  // A missing place is a missing foundation, reported on its own.
+  if (place !== undefined && !stillEmpty!.test(place)) found.push(emptyPath!);
   if (own.dependencies.test(readIfThere(root, own.manifest) ?? '')) found.push(own.manifest);
-  const models = join(root, own.models.directory);
-  for (const name of existsSync(models) ? readdirSync(models) : []) {
-    const path = `${own.models.directory}/${name}`;
-    if (name.endsWith('.prisma') && own.models.pattern.test(readIfThere(root, path) ?? '')) found.push(path);
+  for (const directory of [own.models.directory].flat()) {
+    const models = join(root, directory);
+    for (const name of existsSync(models) ? listFiles(models) : []) {
+      const path = `${directory}/${name}`;
+      if (name.endsWith(own.models.extension) && !found.includes(path) && own.models.pattern.test(readIfThere(root, path) ?? '')) found.push(path);
+    }
   }
   return found;
 }
@@ -116,7 +119,10 @@ function authChange(project: Project): Change {
   const own = ownAuth(project);
   if (own.length) return refused('add.authExists', { found: own.join(', ') });
   const missing = missingFoundation(project);
-  return missing.length ? refused('add.authFoundation', { files: missing.join(', ') }) : result;
+  if (missing.length) return refused('add.authFoundation', { files: missing.join(', ') });
+  const migration = BACKENDS[manifest.backend.framework]?.auth?.migration;
+  const heads = migration?.kind === 'alembic' ? alembicHeads(project.root, migration) : [];
+  return heads.length > 1 ? refused('add.migrationHeads', { heads: heads.join(', ') }) : result;
 }
 
 /** `id` has been checked against MODULES. */

@@ -1,6 +1,6 @@
 # Plan: Giai đoạn 6a — Module auth (`add auth self-jwt` + scaffold có auth)
 
-- **Trạng thái:** Đã duyệt 2026-12-14 (Q1–Q7). Khảo sát lại 2026-12-26 sau 6g, 6h, 6j, 6k; phần thay đổi và Q8–Q10 (mục 7) **đã duyệt 2026-12-26**. M0 đã làm (mục 9), M1–M4 chưa
+- **Trạng thái:** Đã duyệt 2026-12-14 (Q1–Q7). Khảo sát lại 2026-12-26 sau 6g, 6h, 6j, 6k; phần thay đổi và Q8–Q10 (mục 7) **đã duyệt 2026-12-26**. M0, M1 đã merge; M2 đã làm, chưa commit (mục 9); M3–M4 chưa
 - **Ngày tạo:** 2026-12-14
 - **Plan tổng:** [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md) (mục 7, giai đoạn 6)
 - **Plan trước:** [`plan-phase-4b.md`](plan-phase-4b.md) (cơ chế `add`, ghép 3 chiều, `tracked`/`seed`), [`plan-phase-3b.md`](plan-phase-3b.md) (pack Sentry theo từng stack)
@@ -344,3 +344,62 @@ Thêm cho C-ADD-AUTH-07 (dự án `adopt`) và C-ADD-AUTH-08 (working tree bẩn
 
 Sau sửa: CLI 1532/1532 (coverage 98,5% lines, 92,96% branches). Project nest-next có vi/en: `exercise-project.sh` PASS (API unit 83/83, web 71/71, e2e API 14/14, Playwright 30 pass/4 skip và 33 pass/1 skip).
 
+### M2 — FastAPI, Spring Boot, Gin (branch `feat/auth-backends`, tách từ `main` sau PR #124)
+
+**Đã làm:**
+
+- Pack `auth-fastapi`, `auth-spring`, `auth-gin` theo hợp đồng 3.3, dùng chung `auth-web-react`.
+- CLI: `add auth self-jwt` cho ba backend (nhận biết "tự làm xác thực" theo từng stack); `update/migrations.ts` đánh số migration theo dự án (Flyway, goose: số kế tiếp; Alembic: nối sau head, nhiều head thì từ chối với `add.migrationHeads`).
+- Sửa nền M0 (chưa phát hành): Gin `protect` nhận `getenv` và trả về lỗi để app không khởi động khi thiếu `JWT_SECRET`; thêm `internal/app/sign_in_test.go` làm điểm nối cho test.
+
+**Khác với plan:**
+
+- Như M1: chỉ Next.js/React, không mobile, target không có hoặc `vps-compose`.
+- Gin: `openapi.yaml` viết tay nên route auth được chèn bằng placeholder.
+- Spring mặc định từ chối (deny by default): đường dẫn không tồn tại trả `401` cho người chưa đăng nhập, không phải `404`.
+- CI `scaffold-e2e` không cần sửa: ma trận đã có các preset và biến thể Sentry của ba backend.
+
+**Kết quả test (2026-12-26):**
+
+| Phần | Kết quả |
+|---|---|
+| Round 1 — CLI | 1563/1563 (100%, trước review); coverage 98,52% lines, 97,08% statements, 92,96% branches, 98,59% functions; lint, typecheck sạch |
+| Round 1 — project sinh ra | `exercise-project.sh` (cục bộ, không `--with-deps`, DB test cổng 5443) PASS cho cả scaffold và `add auth` có migration riêng của fastapi-next, spring-next, gin-next: e2e API, Playwright dev 22 pass/3 skip, compose 25 pass, web 64/64 |
+| Coverage project | FastAPI 98,94% (92 pass/2 skip sau khi thêm test); Spring 97,76% lines (94/94); Gin 87,0% statements (ngưỡng 80%) |
+| Biến thể Sentry | Ba backend: lint, typecheck, unit, e2e API PASS |
+| Round 2 — Claude in Chrome | gin-next: tạo tài khoản, đăng xuất, sai mật khẩu; JavaScript không đọc được cookie; `409`, `415`, trường lạ và body quá lớn `400`; không lỗi console của app |
+| Round 3 — Playwright MCP | spring-next: bấm đúp đăng ký, 390px không tràn, access token mất thì tự làm mới, hai tab, đăng xuất ở tab này thì tab kia đòi đăng nhập, lần thử thứ 11 `429`, mật khẩu Unicode, `415`, không lỗi JS |
+
+**Bug tìm được, đã sửa (đều có test trong repo, đỏ trước khi sửa):**
+
+1. Spring + Sentry: `SentryReportingTest` gọi `/api/items` chưa đăng nhập nên `401`.
+2. Spring: surrogate lẻ (`\ud800`) trong mật khẩu làm API trả `500`; nay `400`. FastAPI đã trả `400` sẵn (thêm test chống hồi quy). Go đổi thành U+FFFD nên không lỗi.
+
+**Test một lần fail:** ở lần chạy đầu của gin-next trên compose, spec `forms` (light) hết 30 giây, trang đứng ở "Loading…". Chạy lại 9 lần (5 lần tạo lại stack) và hai lần `exercise-project.sh` đều PASS; chưa tìm được nguyên nhân.
+
+**Chưa kiểm:** CI trên GitHub (chưa push); HTTPS và server thật; `add auth` trên project sinh bởi bản đã phát hành; surrogate lẻ trên NestJS.
+
+**Vận hành:**
+
+- Biến như M1: `JWT_SECRET` (tối thiểu 32 byte), `AUTH_REGISTRATION`.
+- Migration mới: `auth_sign_in.py` (Alembic), `V2__auth.sql` (Flyway), `00002_auth.sql` (goose), tạo bảng `users`, `refresh_tokens`.
+- Sau `add auth`: FastAPI cần `uv lock`, Gin cần `go mod tidy` (CLI in sẵn trong bước tiếp theo).
+- IP cho giới hạn đăng nhập lấy từ proxy: API phải đứng sau Caddy hoặc load balancer. Stack dev qua Next.js chuyển nguyên header của client, chỉ bind `127.0.0.1`.
+
+**Review độc lập M2 (2026-12-26):** 7 phát hiện, đều đúng và đã sửa.
+
+| # | Phát hiện | Xử lý |
+|---|---|---|
+| 1 | Gin: `add auth` → `go mod tidy` → `add sentry` conflict ở `go.mod` | Chèn dependency Sentry ở đầu khối `require` |
+| 2 | FastAPI: model `users` trong package con hoặc trong migration không bị từ chối | Quét đệ quy, gồm cả `migrations/versions` |
+| 3 | Spring: DB sập thì route công khai kèm cookie trả `500`, lỗi không qua handler | Route công khai không tra DB; lỗi trong filter đi qua `ApiExceptionHandler` |
+| 4 | Băm mật khẩu tốn bộ nhớ, không giới hạn số lần đồng thời (FastAPI 64 MiB, Spring, Gin) | FastAPI dùng 19 MiB/t=2/p=1; cả ba chỉ băm 4 mật khẩu cùng lúc |
+| 5 | Chưa kiểm app dừng khi thiếu `JWT_SECRET` (C-API-15) | Thêm test khởi động cho ba backend |
+| 6 | Alembic merge revision viết nhiều dòng bị coi là nhiều head | Đọc hết tuple |
+| 7 | Gin checkout CRLF bị báo "tự làm xác thực" | Chấp nhận `\r\n` |
+
+Thêm C-ADD-AUTH-12 cho Spring, kiểm dạng lỗi `403`/`429`, `415` trên `/api/items` (Spring).
+
+**Sau sửa:** CLI 1570/1570, coverage 98,52% lines / 92,96% branches, lint và typecheck sạch. `exercise-project.sh` qua đường `add auth` PASS cho cả ba backend; biến thể Sentry PASS; unit Spring 97/97, FastAPI 94 pass/2 skip. Round 2 và 3 không chạy lại sau các sửa này.
+
+**Còn thiếu so với ma trận:** C-UPD-02/03 (`update` sau `add auth`) mới có cho NestJS; C-ADD-AUTH-13 chưa có case người dùng tự thêm dependency cho ba backend mới.

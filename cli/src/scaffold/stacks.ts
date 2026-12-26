@@ -13,13 +13,28 @@ export type AuthPart = {
   foundation: [path: string, mention?: string][];
 };
 
+/** The migration of the auth module, when its tool orders migrations by a number or a chain. Prisma uses the time. */
+export type Migration = { kind: 'flyway' | 'goose' | 'alembic'; directory: string; file: string };
+
 export type BackendPack = {
   /** Set when the backend has a tested auth pack. */
   auth?: AuthPart & {
-    /** Signs that the project has its own authentication: packages, the folder and the database models. */
-    own: { manifest: string; dependencies: RegExp; directory: string; files: string[]; models: { directory: string; pattern: RegExp } };
+    /** Signs that the project has its own authentication: packages, the folder, a filled place and the database models. */
+    own: {
+      manifest: string;
+      dependencies: RegExp;
+      directory: string;
+      /** What the foundation keeps in "directory"; anything else there is the project's. */
+      files: string[];
+      /** A file of the foundation, and what it says for as long as nobody has filled it in. */
+      empty?: [path: string, pattern: RegExp];
+      models: { directory: string | string[]; extension: string; pattern: RegExp };
+    };
+    migration?: Migration;
     /** Runs the migrations of the project, for the steps left to the user. */
     migrate: string;
+    /** Placeholders of the backend that only a project with auth fills. */
+    values?: Record<string, string>;
   };
   language: string;
   orm: string;
@@ -51,6 +66,16 @@ export type BackendPack = {
     API_MEMORY: string;
     /** Extra line of the api dependency file (pyproject.toml, pom.xml); filled by "sentry.values", empty otherwise. */
     API_SENTRY_DEPENDENCY: string;
+    /** The same for the packages of the auth module, filled by "auth.values". */
+    API_AUTH_DEPENDENCY?: string;
+    /** What the tests of the errors import; with auth it also signs their requests in. */
+    API_PROBE_IMPORTS?: string;
+    API_SENTRY_IMPORTS?: string;
+    /** The routes of sign-in in the hand written API description of Go, and in the test that compares the two. */
+    API_OPENAPI_AUTH?: string;
+    API_OPENAPI_AUTH_SCHEMAS?: string;
+    API_SPEC_IMPORT?: string;
+    API_SPEC_ROUTES?: string;
   };
 };
 
@@ -111,6 +136,9 @@ export function appIdentifier(name: string): string {
   return /^[a-z]/.test(letters) && !JAVA_KEYWORDS.has(letters) ? letters : `app${letters}`;
 }
 
+// openapi.yaml of the Go API is written by hand, so the routes of sign-in have to be added to it.
+const AUTH_OPENAPI = "\n  /api/auth/register:\n    post:\n      summary: Create an account and sign in\n      requestBody:\n        required: true\n        content:\n          application/json:\n            schema:\n              $ref: '#/components/schemas/Credentials'\n      responses:\n        '201':\n          description: The account, with the session cookies\n        '400':\n          description: The email or the password is not accepted\n        '403':\n          description: Creating accounts is turned off\n        '409':\n          description: The email already has an account\n  /api/auth/login:\n    post:\n      summary: Sign in\n      requestBody:\n        required: true\n        content:\n          application/json:\n            schema:\n              $ref: '#/components/schemas/Credentials'\n      responses:\n        '200':\n          description: The account, with the session cookies\n        '401':\n          description: Wrong email or password\n        '429':\n          description: Too many attempts\n  /api/auth/refresh:\n    post:\n      summary: Exchange the refresh token for new tokens\n      responses:\n        '204':\n          description: New session cookies\n        '401':\n          description: Sign in again\n  /api/auth/logout:\n    post:\n      summary: End the session\n      responses:\n        '204':\n          description: The session is over\n  /api/auth/me:\n    get:\n      summary: Who is signed in\n      responses:\n        '200':\n          description: The account\n        '401':\n          description: Nobody is";
+
 export const BACKENDS: Record<string, BackendPack> = {
   nestjs: {
     language: 'typescript',
@@ -141,7 +169,9 @@ export const BACKENDS: Record<string, BackendPack> = {
         dependencies: /"(@nestjs\/(jwt|passport)|passport[a-z-]*|jsonwebtoken|express-jwt|express-session|jose|bcrypt|bcryptjs|argon2|@node-rs\/argon2|better-auth)"\s*:/,
         directory: 'apps/api/src/auth',
         files: ['auth.module.ts'],
-        models: { directory: 'apps/api/prisma', pattern: /^model\s+(User|RefreshToken)\s*\{/m },
+        // Under "src/auth", so a file here that was filled in is found by its name and its content.
+        empty: ['apps/api/src/auth/auth.module.ts', /@Module\(\{\}\)/],
+        models: { directory: 'apps/api/prisma', extension: '.prisma', pattern: /^model\s+(User|RefreshToken)\s*\{/m },
       },
       migrate: 'pnpm --filter api db:deploy',
     },
@@ -166,10 +196,30 @@ export const BACKENDS: Record<string, BackendPack> = {
     testRunner: 'pytest',
     postSteps: [{ command: 'uv', args: ['lock', '--directory', 'api'] }],
     packs: ['py-fastapi', 'pg-sqlalchemy'],
+    auth: {
+      pack: 'auth-fastapi',
+      migration: { kind: 'alembic', directory: 'apps/api/migrations/versions', file: 'auth_sign_in.py' },
+      foundation: [
+        ['apps/api/src/app/auth_setup.py'],
+        ['apps/api/src/app/main.py', 'auth_setup'],
+      ],
+      own: {
+        manifest: 'apps/api/pyproject.toml',
+        dependencies: /["'](pyjwt|python-jose|authlib|fastapi-users|fastapi-login|fastapi-jwt-auth|passlib|bcrypt|argon2-cffi|pwdlib|itsdangerous)\b/i,
+        directory: 'apps/api/src/app/auth',
+        files: [],
+        empty: ['apps/api/src/app/auth_setup.py', /return \[\]/],
+        // A table of the same name, as a model anywhere in the application or in a migration.
+        models: { directory: ['apps/api/src/app', 'apps/api/migrations/versions'], extension: '.py', pattern: /(__tablename__\s*=|create_table\()\s*["'](users?|refresh_tokens)["']/ },
+      },
+      migrate: 'pnpm --filter api db:deploy',
+      values: { API_AUTH_DEPENDENCY: '\n  "argon2-cffi==25.1.0",\n  "pyjwt==2.15.1",' },
+    },
     cors: 'cors-fastapi',
     sentry: { pack: 'sentry-fastapi', values: { API_SENTRY_DEPENDENCY: '\n  "sentry-sdk[fastapi]==3.0.2",' } },
     values: {
       API_SENTRY_DEPENDENCY: '',
+      API_AUTH_DEPENDENCY: '',
       API_MEMORY: '512',
       MIGRATE_COMMAND: "['alembic', 'upgrade', 'head']",
       API_COMMAND: "['python', 'src/serve.py']",
@@ -195,10 +245,28 @@ export const BACKENDS: Record<string, BackendPack> = {
     // Maven has no lockfile to create.
     postSteps: [],
     packs: ['java-spring', 'pg-jpa-flyway'],
+    auth: {
+      pack: 'auth-spring',
+      migration: { kind: 'flyway', directory: 'apps/api/src/main/resources/db/migration', file: 'V2__auth.sql' },
+      // Spring finds the classes of the pack on its own, as long as they are under the package of the application.
+      foundation: [['apps/api/src/main/java/com/example/api/Application.java', '@SpringBootApplication']],
+      own: {
+        manifest: 'apps/api/pom.xml',
+        dependencies: /<artifactId>(spring-boot-starter-security|spring-security-[\w-]+|spring-boot-starter-oauth2-[\w-]+|jjwt[\w-]*|java-jwt|jbcrypt)<\/artifactId>/,
+        directory: 'apps/api/src/main/java/com/example/api/security',
+        files: [],
+        models: { directory: 'apps/api/src/main/resources/db/migration', extension: '.sql', pattern: /CREATE TABLE\s+(IF NOT EXISTS\s+)?"?(users|refresh_tokens)\b/i },
+      },
+      migrate: 'pnpm --filter api db:deploy',
+      values: { API_PROBE_IMPORTS: '{ErrorsAndLogsTest.Probe.class, com.example.api.security.SignedIn.class}', API_SENTRY_IMPORTS: '{SentryReportingTest.Fake.class, com.example.api.security.SignedIn.class}', API_AUTH_DEPENDENCY: '\n    <dependency>\n      <groupId>org.springframework.boot</groupId>\n      <artifactId>spring-boot-starter-security</artifactId>\n    </dependency>\n    <dependency>\n      <groupId>org.springframework.security</groupId>\n      <artifactId>spring-security-oauth2-jose</artifactId>\n    </dependency>\n    <dependency>\n      <groupId>org.bouncycastle</groupId>\n      <artifactId>bcprov-jdk18on</artifactId>\n      <version>1.87</version>\n    </dependency>' },
+    },
     cors: 'cors-spring',
     sentry: { pack: 'sentry-spring', values: { API_SENTRY_DEPENDENCY: '\n    <dependency>\n      <groupId>io.sentry</groupId>\n      <artifactId>sentry-spring-boot-4</artifactId>\n      <version>8.68.0</version>\n    </dependency>' } },
     values: {
       API_SENTRY_DEPENDENCY: '',
+      API_AUTH_DEPENDENCY: '',
+      API_PROBE_IMPORTS: 'ErrorsAndLogsTest.Probe.class',
+      API_SENTRY_IMPORTS: 'SentryReportingTest.Fake.class',
       // The JVM and the Service Connect proxy do not fit 512 MiB.
       API_MEMORY: '1024',
       // Flyway runs as its own step (profile "migrate"), never when the application starts.
@@ -226,6 +294,25 @@ export const BACKENDS: Record<string, BackendPack> = {
     // Writes go.sum, and the entries of the Sentry packages when they were added.
     postSteps: [{ command: 'go', args: ['-C', 'api', 'mod', 'tidy'] }],
     packs: ['go-gin', 'pg-gorm-goose'],
+    auth: {
+      pack: 'auth-gin',
+      migration: { kind: 'goose', directory: 'apps/api/migrations', file: '00002_auth.sql' },
+      foundation: [
+        ['apps/api/internal/app/auth.go'],
+        ['apps/api/internal/app/app.go', 'protect(cfg, database, o.Getenv'],
+        ['apps/api/internal/app/sign_in_test.go'],
+      ],
+      own: {
+        manifest: 'apps/api/go.mod',
+        dependencies: /(golang-jwt\/jwt|dgrijalva\/jwt-go|lestrrat-go\/jwx|appleboy\/gin-jwt|gin-contrib\/sessions|gorilla\/sessions|go-chi\/jwtauth)/,
+        directory: 'apps/api/internal/auth',
+        files: [],
+        empty: ['apps/api/internal/app/auth.go', /return routes, nil\r?\n/],
+        models: { directory: 'apps/api/migrations', extension: '.sql', pattern: /CREATE TABLE\s+(IF NOT EXISTS\s+)?"?(users|refresh_tokens)\b/i },
+      },
+      migrate: 'pnpm --filter api db:deploy',
+      values: { API_AUTH_DEPENDENCY: '\n\tgithub.com/golang-jwt/jwt/v5 v5.4.0\n\tgolang.org/x/crypto v0.62.0', API_OPENAPI_AUTH: AUTH_OPENAPI, API_OPENAPI_AUTH_SCHEMAS: "\n    Credentials:\n      type: object\n      required: [email, password]\n      properties:\n        email:\n          type: string\n          format: email\n        password:\n          type: string\n          minLength: 8\n          maxLength: 128", API_SPEC_IMPORT: '"api/internal/auth"\n\t', API_SPEC_ROUTES: ', auth.NewService(nil, auth.Settings{}, nil).Routes' },
+    },
     cors: 'cors-gin',
     sentry: {
       pack: 'sentry-gin',
@@ -233,6 +320,11 @@ export const BACKENDS: Record<string, BackendPack> = {
     },
     values: {
       API_SENTRY_DEPENDENCY: '',
+      API_AUTH_DEPENDENCY: '',
+      API_OPENAPI_AUTH: '',
+      API_OPENAPI_AUTH_SCHEMAS: '',
+      API_SPEC_IMPORT: '',
+      API_SPEC_ROUTES: '',
       API_MEMORY: '512',
       // goose runs as its own step ("api migrate"), never when the server starts.
       MIGRATE_COMMAND: "['/app/api', 'migrate']",

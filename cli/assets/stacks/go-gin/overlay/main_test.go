@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"api/internal/items"
+	__API_SPEC_IMPORT__"api/internal/items"
 	"api/internal/server"
 	"api/openapi"
 
@@ -18,7 +18,7 @@ func (database) Ping(context.Context) error { return nil }
 
 // serverRoutes lists "METHOD /path" for every route the server registers.
 func serverRoutes() []string {
-	engine := server.New(server.Options{Pinger: database{}, Routes: []func(*gin.RouterGroup){items.Routes(nil)}})
+	engine := server.New(server.Options{Pinger: database{}, Routes: []func(*gin.RouterGroup){items.Routes(nil)__API_SPEC_ROUTES__}})
 	var list []string
 	for _, route := range engine.Routes() {
 		list = append(list, route.Method+" "+route.Path)

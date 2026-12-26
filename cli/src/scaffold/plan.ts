@@ -282,6 +282,7 @@ export function planScaffold(manifest: Manifest, { built }: { built: readonly st
       API_PROD_ENV: AUTH_COMPOSE_ENV,
       ...authWiring,
       ...(sentry ? api.sentry.values : {}),
+      ...(auth ? api.auth!.values : {}),
       ...mobile?.values(manifest.name),
       ...(mobile
         ? {

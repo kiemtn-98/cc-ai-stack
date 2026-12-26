@@ -69,9 +69,9 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/Error'__API_OPENAPI_AUTH__
 components:
-  schemas:
+  schemas:__API_OPENAPI_AUTH_SCHEMAS__
     Health:
       type: object
       required: [status, database]
