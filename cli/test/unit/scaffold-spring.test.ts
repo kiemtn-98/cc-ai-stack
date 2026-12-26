@@ -11,10 +11,10 @@ import type { Manifest } from '../../src/manifest/schema';
 import { loadPreset } from '../../src/presets';
 import { choices, defaultValue } from '../../src/questions/engine';
 import { projectFiles } from '../../src/render/project';
-import { planScaffold, versions, type Step } from '../../src/scaffold/plan';
+import { versions, type Step } from '../../src/scaffold/plan';
 import { runScaffold, type Generate } from '../../src/scaffold/run';
 import { BACKENDS } from '../../src/scaffold/stacks';
-import { tempDir } from './helpers';
+import { planFor, tempDir } from './helpers';
 
 const preset = (mutate: (m: Manifest) => void = () => {}, name = 'demo') => {
   const manifest = loadPreset('spring-next-pg', { name, lang: 'en' });
@@ -42,7 +42,7 @@ describe('Spring Boot scaffold plan', () => {
   it.each([['nextjs', 'ts-nextjs'], ['react-vite', 'ts-react-vite'], ['vue-vite', 'ts-vue-vite'], ['nuxt', 'ts-nuxt']])(
     '[C-PL-02] supports Spring Boot with %s',
     (framework, webPack) => {
-      const plan = planScaffold(preset((m) => { m.frontend.framework = framework as Manifest['frontend']['framework']; }));
+      const plan = planFor(preset((m) => { m.frontend.framework = framework as Manifest['frontend']['framework']; }));
       expect(plan.unsupported).toEqual([]);
       expect(plan.packs).toEqual([
         'monorepo-turbo', 'java-spring', 'pg-jpa-flyway', webPack, 'web-e2e', ...(framework === 'vue-vite' || framework === 'nuxt' ? ['web-common-vue'] : ['web-common', 'ui-shadcn', 'forms-react']),
@@ -54,11 +54,11 @@ describe('Spring Boot scaffold plan', () => {
   );
 
   it('[C-PL-02] adds the CORS pack with Expo and the AWS pack with aws-ecs', () => {
-    const expo = planScaffold(preset((m) => { m.type = 'web-mobile'; m.mobile = 'expo'; }));
+    const expo = planFor(preset((m) => { m.type = 'web-mobile'; m.mobile = 'expo'; }));
     expect(expo.unsupported).toEqual([]);
     expect(expo.packs).toContain('cors-spring');
     expect(expo.packs.indexOf('pg-jpa-flyway')).toBeLessThan(expo.packs.indexOf('cors-spring'));
-    const aws = planScaffold(preset((m) => { m.infra.target = 'aws-ecs'; m.infra.iac = 'terraform'; }));
+    const aws = planFor(preset((m) => { m.infra.target = 'aws-ecs'; m.infra.iac = 'terraform'; }));
     expect(aws.unsupported).toEqual([]);
     expect(aws.packs).toContain('infra-aws-terraform');
     expect(aws.values.API_COMMAND_HCL).toBe('["java", "-jar", "app.jar"]');
@@ -70,14 +70,14 @@ describe('Spring Boot scaffold plan', () => {
     ['data.orm', (m: Manifest) => { m.data.orm = 'prisma'; }, 'data.orm = prisma (tested: hibernate)'],
     ['workflow.unit', (m: Manifest) => { m.workflow.unit = 'jest'; }, 'workflow.unit = jest (tested: junit)'],
   ])('[C-PL-03] names a %s that does not belong to Spring Boot', (_, mutate, message) => {
-    expect(planScaffold(preset(mutate)).unsupported).toEqual([message]);
+    expect(planFor(preset(mutate)).unsupported).toEqual([message]);
   });
 
   it.each([
     ['echo', (m: Manifest) => { m.backend.framework = 'echo'; }],
     ['no ORM', (m: Manifest) => { m.data.orm = 'none'; }],
   ])('[C-PL-04] refuses Java with %s', (field, mutate) => {
-    const unsupported = planScaffold(preset(mutate)).unsupported;
+    const unsupported = planFor(preset(mutate)).unsupported;
     expect(unsupported.join('\n')).toContain(field === 'echo' ? 'backend.framework = echo' : 'data.orm = none');
   });
 

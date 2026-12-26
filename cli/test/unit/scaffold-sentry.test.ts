@@ -6,9 +6,8 @@ import { writeFiles } from '../../src/fs/writer';
 import type { Manifest } from '../../src/manifest/schema';
 import { loadPreset } from '../../src/presets';
 import { projectFiles } from '../../src/render/project';
-import { planScaffold } from '../../src/scaffold/plan';
 import { runScaffold, type Generate } from '../../src/scaffold/run';
-import { tempDir } from './helpers';
+import { planFor, tempDir } from './helpers';
 
 type Web = 'nextjs' | 'react-vite';
 const STACKS: [string, Web, string, string, string][] = [
@@ -45,7 +44,7 @@ const hooks = (name: string, web: Web) => [
 describe.each(STACKS)('%s with %s', (name, web, apiPack, webPack, variable) => {
   it('[C-SEN-03] without Sentry: no dependency, empty hook files', async () => {
     const manifest = manifestFor(name, 'none');
-    expect(planScaffold(manifest).packs.filter((pack) => pack.startsWith('sentry'))).toEqual([]);
+    expect(planFor(manifest).packs.filter((pack) => pack.startsWith('sentry'))).toEqual([]);
     const { written, read } = await scaffold(manifest);
     for (const path of written.filter((p) => !p.startsWith('docs/') && !p.endsWith('.md') && !p.includes('.env') && !p.endsWith('docker-compose.prod.yml'))) {
       expect(read(path), path).not.toMatch(/sentry/i);
@@ -54,7 +53,7 @@ describe.each(STACKS)('%s with %s', (name, web, apiPack, webPack, variable) => {
   });
 
   it('[C-SEN-01] with Sentry: packs after the local stack, before CI and deploy', () => {
-    const { packs, later } = planScaffold(manifestFor(name, 'sentry'));
+    const { packs, later } = planFor(manifestFor(name, 'sentry'));
     const at = packs.indexOf('infra-vps-compose');
     expect(packs.slice(at + 1, at + 3)).toEqual([apiPack, webPack]);
     expect(later.join()).not.toContain('observability');
@@ -94,10 +93,10 @@ describe('another target', () => {
   it('still gets the SDK', () => {
     const manifest = manifestFor('nest-next-pg', 'sentry');
     manifest.infra.target = 'aws-lambda';
-    expect(planScaffold(manifest).packs).toContain('sentry-nestjs');
+    expect(planFor(manifest).packs).toContain('sentry-nestjs');
   });
 
   it('lists an observability tool that has no pack under "later"', () => {
-    expect(planScaffold(manifestFor('nest-next-pg', 'datadog')).later).toContain('infra.observability: datadog');
+    expect(planFor(manifestFor('nest-next-pg', 'datadog')).later).toContain('infra.observability: datadog');
   });
 });

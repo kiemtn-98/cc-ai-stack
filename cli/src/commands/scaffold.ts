@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path';
 import { detectLang, translate } from '../i18n/i18n';
 import { atLeast, execRunner, GO_HINT, JDK_HINT, UV_HINT, versionOf } from './doctor';
 import { loadManifest, MANIFEST_PATH } from '../manifest/io';
-import { nodeSatisfies, planScaffold, versions } from '../scaffold/plan';
+import { modulesToBuild, nodeSatisfies, planScaffold, versions } from '../scaffold/plan';
 import { runScaffold } from '../scaffold/run';
 
 export async function scaffold(options: { dir?: string; dryRun?: boolean; lang?: string }): Promise<number> {
@@ -13,7 +13,7 @@ export async function scaffold(options: { dir?: string; dryRun?: boolean; lang?:
   if (!existsSync(file)) throw new Error(translate(lang ?? 'en')('scaffold.noManifest', { dir: root }));
   const manifest = loadManifest(file);
   const t = translate(lang ?? manifest.ai.lang);
-  const plan = planScaffold(manifest);
+  const plan = planScaffold(manifest, { built: modulesToBuild(manifest) });
   const later = () => {
     if (plan.later.length) console.log(`${t('scaffold.later')}:\n  ${plan.later.join('\n  ')}`);
   };

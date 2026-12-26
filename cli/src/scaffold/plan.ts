@@ -1,6 +1,7 @@
 // Decides, from the manifest alone, whether a tested stack pack covers the project and what will run.
 import { readAsset } from '../assets-dir';
 import type { Manifest } from '../manifest/schema';
+import type { Pack } from './overlay';
 import { BACKENDS, MOBILES, TARGETS, WEBS, type Generator, type MobilePack, type WebPack } from './stacks';
 
 export type Step = { app: 'api' | 'web' | 'mobile'; command: string; args: string[] };
@@ -16,6 +17,8 @@ export type Plan = {
   values: Record<string, string>;
   /** Declared choices the base code does not include yet. */
   later: string[];
+  /** Modules of "built" this plan contains the packs of. */
+  built: string[];
   /** Command of the mobile release workflow, when one is generated. */
   releaseCommand?: string;
 };
@@ -61,8 +64,12 @@ const keyValues = (messages: object, prefix = ''): Record<string, string> =>
 function i18nValues({ i18n }: Manifest, web: WebPack): Record<string, string> {
   const defaultLocale = i18n?.defaultLocale ?? 'en';
   const pack = defaultLocale === 'en' ? web.common : web.i18n.pack;
+  const messages = `src/i18n/messages/${defaultLocale}.json`;
+  // The texts a module merges into the messages.
+  const merged = web.auth ? (JSON.parse(readAsset(`stacks/${web.auth.pack}/pack.json`)) as Pack).json?.[messages] : undefined;
   return {
-    ...keyValues(JSON.parse(readAsset(`stacks/${pack}/overlay/src/i18n/messages/${defaultLocale}.json`)) as object, 'T'),
+    ...keyValues(JSON.parse(readAsset(`stacks/${pack}/overlay/${messages}`)) as object, 'T'),
+    ...keyValues(merged ?? {}, 'T'),
     APP_LOCALE: defaultLocale,
     APP_LOCALES: (i18n?.locales ?? ['en']).join(','),
     // Without languages the configuration of the browser tests stays as it was.
@@ -102,7 +109,57 @@ function corsValues(enabled: boolean): { ENV_CORS: string; API_COMPOSE_ENV: stri
 /** A YAML flow list of quoted words as a Terraform list. A value a backend forgot stays empty: its own placeholder reports it. */
 const hclList = (yaml: string | undefined): string => (yaml ?? '').replaceAll("'", '"');
 
-export function planScaffold(manifest: Manifest): Plan {
+/** Every part of the app a sign-in touches needs its pack: half a module would lock the clients out. */
+function hasAuthPacks({ backend, frontend, mobile, infra }: Manifest): boolean {
+  const target = TARGETS[infra.target];
+  return Boolean(BACKENDS[backend.framework]?.auth && WEBS[frontend.framework]?.auth) && !MOBILES[mobile] && (!target || Boolean(target.auth));
+}
+
+/** The modules "scaffold" builds for this manifest. */
+export const modulesToBuild = (manifest: Manifest): string[] => (manifest.auth === 'self-jwt' && hasAuthPacks(manifest) ? ['auth'] : []);
+
+/**
+ * Wiring of the auth module into the files shared by every project; every value is empty without it.
+ * The variables are not ":?" in the compose files: compose reads them for every command, and backup.sh must keep working.
+ */
+function authValues(enabled: boolean): Record<string, string> {
+  const variables = '\n      JWT_SECRET: ${JWT_SECRET:-}\n      AUTH_REGISTRATION: ${AUTH_REGISTRATION:-}';
+  const wiring = {
+    AUTH_COMPOSE_ENV: variables,
+    ENV_AUTH: [
+      '', '',
+      '# Signs the access tokens; at least 32 bytes. This value is for this machine only: a server gets its own.',
+      'JWT_SECRET=local-development-secret-not-for-production',
+      '# "closed" refuses new accounts. Empty: anyone can create one.',
+      'AUTH_REGISTRATION=',
+    ].join('\n'),
+    ENV_PROD_AUTH: [
+      '',
+      '# Signs the access tokens; at least 32 bytes. Make one with: openssl rand -hex 32',
+      'JWT_SECRET=',
+      '# "closed" refuses new accounts.',
+      'AUTH_REGISTRATION=',
+    ].join('\n'),
+    DEPLOY_AUTH_CHECK: '\nrequire_jwt_secret',
+    DEPLOY_AUTH_LIB: [
+      // The placeholder stands right after the closing brace of the function before it.
+      '', '',
+      '# Signs the access tokens of the API. The message never shows a value.',
+      'require_jwt_secret() {',
+      '  local LC_ALL=C value hint="(make one with: openssl rand -hex 32); nothing was changed"',
+      "  value=$(env_get JWT_SECRET | tr -d \"\\\"'\\r\")",
+      '  [ -n "$value" ] || die "JWT_SECRET is not set in $PWD/.env; add the line JWT_SECRET=<secret> $hint"',
+      '  [ "${#value}" -ge 32 ] || die "JWT_SECRET in .env must be at least 32 characters $hint"',
+      '  [[ $value =~ ^[A-Za-z0-9._~+/=-]+$ ]] || die "JWT_SECRET in .env may only contain letters, digits and . _ ~ + / = - $hint"',
+      '  [ "$value" != local-development-secret-not-for-production ] || die "JWT_SECRET in .env is the development value of .env.example $hint"',
+      '}',
+    ].join('\n'),
+    CI_AUTH_ENV: '\n      JWT_SECRET: ci-only-secret-for-tests-0123456789',
+  };
+  return enabled ? wiring : Object.fromEntries(Object.keys(wiring).map((key) => [key, '']));
+}
+
+export function planScaffold(manifest: Manifest, { built }: { built: readonly string[] }): Plan {
   const { layout, backend, frontend, data, workflow } = manifest;
   // An untested framework still gets the other fields checked, against NestJS and Next.js.
   const api = BACKENDS[backend.framework] ?? BACKENDS.nestjs!;
@@ -138,12 +195,16 @@ export function planScaffold(manifest: Manifest): Plan {
       const hint = field === 'mobile' && webMobile && value === 'none' ? ', or set type: fullstack' : '';
       return `${field} = ${String(value) || '(empty)'} (tested: ${allowed.join(', ')}${hint})`;
     });
+  const auth = built.includes('auth') && hasAuthPacks(manifest);
+  if (built.includes('auth') && !auth) {
+    unsupported.push(`auth (part of this project) has no tested pack yet for mobile = ${manifest.mobile} with ${backend.framework} and ${frontend.framework} on infra.target = ${manifest.infra.target}`);
+  }
 
   const github = workflow.git === 'github' && workflow.ci === 'github-actions';
   // The deploy pipeline is only tested for the targets of TARGETS; others keep the local compose file and the disabled deploy.yml.
   const sentry = manifest.infra.observability === 'sentry';
   const optional: [string, string[]][] = [
-    ['auth', [manifest.auth]],
+    ['auth', auth ? [] : [manifest.auth]],
     ['data.cache', [data.cache]],
     ['data.queue', [data.queue]],
     ['data.search', [data.search]],
@@ -179,10 +240,12 @@ export function planScaffold(manifest: Manifest): Plan {
   });
 
   const release = github ? mobile?.release : undefined;
+  const { AUTH_COMPOSE_ENV = '', ...authWiring } = authValues(auth);
 
   return {
     unsupported,
     later,
+    built: auth ? ['auth'] : [],
     releaseCommand: release?.command,
     steps: [...api.generators.map((g) => npx('api', g)), npx('web', web.generator), ...(mobile ? [npx('mobile', mobile.generator)] : [])],
     postSteps: api.postSteps.map((step) => ({ app: 'api', ...step })),
@@ -203,7 +266,10 @@ export function planScaffold(manifest: Manifest): Plan {
       SHADCN_RSC: String(shadcn?.rsc ?? false),
       ...sentryWiring,
       ENV_CORS: cors.ENV_CORS,
-      API_COMPOSE_ENV: `${sentryWiring.API_COMPOSE_ENV ?? ''}${cors.API_COMPOSE_ENV}`,
+      API_COMPOSE_ENV: `${sentryWiring.API_COMPOSE_ENV ?? ''}${cors.API_COMPOSE_ENV}${AUTH_COMPOSE_ENV}`,
+      // The production compose file has no development settings, so it takes the auth variables on their own.
+      API_PROD_ENV: AUTH_COMPOSE_ENV,
+      ...authWiring,
       ...(sentry ? api.sentry.values : {}),
       ...mobile?.values(manifest.name),
       ...(mobile
@@ -233,6 +299,8 @@ export function planScaffold(manifest: Manifest): Plan {
       // After every pack that writes a page, so it can move them.
       ...(languages ? [web.i18n.pack] : []),
       ...(languages && mobile ? [mobile.i18n.pack] : []),
+      // After the language packs: it adds its texts to the messages of every language.
+      ...(auth ? [api.auth!.pack, web.auth!.pack] : []),
       ...(target?.packs ?? []),
       ...(github ? ['ci-github'] : []),
       ...(github ? (target?.githubPacks ?? []) : []),

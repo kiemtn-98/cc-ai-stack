@@ -15,11 +15,11 @@ import { ownershipOf, type Ownership } from './ownership';
 export type RenderedFile = OutputFile & { ownership: Ownership };
 
 /** `code` is true for a project that has been scaffolded; otherwise only the files of "init" are rendered. */
-export function renderManaged(manifest: Manifest, { code }: { code: boolean }): RenderedFile[] {
+export function renderManaged(manifest: Manifest, { code, built }: { code: boolean; built: readonly string[] }): RenderedFile[] {
   const files = new Map<string, OutputFile['content']>(projectFiles(manifest).map((f) => [f.path, f.content]));
 
   if (code) {
-    const plan = planScaffold(manifest);
+    const plan = planScaffold(manifest, { built });
     if (plan.unsupported.length) throw new Error(`No tested stack pack for:\n  ${plan.unsupported.join('\n  ')}`);
     const directory = mkdtempSync(join(tmpdir(), 'cc-ai-stack-render-'));
     try {

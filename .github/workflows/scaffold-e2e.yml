@@ -335,6 +335,8 @@ jobs:
             if [ -n "$FROM" ]; then old=(npx -y "$FROM"); else old=(node "$cli"); fi
             "${old[@]}" init app --preset nest-next-pg --yes --lang en
             cd app
+            # The auth module has no Expo screen yet, so the project that gets the app is made without it.
+            if [ -z "$FROM" ]; then sed -i 's/^auth: self-jwt$/auth: none/' .claude-stack/project.yaml; grep -q '^auth: none$' .claude-stack/project.yaml; fi
             "${old[@]}" scaffold
             commit scaffold
             if [ -n "$FROM" ]; then

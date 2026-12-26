@@ -7,9 +7,8 @@ import { writeFiles } from '../../src/fs/writer';
 import type { Manifest } from '../../src/manifest/schema';
 import { loadPreset } from '../../src/presets';
 import { projectFiles } from '../../src/render/project';
-import { planScaffold } from '../../src/scaffold/plan';
 import { runScaffold, type Generate } from '../../src/scaffold/run';
-import { tempDir } from './helpers';
+import { planFor, tempDir } from './helpers';
 
 const manifestFor = (preset: string, mutate: (m: Manifest) => void = () => {}) => {
   const manifest = loadPreset(preset, { name: 'demo', lang: 'en' });
@@ -39,7 +38,7 @@ const BACKEND_PRESETS = ['nest-react-pg', 'fastapi-next-pg'];
 
 describe.each(BACKEND_PRESETS)('Vue + Vite with %s', (preset) => {
   it.each(['none', 'expo'])('[C-PL-02] is supported with mobile %s', (mobile) => {
-    const plan = planScaffold(manifestFor(preset, (m) => {
+    const plan = planFor(manifestFor(preset, (m) => {
       m.mobile = mobile as Manifest['mobile'];
       if (mobile === 'expo') m.type = 'web-mobile';
     }));
@@ -52,7 +51,7 @@ describe.each(BACKEND_PRESETS)('Vue + Vite with %s', (preset) => {
 
   it('[C-PL-06] serves the web on port 80 behind Caddy', async () => {
     const manifest = manifestFor(preset);
-    expect(planScaffold(manifest).values.WEB_CONTAINER_PORT).toBe('80');
+    expect(planFor(manifest).values.WEB_CONTAINER_PORT).toBe('80');
     const { read } = await scaffold(manifest);
     expect(read('Caddyfile')).toContain('reverse_proxy web:80');
     const compose = parseYaml(read('docker-compose.yml'));
@@ -62,7 +61,7 @@ describe.each(BACKEND_PRESETS)('Vue + Vite with %s', (preset) => {
 
 describe('Vue + Vite plan', () => {
   it.each([[['shadcn']], [['mui']]])('[C-PL-04] leaves frontend.ui %j for later', (ui) => {
-    const { later, unsupported } = planScaffold(manifestFor('nest-react-pg', (m) => { m.frontend.ui = ui as Manifest['frontend']['ui']; }));
+    const { later, unsupported } = planFor(manifestFor('nest-react-pg', (m) => { m.frontend.ui = ui as Manifest['frontend']['ui']; }));
     expect(unsupported).toEqual([]);
     expect(later).toContain(`frontend.ui: ${ui.join()}`);
   });
@@ -106,7 +105,7 @@ describe('Vue + Vite generated project', () => {
 
   it('[C-PL-05] without Sentry: no dependency, an empty hook file', async () => {
     const manifest = manifestFor('nest-react-pg', (m) => { m.infra.observability = 'none'; });
-    expect(planScaffold(manifest).packs).not.toContain('sentry-vue');
+    expect(planFor(manifest).packs).not.toContain('sentry-vue');
     const { read, written } = await scaffold(manifest);
     expect(read('apps/web/package.json')).not.toContain('@sentry/');
     expect(written).toContain('apps/web/src/observability.ts');
@@ -115,7 +114,7 @@ describe('Vue + Vite generated project', () => {
 
   it('[C-PL-05] with Sentry: the SDK, the DSN in the build and the pack', async () => {
     const manifest = manifestFor('nest-react-pg', (m) => { m.infra.observability = 'sentry'; });
-    expect(planScaffold(manifest).packs).toContain('sentry-vue');
+    expect(planFor(manifest).packs).toContain('sentry-vue');
     const { read } = await scaffold(manifest);
     expect(Object.keys(JSON.parse(read('apps/web/package.json')).dependencies)).toContain('@sentry/vue');
     expect(read('apps/web/Dockerfile')).toContain('ARG VITE_SENTRY_DSN');
@@ -131,7 +130,7 @@ const nuxt = (preset: string, mutate: (m: Manifest) => void = () => {}) =>
 
 describe.each(BACKEND_PRESETS)('Nuxt with %s', (preset) => {
   it.each(['none', 'expo'])('[C-PL-02] is supported with mobile %s', (mobile) => {
-    const plan = planScaffold(nuxt(preset, (m) => {
+    const plan = planFor(nuxt(preset, (m) => {
       m.mobile = mobile as Manifest['mobile'];
       if (mobile === 'expo') m.type = 'web-mobile';
     }));
@@ -144,7 +143,7 @@ describe.each(BACKEND_PRESETS)('Nuxt with %s', (preset) => {
 
   it('[C-PL-06] serves the web on port 3000 behind Caddy', async () => {
     const manifest = nuxt(preset);
-    expect(planScaffold(manifest).values.WEB_CONTAINER_PORT).toBe('3000');
+    expect(planFor(manifest).values.WEB_CONTAINER_PORT).toBe('3000');
     const { read } = await scaffold(manifest);
     expect(read('Caddyfile')).toContain('reverse_proxy web:3000');
     expect(parseYaml(read('docker-compose.yml')).services.web.ports.join()).toContain(':3000');
@@ -188,7 +187,7 @@ describe('Nuxt generated project', () => {
 
   it('[C-PL-05] without Sentry: no dependency, empty hook files', async () => {
     const manifest = nuxt('nest-react-pg', (m) => { m.infra.observability = 'none'; });
-    expect(planScaffold(manifest).packs).not.toContain('sentry-nuxt');
+    expect(planFor(manifest).packs).not.toContain('sentry-nuxt');
     const { read } = await scaffold(manifest);
     expect(read('apps/web/package.json')).not.toContain('@sentry/');
     for (const file of ['src/observability.ts', 'src/server-observability.ts']) {
@@ -198,7 +197,7 @@ describe('Nuxt generated project', () => {
 
   it('[C-PL-05] with Sentry: both SDKs, the DSN in the build and the pack', async () => {
     const manifest = nuxt('nest-react-pg', (m) => { m.infra.observability = 'sentry'; });
-    expect(planScaffold(manifest).packs).toContain('sentry-nuxt');
+    expect(planFor(manifest).packs).toContain('sentry-nuxt');
     const { read } = await scaffold(manifest);
     expect(Object.keys(JSON.parse(read('apps/web/package.json')).dependencies)).toEqual(expect.arrayContaining(['@sentry/vue', '@sentry/node']));
     expect(read('apps/web/Dockerfile')).toContain('ARG NUXT_PUBLIC_SENTRY_DSN');

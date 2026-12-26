@@ -6,10 +6,9 @@ import { writeFiles } from '../../src/fs/writer';
 import type { Manifest } from '../../src/manifest/schema';
 import { loadPreset } from '../../src/presets';
 import { projectFiles } from '../../src/render/project';
-import { planScaffold } from '../../src/scaffold/plan';
 import { runScaffold, type Generate } from '../../src/scaffold/run';
 import { awsName } from '../../src/scaffold/templates';
-import { tempDir } from './helpers';
+import { planFor, tempDir } from './helpers';
 
 const fakeGenerate: Generate = async (step, cwd) => {
   const app = join(cwd, step.app);
@@ -40,7 +39,7 @@ describe('[C-CAT-01] catalog', () => {
 
 describe('[C-PL-02] aws-ecs + terraform', () => {
   it.each(['nest-next-pg', 'nest-react-pg', 'nest-vue-pg', 'nest-nuxt-pg', 'fastapi-next-pg'])('%s: has the AWS pack and no VPS pipeline', (preset) => {
-    const plan = planScaffold(aws(preset));
+    const plan = planFor(aws(preset));
     expect(plan.unsupported).toEqual([]);
     expect(plan.packs).toContain('infra-aws-terraform');
     expect(plan.packs).toContain('deploy-github-aws');
@@ -53,14 +52,14 @@ describe('[C-PL-02] aws-ecs + terraform', () => {
 
 describe('[C-PL-03] aws-ecs with another IaC tool', () => {
   it.each(['none', 'pulumi', 'cdk'])('infra.iac = %s is unsupported', (iac) => {
-    const plan = planScaffold(aws('nest-next-pg', (m) => { m.infra.iac = iac as Manifest['infra']['iac']; }));
+    const plan = planFor(aws('nest-next-pg', (m) => { m.infra.iac = iac as Manifest['infra']['iac']; }));
     expect(plan.unsupported).toEqual([`infra.iac = ${iac} (tested: terraform)`]);
   });
 
   it('terraform with vps-compose is still deferred, not refused', () => {
     const manifest = loadPreset('nest-next-pg', { name: 'demo', lang: 'en' });
     manifest.infra.iac = 'terraform';
-    const plan = planScaffold(manifest);
+    const plan = planFor(manifest);
     expect(plan.unsupported).toEqual([]);
     expect(plan.later).toContain('infra.iac: terraform');
   });
@@ -68,7 +67,7 @@ describe('[C-PL-03] aws-ecs with another IaC tool', () => {
 
 describe('[C-PL-04] aws-ecs without GitHub', () => {
   it('keeps the Terraform pack and reports the CI as deferred', () => {
-    const plan = planScaffold(aws('nest-next-pg', (m) => { m.workflow.git = 'gitlab'; m.workflow.ci = 'gitlab-ci'; }));
+    const plan = planFor(aws('nest-next-pg', (m) => { m.workflow.git = 'gitlab'; m.workflow.ci = 'gitlab-ci'; }));
     expect(plan.packs).toContain('infra-aws-terraform');
     expect(plan.packs).not.toContain('deploy-github-aws');
     expect(plan.later).toContain('workflow.ci: gitlab-ci');

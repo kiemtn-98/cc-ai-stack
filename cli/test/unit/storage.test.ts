@@ -9,8 +9,7 @@ import { memoryRepo } from '../../src/detect/repo';
 import { choices, defaultValue, type Answers } from '../../src/questions/engine';
 import { askQuestions, BACK, type Request } from '../../src/questions/flow';
 import { projectFiles } from '../../src/render/project';
-import { planScaffold } from '../../src/scaffold/plan';
-import { validManifest } from './helpers';
+import { planFor, validManifest } from './helpers';
 
 const manifest = (storage: string, target = 'vps-compose'): Manifest => {
   const input = validManifest();
@@ -128,7 +127,7 @@ describe('file storage', () => {
   });
 
   it('[FS-06] reports the server disk as not generated and keeps the rest of the plan', () => {
-    const plan = planScaffold(manifest('local-volume'));
+    const plan = planFor(manifest('local-volume'));
     expect(plan.unsupported).toEqual([]);
     expect(plan.later).toContain('data.storage: local-volume');
   });

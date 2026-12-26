@@ -9,10 +9,9 @@ import type { Manifest } from '../../src/manifest/schema';
 import { loadPreset } from '../../src/presets';
 import { projectFiles } from '../../src/render/project';
 import { listFiles, type Pack } from '../../src/scaffold/overlay';
-import { planScaffold } from '../../src/scaffold/plan';
 import { runScaffold, type Generate } from '../../src/scaffold/run';
 import { WEBS } from '../../src/scaffold/stacks';
-import { tempDir } from './helpers';
+import { planFor, tempDir } from './helpers';
 
 const FRAMEWORKS = Object.keys(WEBS);
 const BOTH = { locales: ['vi', 'en'], defaultLocale: 'vi' } as const;
@@ -55,20 +54,20 @@ const entries = (messages: object, prefix = ''): [string, string][] =>
 
 describe('the language pack of each web stack', () => {
   it.each(FRAMEWORKS)('%s: is added only when languages are chosen', (framework) => {
-    const without = planScaffold(manifestOf(framework)).packs;
-    const withTwo = planScaffold(manifestOf(framework, BOTH as never, { sentry: true })).packs;
+    const without = planFor(manifestOf(framework)).packs;
+    const withTwo = planFor(manifestOf(framework, BOTH as never, { sentry: true })).packs;
     expect(without).not.toContain(`i18n-${framework}`);
     expect(withTwo).toContain(`i18n-${framework}`);
   });
 
   it.each(['vi', 'en'] as const)('[I18N-14] is added for %s alone too, and not for English alone', (locale) => {
-    const packs = planScaffold(manifestOf('nextjs', { locales: [locale], defaultLocale: locale })).packs;
+    const packs = planFor(manifestOf('nextjs', { locales: [locale], defaultLocale: locale })).packs;
     expect(packs.includes('i18n-nextjs')).toBe(locale !== 'en');
   });
 
   it('leaves nothing of the languages for later', () => {
-    expect(planScaffold(manifestOf('nextjs', BOTH as never, { mobile: true })).later.join()).not.toContain('i18n');
-    expect(planScaffold(manifestOf('nextjs', BOTH as never)).later.join()).not.toContain('i18n');
+    expect(planFor(manifestOf('nextjs', BOTH as never, { mobile: true })).later.join()).not.toContain('i18n');
+    expect(planFor(manifestOf('nextjs', BOTH as never)).later.join()).not.toContain('i18n');
   });
 });
 

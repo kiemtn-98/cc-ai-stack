@@ -11,6 +11,8 @@ export type Pack = {
   /** Files of earlier packs that go to another path, such as pages under "[locale]". */
   move?: Record<string, string>;
   package?: Json;
+  /** Keys added to JSON files an earlier pack wrote, such as texts of the screens. A file that is not there is skipped. */
+  json?: Record<string, Json>;
   /** Overlay files copied as they are: they hold text that looks like a placeholder, such as the Maven wrapper scripts. */
   verbatim?: string[];
 };
@@ -76,6 +78,12 @@ export function applyPack(staging: string, name: string, values: Record<string, 
   }
 
   copyDirectory(fileURLToPath(assetUrl(`stacks/${name}/overlay`)), target, values, pack.verbatim);
+
+  for (const [path, patch] of Object.entries(pack.json ?? {})) {
+    const file = join(target, path);
+    if (!existsSync(file)) continue;
+    writeFileSync(file, `${JSON.stringify(mergeJson(JSON.parse(readFileSync(file, 'utf8')) as Json, patch), null, 2)}\n`);
+  }
 
   if (pack.package) {
     const file = join(target, 'package.json');

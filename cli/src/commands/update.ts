@@ -20,7 +20,7 @@ const UNRECORDED = '0.0.0';
 
 export async function update(options: UpdateOptions): Promise<number> {
   const session = openProject(options);
-  const { root, manifest, lang, t, managed, version, previous, adopted, code } = session;
+  const { root, manifest, lang, t, managed, version, previous, adopted, code, built } = session;
   if (!hasRecords(managed)) {
     console.log(t('update.nothingManaged', { path: MANAGED_PATH }));
     return 0;
@@ -29,7 +29,7 @@ export async function update(options: UpdateOptions): Promise<number> {
   await assertWritable(session, options);
 
   const rendered = manifest
-    ? renderManaged(manifest, { code }).filter((f) => f.ownership === 'tracked' && !(f.path === SETTINGS && managed.json?.[SETTINGS]))
+    ? renderManaged(manifest, { code, built }).filter((f) => f.ownership === 'tracked' && !(f.path === SETTINGS && managed.json?.[SETTINGS]))
     : [];
   const files = await planUpdate(root, {
     managed,

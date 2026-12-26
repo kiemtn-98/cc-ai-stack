@@ -6,9 +6,9 @@ import { parse as parseYaml } from 'yaml';
 import { writeFiles } from '../../src/fs/writer';
 import { loadPreset } from '../../src/presets';
 import { projectFiles } from '../../src/render/project';
-import { planScaffold, type Step } from '../../src/scaffold/plan';
+import { type Step } from '../../src/scaffold/plan';
 import { runScaffold, type Generate } from '../../src/scaffold/run';
-import { tempDir } from './helpers';
+import { planFor, tempDir } from './helpers';
 
 const preset = (name = 'nest-next-pg') => loadPreset(name, { name: 'demo', lang: 'en' });
 const read = (root: string, path: string) => readFileSync(join(root, path), 'utf8');
@@ -35,7 +35,7 @@ const DEPLOY_FILES = [
 
 describe('deploy packs: which projects get a pipeline', () => {
   it('adds both deploy packs for vps-compose with GitHub Actions, after the packs they override', () => {
-    const { packs } = planScaffold(preset());
+    const { packs } = planFor(preset());
     expect(packs).toEqual(expect.arrayContaining(['deploy-vps-compose', 'deploy-github-vps']));
     expect(packs.indexOf('deploy-github-vps')).toBeGreaterThan(packs.indexOf('ci-github'));
   });
@@ -43,7 +43,7 @@ describe('deploy packs: which projects get a pipeline', () => {
   it('adds only the server files without GitHub Actions', () => {
     const manifest = preset();
     manifest.workflow.git = 'gitlab';
-    const { packs } = planScaffold(manifest);
+    const { packs } = planFor(manifest);
     expect(packs).toContain('deploy-vps-compose');
     expect(packs).not.toContain('deploy-github-vps');
   });
@@ -51,7 +51,7 @@ describe('deploy packs: which projects get a pipeline', () => {
   it('adds no pipeline for another target, and says so', () => {
     const manifest = preset();
     manifest.infra.target = 'aws-lambda';
-    const plan = planScaffold(manifest);
+    const plan = planFor(manifest);
     expect(plan.packs).not.toContain('deploy-vps-compose');
     expect(plan.packs).not.toContain('deploy-github-vps');
     expect(plan.packs).toContain('infra-vps-compose'); // the local compose file is still needed
@@ -232,6 +232,8 @@ describe('deploy packs: safety rules', () => {
 
 // Runs the scripts for real against a stand-in "docker" that records calls, so the control flow is checked without containers.
 describe('deploy scripts: behaviour with a stand-in docker', () => {
+  const JWT = `JWT_SECRET=${'x'.repeat(32)}\n`;
+
   const setup = async () => {
     const { root } = await scaffolded();
     const bin = join(root, '.fakebin');
@@ -257,7 +259,7 @@ exit 0
 echo "curl $*" >> "${log}"
 [ -z "\${FAIL_HEALTH:-}" ]
 `, { mode: 0o755 });
-    writeFileSync(join(root, '.env'), 'POSTGRES_PASSWORD=x\nAPI_DB_PASSWORD=api-Secret_1.~\nDOMAIN=\nBACKUP_KEEP=2\nDEPLOY_ENV=dev\n');
+    writeFileSync(join(root, '.env'), `POSTGRES_PASSWORD=x\nAPI_DB_PASSWORD=api-Secret_1.~\n${JWT}DOMAIN=\nBACKUP_KEEP=2\nDEPLOY_ENV=dev\n`);
     const run = (script: string, args: string[], env: Record<string, string> = {}) =>
       spawnSync('bash', [join(root, 'scripts', script), ...args], {
         cwd: root, encoding: 'utf8',
@@ -328,9 +330,30 @@ echo "curl $*" >> "${log}"
     ['equal to the owner', 'API_DB_PASSWORD=owner-secret\n', 'must differ from POSTGRES_PASSWORD'],
   ] as const;
 
+  it.each([
+    ['missing', '', 'JWT_SECRET is not set'],
+    ['empty', 'JWT_SECRET=\n', 'JWT_SECRET is not set'],
+    ['too short', 'JWT_SECRET=short-secret\n', 'at least 32'],
+    ['changed by compose', 'JWT_SECRET=short-secret$HOME-0123456789-0123456789\n', 'may only contain'],
+    ['the development value', 'JWT_SECRET="local-development-secret-not-for-production"\r\n', 'development value'],
+  ])('[C-E2E-VPS] refuses a JWT_SECRET that is %s, before docker is called', async (_, line, message) => {
+    const { root, run, calls } = await setup();
+    writeFileSync(join(root, '.env'), `POSTGRES_PASSWORD=x\nAPI_DB_PASSWORD=api-Secret_1.~\n${line}DEPLOY_ENV=dev\n`);
+    mkdirSync(join(root, '.deploy'), { recursive: true });
+    writeFileSync(join(root, '.deploy/env'), 'IMAGE_PREFIX=ghcr.io/o/r\nIMAGE_TAG=bbb\n');
+    writeFileSync(join(root, '.deploy/previous'), 'aaa\n');
+    for (const result of [run('deploy.sh', ['dev', 'ccc']), run('rollback.sh', [])]) {
+      expect(result.status).not.toBe(0);
+      expect(result.stderr).toContain(message);
+      expect(result.stderr).toContain('openssl rand -hex 32');
+      expect(result.stderr + result.stdout).not.toContain('short-secret');
+    }
+    expect(calls()).toBe('');
+  });
+
   it.each(badPasswords)('[DR-03] refuses a password that is %s, before docker is called', async (_, line, message) => {
     const { root, run, calls } = await setup();
-    writeFileSync(join(root, '.env'), `POSTGRES_PASSWORD="owner-secret"\n${line}DEPLOY_ENV=dev\n`);
+    writeFileSync(join(root, '.env'), `POSTGRES_PASSWORD="owner-secret"\n${line}${JWT}DEPLOY_ENV=dev\n`);
     mkdirSync(join(root, '.deploy'), { recursive: true });
     writeFileSync(join(root, '.deploy/env'), 'IMAGE_PREFIX=ghcr.io/o/r\nIMAGE_TAG=bbb\n');
     writeFileSync(join(root, '.deploy/previous'), 'aaa\n');
@@ -345,7 +368,7 @@ echo "curl $*" >> "${log}"
 
   it('[DR-03] accepts a .env with Windows line ends', async () => {
     const { root, run } = await setup();
-    writeFileSync(join(root, '.env'), 'POSTGRES_PASSWORD=x\r\nAPI_DB_PASSWORD=abc123\r\nDEPLOY_ENV=dev\r\n');
+    writeFileSync(join(root, '.env'), `POSTGRES_PASSWORD=x\r\nAPI_DB_PASSWORD=abc123\r\nJWT_SECRET=${'x'.repeat(32)}\r\nDEPLOY_ENV=dev\r\n`);
     const result = run('deploy.sh', ['dev', 'aaa'], PREFIX);
     expect(result.status, result.stderr).toBe(0);
     expect(read(root, 'calls.log.enable.sql')).toContain("PASSWORD 'abc123';");

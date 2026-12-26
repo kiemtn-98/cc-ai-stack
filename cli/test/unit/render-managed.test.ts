@@ -1,3 +1,4 @@
+import { modulesToBuild } from '../../src/scaffold/plan';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -15,7 +16,7 @@ describe('[C-RND-01] renderManaged matches what scaffold writes', () => {
     const root = tempDir();
     writeFiles(root, projectFiles(manifest));
     const { written } = await runScaffold(root, manifest, fakeGenerate);
-    const rendered = renderManaged(manifest, { code: true });
+    const rendered = renderManaged(manifest, { code: true, built: modulesToBuild(manifest) });
     const paths = rendered.map((f) => f.path);
 
     expect(new Set(paths).size).toBe(paths.length);
@@ -29,14 +30,14 @@ describe('[C-RND-01] renderManaged matches what scaffold writes', () => {
   });
 
   it('never contains the manifest or a package.json, which the user owns', () => {
-    const paths = renderManaged(matrix[0]![1], { code: true }).map((f) => f.path);
+    const paths = renderManaged(matrix[0]![1], { code: true, built: modulesToBuild(matrix[0]![1]) }).map((f) => f.path);
     expect(paths.filter((p) => p === '.claude-stack/project.yaml' || p.endsWith('package.json'))).toEqual([]);
   });
 
   it('without code holds only the files of init', () => {
     const manifest = matrix[0]![1];
     const expected = projectFiles(manifest).map((f) => f.path).filter((p) => p !== '.claude-stack/project.yaml');
-    expect(renderManaged(manifest, { code: false }).map((f) => f.path).sort()).toEqual(expected.sort());
+    expect(renderManaged(manifest, { code: false, built: [] }).map((f) => f.path).sort()).toEqual(expected.sort());
   });
 
   it('refuses code for a stack without a tested pack', () => {
@@ -45,7 +46,7 @@ describe('[C-RND-01] renderManaged matches what scaffold writes', () => {
     const parsed = parseManifest(raw);
     if (!parsed.ok) throw new Error('the fixture manifest must stay valid');
     const { manifest } = parsed;
-    expect(() => renderManaged(manifest, { code: true })).toThrow(/No tested stack pack/);
+    expect(() => renderManaged(manifest, { code: true, built: modulesToBuild(manifest) })).toThrow(/No tested stack pack/);
   });
 });
 
@@ -64,13 +65,13 @@ describe('ownership of rendered files', () => {
   // A new file of a pack has to be classified on purpose: this list is what "update" may rewrite.
   it('the tracked files of all stacks are the reviewed ones', () => {
     const tracked = new Set(matrix.flatMap(([, manifest]) =>
-      renderManaged(manifest, { code: true }).filter((f) => f.ownership === 'tracked').map((f) => f.path)));
+      renderManaged(manifest, { code: true, built: modulesToBuild(manifest) }).filter((f) => f.ownership === 'tracked').map((f) => f.path)));
     expect([...tracked].sort()).toMatchSnapshot();
   });
 
   it('the seed files of all stacks are the reviewed ones', () => {
     const seed = new Set(matrix.flatMap(([, manifest]) =>
-      renderManaged(manifest, { code: true }).filter((f) => f.ownership === 'seed').map((f) => f.path)));
+      renderManaged(manifest, { code: true, built: modulesToBuild(manifest) }).filter((f) => f.ownership === 'seed').map((f) => f.path)));
     expect([...seed].sort()).toMatchSnapshot();
   });
 });

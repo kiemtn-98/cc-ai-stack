@@ -1,12 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api, ApiError } from './api';
 
-const renew = vi.hoisted(() => vi.fn<(path: string) => Promise<boolean>>());
-vi.mock('../auth/session', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../auth/session')>();
-  renew.mockImplementation(actual.renewSession);
-  return { renewSession: renew };
-});
+// The session has tests of its own: here it only says whether it was renewed.
+const renew = vi.hoisted(() => vi.fn<(path: string) => Promise<boolean>>(async () => false));
+vi.mock('../auth/session', () => ({ renewSession: renew }));
 
 const answer = (body: string | null, status: number) => vi.stubGlobal('fetch', vi.fn(async () => new Response(body, { status })));
 const failure = () => api('/x').then(() => undefined, (error: unknown) => error as ApiError);
@@ -54,7 +51,7 @@ describe('api', () => {
     expect(error).toMatchObject({ status: 0, message });
   });
 
-  it('gives a 401 to the caller while nothing renews the session', async () => {
+  it('gives a 401 to the caller when the session is not renewed', async () => {
     answer('{"message":"Sign in"}', 401);
     expect(await failure()).toMatchObject({ status: 401, message: 'Sign in' });
     expect(fetch).toHaveBeenCalledTimes(1);

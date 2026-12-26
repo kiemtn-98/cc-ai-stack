@@ -11,10 +11,10 @@ import type { Manifest } from '../../src/manifest/schema';
 import { loadPreset } from '../../src/presets';
 import { choices, defaultValue } from '../../src/questions/engine';
 import { projectFiles } from '../../src/render/project';
-import { planScaffold, versions, versionValues, type Step } from '../../src/scaffold/plan';
+import { versions, versionValues, type Step } from '../../src/scaffold/plan';
 import { runScaffold, type Generate } from '../../src/scaffold/run';
 import { BACKENDS } from '../../src/scaffold/stacks';
-import { tempDir } from './helpers';
+import { planFor, tempDir } from './helpers';
 
 const preset = (mutate: (m: Manifest) => void = () => {}, name = 'demo') => {
   const manifest = loadPreset('gin-next-pg', { name, lang: 'en' });
@@ -47,7 +47,7 @@ describe('Gin scaffold plan', () => {
   it.each([['nextjs', 'ts-nextjs'], ['react-vite', 'ts-react-vite'], ['vue-vite', 'ts-vue-vite'], ['nuxt', 'ts-nuxt']])(
     '[C-PL-02] supports Gin with %s',
     (framework, webPack) => {
-      const plan = planScaffold(preset((m) => { m.frontend.framework = framework as Manifest['frontend']['framework']; }));
+      const plan = planFor(preset((m) => { m.frontend.framework = framework as Manifest['frontend']['framework']; }));
       expect(plan.unsupported).toEqual([]);
       expect(plan.packs).toEqual([
         'monorepo-turbo', 'go-gin', 'pg-gorm-goose', webPack, 'web-e2e', ...(framework === 'vue-vite' || framework === 'nuxt' ? ['web-common-vue'] : ['web-common', 'ui-shadcn', 'forms-react']),
@@ -59,11 +59,11 @@ describe('Gin scaffold plan', () => {
   );
 
   it('[C-PL-02] adds the CORS pack with Expo, the Sentry pack with Sentry and the AWS pack with aws-ecs', () => {
-    const expo = planScaffold(preset((m) => { m.type = 'web-mobile'; m.mobile = 'expo'; }));
+    const expo = planFor(preset((m) => { m.type = 'web-mobile'; m.mobile = 'expo'; }));
     expect(expo.unsupported).toEqual([]);
     expect(expo.packs.indexOf('pg-gorm-goose')).toBeLessThan(expo.packs.indexOf('cors-gin'));
-    expect(planScaffold(preset((m) => { m.infra.observability = 'sentry'; })).packs).toContain('sentry-gin');
-    const aws = planScaffold(preset((m) => { m.infra.target = 'aws-ecs'; m.infra.iac = 'terraform'; }));
+    expect(planFor(preset((m) => { m.infra.observability = 'sentry'; })).packs).toContain('sentry-gin');
+    const aws = planFor(preset((m) => { m.infra.target = 'aws-ecs'; m.infra.iac = 'terraform'; }));
     expect(aws.unsupported).toEqual([]);
     expect(aws.packs).toContain('infra-aws-terraform');
     expect(aws.values.API_COMMAND_HCL).toBe('["/app/api", "serve"]');
@@ -76,7 +76,7 @@ describe('Gin scaffold plan', () => {
     ['data.orm', (m: Manifest) => { m.data.orm = 'sqlc'; }, 'data.orm = sqlc (tested: gorm)'],
     ['workflow.unit', (m: Manifest) => { m.workflow.unit = 'jest'; }, 'workflow.unit = jest (tested: go-test)'],
   ])('[C-PL-03] names a %s that does not belong to Gin', (_, mutate, message) => {
-    expect(planScaffold(preset(mutate)).unsupported).toEqual([message]);
+    expect(planFor(preset(mutate)).unsupported).toEqual([message]);
   });
 
   it.each([
@@ -84,7 +84,7 @@ describe('Gin scaffold plan', () => {
     ['chi', (m: Manifest) => { m.backend.framework = 'chi'; }, 'backend.framework = chi'],
     ['no ORM', (m: Manifest) => { m.data.orm = 'none'; }, 'data.orm = none'],
   ])('[C-PL-04] refuses Go with %s', (_, mutate, message) => {
-    expect(planScaffold(preset(mutate)).unsupported.join('\n')).toContain(message);
+    expect(planFor(preset(mutate)).unsupported.join('\n')).toContain(message);
   });
 
   it('[C-PL-05] fails on a placeholder the backend does not provide and writes nothing', async () => {
@@ -105,7 +105,7 @@ describe('Gin scaffold plan', () => {
   it('[C-PL-05] turns every pinned tool into a version placeholder, and skips scoped packages', () => {
     const values = versionValues({ go: '1.2.3', 'eas-cli': '4.5.6', '@nestjs/cli': '1.0.0' });
     expect(values).toEqual({ GO_VERSION: '1.2.3', EAS_CLI_VERSION: '4.5.6' });
-    expect(planScaffold(preset()).values).toMatchObject({ GO_VERSION: versions().go, ALPINE_VERSION: versions().alpine, UV_VERSION: versions().uv });
+    expect(planFor(preset()).values).toMatchObject({ GO_VERSION: versions().go, ALPINE_VERSION: versions().alpine, UV_VERSION: versions().uv });
   });
 });
 

@@ -84,7 +84,18 @@ Deploy dừng trước khi container mới được chạy, nên bản cũ vẫn
 - Flyway (Spring Boot): trên PostgreSQL migration chạy trong transaction nên được hoàn tác và không ghi nhận gì, không cần `repair`. Sửa file rồi deploy lại. Ngoại lệ là câu lệnh không chạy được trong transaction (như `CREATE INDEX CONCURRENTLY`): kiểm tra tay. Không sửa migration đã áp dụng (checksum lệch và các lần deploy sau bị từ chối): thêm file `V<n>__ten.sql` mới.
 {{#if goose}}- goose (Gin): trên PostgreSQL mỗi migration chạy trong transaction nên được hoàn tác và không ghi nhận gì vào `goose_db_version`, không cần sửa bảng đó. Sửa file rồi deploy lại. Câu lệnh không chạy được trong transaction (như `CREATE INDEX CONCURRENTLY`) cần `-- +goose NO TRANSACTION` và là ngoại lệ: kiểm tra tay. goose không so nội dung migration đã áp dụng nên không được sửa nó: thêm file `<số>_ten.sql` mới (số kế tiếp, năm chữ số). Migration chỉ đi tới, không có `Down`.
 {{/if}}
-## Backup và khôi phục
+{{#if authModule}}## Đăng nhập
+
+API ký access token bằng `JWT_SECRET` và không khởi động khi thiếu; `deploy.sh` dừng trước khi đổi bất cứ gì nếu `.env` thiếu biến này, giá trị ngắn hơn 32 ký tự hoặc là giá trị phát triển trong `.env.example`.
+
+- Mỗi server một giá trị riêng: `openssl rand -hex 32`, ghi `JWT_SECRET=<giá trị>` vào `.env`.
+- Đổi secret: sửa `.env` rồi deploy. Người dùng vẫn giữ đăng nhập: web tự làm mới access token (sống 15 phút) bằng refresh token, vốn không phụ thuộc secret.
+- Muốn đăng xuất tất cả, ví dụ sau khi lộ secret: đổi secret rồi chạy `docker compose -f docker-compose.prod.yml exec -T db psql -U app -d app -c 'DELETE FROM refresh_tokens'`.
+- `AUTH_REGISTRATION=closed` trong `.env` chặn tạo tài khoản mới. Để trống thì ai cũng đăng ký được; nếu app không công khai, hãy đóng sau khi đã tạo đủ tài khoản.
+- `DOMAIN` để trống thì site chạy HTTP: mật khẩu và cookie đi qua mạng không mã hoá. Đặt domain trước khi có người dùng thật.
+- Đăng nhập bị giới hạn 10 lần / 15 phút cho mỗi địa chỉ IP và email, đếm trong bộ nhớ của một tiến trình API: không chia sẻ giữa nhiều instance và đếm lại từ đầu sau khi khởi động lại. Địa chỉ IP là địa chỉ Caddy ghi: luôn để một proxy đặt `X-Forwarded-For` đứng trước API, nếu không giới hạn này bị né được.
+
+{{/if}}## Backup và khôi phục
 
 - Mỗi lần deploy tạo `backups/<timestamp>.dump` (giữ `BACKUP_KEEP` bản gần nhất) và kiểm tra bản dump đọc được. Chạy `bash scripts/backup.sh` bất cứ lúc nào. Đặt `BACKUP_REMOTE` trong `.env` để chép dump ra ngoài server, và hẹn giờ `backup.sh` bằng cron.
 - Khôi phục sẽ **thay dữ liệu**; chỉ làm sau khi chủ dự án xác nhận:

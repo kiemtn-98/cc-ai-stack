@@ -2,6 +2,7 @@ import { createBranch } from '../git/git';
 import { MANIFEST_PATH } from '../manifest/io';
 import { addNextStep } from '../render/summary';
 import { nodeSatisfies, planScaffold } from '../scaffold/plan';
+import { BACKENDS } from '../scaffold/stacks';
 import { execGenerate, type Generate } from '../scaffold/run';
 import { addsMobile, MOBILE_DIR, planAdd, planMobileApp, type AddInput } from '../update/add';
 import { applyUpdate } from '../update/apply';
@@ -18,10 +19,15 @@ export type AddOptions = ChangeOptions & { module?: string; id?: string };
 /** What the user still has to run or set; the tool never installs dependencies. */
 function followUp(input: AddInput): { commands: string[]; variables: string[] } {
   if (!input.code) return { commands: [], variables: [] };
-  const [field] = input.edit.path;
-  const scaffold = planScaffold(input.to);
+  const scaffold = planScaffold(input.to, { built: input.nextBuilt });
+  if (input.nextBuilt.includes('auth') && !input.built.includes('auth')) {
+    const migrate = BACKENDS[input.to.backend.framework]!.auth!.migrate;
+    // Its variables are named by "add.authNext": JWT_SECRET is not empty in .env.example.
+    return { commands: ['pnpm install', 'pnpm db:up', migrate], variables: [] };
+  }
+  const [field, key] = input.edit?.path ?? [];
   // Deploying to AWS adds files only: Terraform is applied by a person, following docs/runbook-deploy.md.
-  if (input.edit.path[1] === 'target' || (field !== 'infra' && field !== 'mobile')) return { commands: [], variables: [] };
+  if (key === 'target' || (field !== 'infra' && field !== 'mobile')) return { commands: [], variables: [] };
   const commands = ['pnpm install', ...scaffold.postSteps.map((s) => `(cd apps && ${s.command} ${s.args.join(' ')})`)];
   const mobileDsn = input.to.mobile === 'expo' && input.to.infra.observability === 'sentry' ? ['EXPO_PUBLIC_SENTRY_DSN'] : [];
   const variables =
@@ -31,9 +37,9 @@ function followUp(input: AddInput): { commands: string[]; variables: string[] } 
 
 export async function add(options: AddOptions, generate: Generate = execGenerate): Promise<number> {
   const session = openProject(options);
-  const { root, manifest, lang, t, managed, version, previous, adopted, code } = session;
+  const { root, manifest, lang, t, managed, version, previous, adopted, code, built } = session;
   const { module: name, id } = options;
-  const project: Project | undefined = manifest && { root, manifest, adopted, code };
+  const project: Project | undefined = manifest && { root, manifest, adopted, code, built };
   const list = usage().map((line) => `  ${line}`).join('\n');
 
   if (!name) {
@@ -68,6 +74,8 @@ export async function add(options: AddOptions, generate: Generate = execGenerate
     from: project.manifest,
     to: result.manifest,
     edit: result.edit,
+    built,
+    nextBuilt: result.built,
     adopted,
     code,
     existingAgents: adopted && name === 'agent' ? (await detectProject(root, lang)).existingAgents : [],
@@ -103,6 +111,7 @@ export async function add(options: AddOptions, generate: Generate = execGenerate
   const { conflicts } = reportLeftovers(plan.items, t);
   const { commands, variables } = followUp(input);
   if (variables.length) console.log(t('add.variables', { names: variables.join(', ') }));
+  if (result.built.includes('auth') && !built.includes('auth')) console.log(t('add.authNext'));
   console.log(`\n${addNextStep(lang, { dir: options.dir, branch, conflicts, commands })}`);
   return conflicts ? 2 : 0;
 }

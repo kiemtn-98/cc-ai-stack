@@ -11,9 +11,9 @@ import type { Manifest } from '../../src/manifest/schema';
 import { loadPreset } from '../../src/presets';
 import { projectFiles } from '../../src/render/project';
 import { choices, defaultValue } from '../../src/questions/engine';
-import { planScaffold, versions, type Step } from '../../src/scaffold/plan';
+import { versions, type Step } from '../../src/scaffold/plan';
 import { runScaffold, type Generate } from '../../src/scaffold/run';
-import { tempDir } from './helpers';
+import { planFor, tempDir } from './helpers';
 
 const preset = (mutate: (m: Manifest) => void = () => {}) => {
   const manifest = loadPreset('fastapi-next-pg', { name: 'demo', lang: 'en' });
@@ -44,7 +44,7 @@ const scaffolded = async (mutate?: (m: Manifest) => void) => {
 
 describe('FastAPI scaffold plan', () => {
   it.each([['nextjs', 'ts-nextjs'], ['react-vite', 'ts-react-vite']])('[C-PL-02] supports FastAPI with %s', (framework, webPack) => {
-    const plan = planScaffold(preset((m) => { m.frontend.framework = framework as Manifest['frontend']['framework']; }));
+    const plan = planFor(preset((m) => { m.frontend.framework = framework as Manifest['frontend']['framework']; }));
     expect(plan.unsupported).toEqual([]);
     expect(plan.packs).toEqual([
       'monorepo-turbo', 'py-fastapi', 'pg-sqlalchemy', webPack, 'web-e2e', 'web-common', 'ui-shadcn', 'forms-react',
@@ -59,15 +59,15 @@ describe('FastAPI scaffold plan', () => {
     ['data.orm', (m: Manifest) => { m.data.orm = 'prisma'; }, 'data.orm = prisma (tested: sqlalchemy)'],
     ['workflow.unit', (m: Manifest) => { m.workflow.unit = 'jest'; }, 'workflow.unit = jest (tested: pytest)'],
   ])('[C-PL-03] names a %s that belongs to another backend', (_, mutate, message) => {
-    expect(planScaffold(preset(mutate)).unsupported).toEqual([message]);
+    expect(planFor(preset(mutate)).unsupported).toEqual([message]);
   });
 
   it('[C-PL-04] refuses SQLModel and points to SQLAlchemy', () => {
-    expect(planScaffold(preset((m) => { m.data.orm = 'sqlmodel'; })).unsupported).toEqual(['data.orm = sqlmodel (tested: sqlalchemy)']);
+    expect(planFor(preset((m) => { m.data.orm = 'sqlmodel'; })).unsupported).toEqual(['data.orm = sqlmodel (tested: sqlalchemy)']);
   });
 
   it('[C-PL-05] adds no deploy pipeline for another target', () => {
-    const plan = planScaffold(preset((m) => { m.infra.target = 'aws-lambda'; }));
+    const plan = planFor(preset((m) => { m.infra.target = 'aws-lambda'; }));
     expect(plan.packs).not.toContain('deploy-vps-compose');
     expect(plan.packs).not.toContain('deploy-github-vps');
     expect(plan.later).toContain('infra.target (no deploy pipeline is generated): aws-lambda');

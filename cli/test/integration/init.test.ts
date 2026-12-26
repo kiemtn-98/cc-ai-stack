@@ -145,7 +145,7 @@ describe('scaffold', () => {
     const before = tree(cwd);
     const result = await cli(['scaffold', '--dry-run'], cwd);
     expect(result.exitCode).toBe(0);
-    for (const text of ['@nestjs/cli@', 'create-vite@', 'ts-react-vite', 'auth: self-jwt']) {
+    for (const text of ['@nestjs/cli@', 'create-vite@', 'ts-react-vite', 'auth-nestjs', 'auth-web-react']) {
       expect(result.stdout).toContain(text);
     }
     expect(tree(cwd)).toEqual(before);

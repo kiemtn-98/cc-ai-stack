@@ -27,7 +27,7 @@ jobs:
           --health-cmd "pg_isready -U app -d app_test" --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       DATABASE_URL: postgresql://app:app@localhost:5432/app_test
-      DATABASE_URL_TEST: postgresql://app:app@localhost:5432/app_test
+      DATABASE_URL_TEST: postgresql://app:app@localhost:5432/app_test__CI_AUTH_ENV__
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6

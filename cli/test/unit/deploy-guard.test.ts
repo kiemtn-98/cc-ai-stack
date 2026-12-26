@@ -51,7 +51,7 @@ exit 0
 describe('server guard: vps-compose', () => {
   const setup = async (dotenv: string) => {
     const root = await scaffolded();
-    writeFileSync(join(root, '.env'), `POSTGRES_PASSWORD=x\nAPI_DB_PASSWORD=y\nDOMAIN=\n${dotenv}`);
+    writeFileSync(join(root, '.env'), `POSTGRES_PASSWORD=x\nAPI_DB_PASSWORD=y\nJWT_SECRET=${'x'.repeat(32)}\nDOMAIN=\n${dotenv}`);
     return { root, ...fakeBin(root, ['docker', 'curl']) };
   };
   const PREFIX = { IMAGE_PREFIX: 'ghcr.io/o/r' };
