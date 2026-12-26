@@ -234,16 +234,19 @@ Mỗi phần một PR, hoàn lại được riêng. Nếu phân trang (P2) vư�
 - `incident`: tra một request lỗi theo `requestId`. `agent-rules/implement.md`: quy ước cho endpoint mới. README, CHANGELOG, `ci/deploy-e2e.sh` (HD-01, HD-02), e2e `security-headers.spec.ts`.
 
 ### Lệch so với plan
-- **Next.js chuyển `/api` trong `src/proxy.ts`, không còn là rewrite của `next.config.ts`.** Next.js 16.5.1 bỏ header của `headers()` và của proxy khi response đến từ một rewrite trong config trỏ sang server khác (`resolve-routes.js` trả `resHeaders: null`), nên `/api` sẽ thiếu header trên AWS. `API_URL` vẫn cố định lúc build (`env` trong `next.config.ts`).
+- **AWS:** ALB chuyển `/api/*` thẳng tới API, không qua web server (review độc lập phát hiện). Header cho `/api` đặt ở listener của ALB trong `alb.tf`. ALB không có thuộc tính cho `Referrer-Policy`, nên `/api` trên AWS thiếu header này; trang web vẫn có.
+- Next.js bỏ header của `headers()` ở đường `/api` được rewrite. Không ảnh hưởng production vì Caddy hoặc ALB xử lý `/api`; chỉ thiếu khi gọi thẳng web server (compose ở máy, dev). Từng thử chuyển sang `proxy.ts` rồi hoàn lại.
 
 ### Kết quả test
 - Repo: vitest 1257/1257, hooks 328/328, release 30/30; lint, typecheck, validate đạt.
-- Dự án sinh mới: lint, typecheck, test, build đạt; web có `proxy.ts` 100%. E2E trên compose 100% (19–20 test mỗi dự án); e2e với dev server của Next.js 17/17 (bỏ qua 3 test header), có một lần test trang 404 timeout ở lần biên dịch đầu, chạy lại đạt.
-- `curl` trên bốn web server: mỗi header một lần ở `/`, `/api/health`, `/api/docs`; HSTS chỉ có khi `X-Forwarded-Proto: https`. Qua Caddy: `DOMAIN=localhost` (TLS) có HSTS, `:80` không có, không header nào trùng.
-- Round 2 (Claude in Chrome, Next.js): thêm mục qua proxy, "Load more", nhúng trang vào `iframe` bị chặn, không có vi phạm CSP.
+- Dự án sinh mới: lint, typecheck, test, build đạt; E2E trên compose 100% (19–20 test mỗi dự án); e2e với dev server của Next.js 17/17 (bỏ qua 3 test header), có một lần test trang 404 timeout ở lần biên dịch đầu, chạy lại đạt.
+- `curl` trên bốn web server: mỗi header một lần ở `/`; HSTS chỉ có khi `X-Forwarded-Proto: https`. Qua Caddy: `DOMAIN=localhost` (TLS) có HSTS, `:80` không có, không header nào trùng.
+- Round 2 (Claude in Chrome, Next.js): thêm mục, "Load more", nhúng trang vào `iframe` bị chặn, không có vi phạm CSP.
 - Round 3 (Playwright MCP, Nuxt và Next.js): thêm mục, trang 404 và asset có header, Swagger UI trên NestJS + Next.js mở được.
 
 ### Lưu ý
 - `frame-ancestors 'none'`: trang nào cần được nhúng phải sửa `Caddyfile` và cấu hình web.
 - `update` chỉ mang `Caddyfile` và `nginx.conf` sang dự án cũ.
 - **Lỗi có từ trước, chưa sửa (ngoài phạm vi):** Spring + Nuxt, `/api/docs` mở ra trang trắng. Proxy của Nitro tự đi theo redirect sang `/api/swagger-ui/index.html`, nên trình duyệt tải asset sai đường dẫn. Đã kiểm lại khi bỏ plugin header: vẫn lỗi. HD-03 vì vậy chưa đạt ở tổ hợp này.
+- Trên AWS phải `terraform apply` sau `update` để `/api` có header. Chưa chạy trên AWS thật; `terraform validate` chạy trên CI.
+- Review độc lập (6 phát hiện): sửa header cho `/api` trên AWS, lý do sai về `proxy.ts`, e2e cho HSTS khi HTTPS và `/api/docs`, cảnh báo HSTS trong runbook. Còn giới hạn của job `upgrade` (có từ trước).

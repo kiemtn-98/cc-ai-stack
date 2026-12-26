@@ -15,7 +15,7 @@ const SERVERS = [
   'deploy-vps-compose/overlay/Caddyfile',
   'ts-react-vite/overlay/nginx.conf',
   'ts-vue-vite/overlay/nginx.conf',
-  'ts-nextjs/overlay/src/proxy.ts',
+  'ts-nextjs/overlay/next.config.ts',
   'ts-nuxt/overlay/server/plugins/security-headers.ts',
 ];
 
@@ -30,10 +30,22 @@ describe('security headers', () => {
     expect(text).not.toMatch(/includeSubDomains|preload/);
   });
 
+  // On AWS /api goes from the load balancer to the API, so no web server can add the headers there.
+  it('[HD-01] the load balancer of AWS sets the headers it can on both listeners', () => {
+    const alb = stack('infra-aws-terraform/overlay/infra/terraform/modules/app/alb.tf');
+    const listener = (name: string) => alb.split(`resource "aws_lb_listener" "${name}" {`)[1]!.split('\n}\n')[0]!;
+    for (const name of ['http', 'https']) {
+      expect(listener(name)).toMatch(new RegExp(`content_security_policy_header_value += "${HEADERS['Content-Security-Policy']}"`));
+      expect(listener(name)).toMatch(/x_content_type_options_header_value += "nosniff"/);
+    }
+    expect(listener('https')).toMatch(/strict_transport_security_header_value += "max-age=31536000"/);
+    expect(listener('http')).not.toContain('strict_transport_security');
+  });
+
   it('[HD-02] HSTS is only sent over HTTPS', () => {
     expect(stack(SERVERS[0]!)).toMatch(/@https protocol https\n[\s\S]*header @https >Strict-Transport-Security/);
     expect(stack(SERVERS[1]!)).toContain('map $http_x_forwarded_proto $hsts');
-    expect(stack(SERVERS[3]!)).toContain("request.headers.get('x-forwarded-proto') === 'https'");
+    expect(stack(SERVERS[3]!)).toContain("key: 'x-forwarded-proto', value: 'https'");
     expect(stack(SERVERS[4]!)).toContain("getRequestHeader(event, 'x-forwarded-proto') === 'https'");
   });
 });

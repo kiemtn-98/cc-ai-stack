@@ -19,7 +19,7 @@ So `prod` is **not** deployed from GitHub unless the repository variable `PROD_D
 ## First time (once per server)
 
 1. Create a deploy user, add it to the `docker` group (this is close to root: use a key only for this server) and add the ssh public key.
-2. Create the directory (`DEPLOY_PATH`) and `.env` from `.env.prod.example`. Set `POSTGRES_PASSWORD` and `DEPLOY_ENV` (`DEPLOY_ENV=dev` on the dev server, `DEPLOY_ENV=prod` on the prod server): the script refuses any other environment. Leave `DOMAIN` empty until DNS points at the server, then set it.
+2. Create the directory (`DEPLOY_PATH`) and `.env` from `.env.prod.example`. Set `POSTGRES_PASSWORD` and `DEPLOY_ENV` (`DEPLOY_ENV=dev` on the dev server, `DEPLOY_ENV=prod` on the prod server): the script refuses any other environment. Leave `DOMAIN` empty until DNS points at the server, then set it. Over HTTPS the site tells browsers to use HTTPS only for a year (HSTS): going back to an empty `DOMAIN` locks out those who have visited.
 3. If the images are private: `docker login ghcr.io` on the server with a token that has `read:packages`.
 4. On GitHub, for each environment that is deployed from GitHub (where the plan has no environments, only `dev` can be: use repository secrets and variables): secrets `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS` (`ssh-keyscan -t ed25519 <host>`; add `-p <port>` when ssh is not on port 22), variables `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_PATH`, optional `DEPLOY_PORT`. For `prod` from GitHub, turn on **required reviewers**, then set `PROD_DEPLOY` (above).
 

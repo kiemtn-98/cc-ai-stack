@@ -250,8 +250,6 @@ exports[`ownership of rendered files > the seed files of all stacks are the revi
   "apps/web/src/main.tsx",
   "apps/web/src/observability.test.ts",
   "apps/web/src/observability.ts",
-  "apps/web/src/proxy.test.ts",
-  "apps/web/src/proxy.ts",
   "apps/web/src/report-error.test.ts",
   "apps/web/src/report-error.ts",
   "apps/web/src/sentry-options.ts",

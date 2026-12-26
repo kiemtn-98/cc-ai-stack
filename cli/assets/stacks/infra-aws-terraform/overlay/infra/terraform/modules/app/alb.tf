@@ -44,6 +44,11 @@ resource "aws_lb_listener" "http" {
   port              = 80
   protocol          = "HTTP"
 
+  # /api does not pass through the web server, so the load balancer sets the security headers. It has no
+  # setting for Referrer-Policy: the web server sends that one with the pages.
+  routing_http_response_content_security_policy_header_value = "frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
+  routing_http_response_x_content_type_options_header_value  = "nosniff"
+
   dynamic "default_action" {
     for_each = local.https ? [1] : []
     content {
@@ -98,6 +103,11 @@ resource "aws_lb_listener" "https" {
   protocol          = "HTTPS"
   ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-2021-06"
   certificate_arn   = aws_acm_certificate_validation.main[0].certificate_arn
+
+  # As on the HTTP listener, plus HSTS. No subdomains: one of them may still serve plain HTTP.
+  routing_http_response_content_security_policy_header_value   = "frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
+  routing_http_response_x_content_type_options_header_value    = "nosniff"
+  routing_http_response_strict_transport_security_header_value = "max-age=31536000"
 
   default_action {
     type             = "forward"
