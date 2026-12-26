@@ -10,6 +10,20 @@ die() { echo "error: $*" >&2; exit 1; }
 # Reads KEY from .env without sourcing it (values may contain shell characters).
 env_get() { sed -n "s/^$1=//p" .env | tail -n 1; }
 
+# The password of app_api, the database account of the API. It is put into a URL and an SQL string, hence the narrow
+# alphabet. The message never shows a value.
+api_db_password() { env_get API_DB_PASSWORD | tr -d '\r'; }
+
+require_api_db_password() {
+  local LC_ALL=C value owner hint
+  value=$(api_db_password)
+  owner=$(env_get POSTGRES_PASSWORD | tr -d "\"'\r")
+  hint="(make one with: openssl rand -hex 24); nothing was changed"
+  [ -n "$value" ] || die "API_DB_PASSWORD is not set in $PWD/.env; add the line API_DB_PASSWORD=<password> $hint"
+  [[ $value =~ ^[A-Za-z0-9._~-]+$ ]] || die "API_DB_PASSWORD in .env may only contain letters, digits and . _ ~ - $hint"
+  [ "$value" != "$owner" ] || die "API_DB_PASSWORD in .env must differ from POSTGRES_PASSWORD $hint"
+}
+
 # Image prefix and tag of the running release; the caller may override them in the environment.
 if [ -f .deploy/env ]; then
   [ -n "${IMAGE_PREFIX:-}" ] || IMAGE_PREFIX=$(sed -n 's/^IMAGE_PREFIX=//p' .deploy/env | tail -n 1)

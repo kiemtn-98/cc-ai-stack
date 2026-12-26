@@ -12,6 +12,7 @@ Read `docs/infra.md`, `docs/runbook.md`, `.claude-stack/project.yaml`, and any o
 Checklist:
 - Database and cache ports are not published; only the proxy is public.
 - Secrets are not in images, compose files, logs or the repo; `.env*` is excluded from images; the document lists names only.
+- The API does not connect to the database as the owner or a superuser (`vps-compose`: `app_api`, and the `api` service gets no `POSTGRES_PASSWORD`). On `aws-ecs` the generated files still share one account: report it as Medium.
 - Services have a `restart` policy and healthchecks; deploy waits for healthy.
 - A readable backup is made and checked before migration; backup also leaves the server; restore is documented and says whether it was tested.
 - A project that stores files itself (`data.storage: local-volume`, `seaweedfs`, `minio`, or an `other` store on its server): the files are copied off the server, after the database dump, and can be restored. No file backup off the server is **High**; `scripts/backup.sh` dumps the database only. A self-hosted store publishes no port and has S3 credentials.

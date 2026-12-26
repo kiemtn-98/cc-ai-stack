@@ -41,6 +41,7 @@
         { "id": "no-weakening", "source": "Do not change the assertions of an agreed test, delete or skip it", "en": "Do not change the assertions of an agreed test, delete it or skip it", "vi": "Không đổi assertion của test đã thống nhất, không xoá hay skip" },
         { "id": "no-mocking-subject", "source": "Do not mock the very thing under test", "en": "Do not mock the very thing under test", "vi": "Không mock chính thứ đang được kiểm" },
         { "id": "three-attempts", "source": "Three fix attempts still fail", "en": "Three fix attempts still fail", "vi": "Sửa ba lần vẫn fail" },
+        { "id": "api-db-account", "source": "connects as `app_api`, which only reads and writes rows", "en": "connects as `app_api`, which only reads and writes rows", "vi": "kết nối bằng `app_api`, chỉ đọc và ghi dòng dữ liệu" },
         { "id": "no-real-data", "source": "Never write to a database with real data", "en": "Never write to a database with real data", "vi": "Không bao giờ ghi vào database có dữ liệu thật" },
         { "id": "no-secrets", "source": "Never print secrets", "en": "Never print secrets", "vi": "Không in secret" },
         { "id": "report-untested", "source": "\\*\\*what is untested\\*\\*", "en": "\\*\\*what is untested\\*\\*", "vi": "\\*\\*phần chưa test\\*\\*" },

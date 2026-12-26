@@ -25,6 +25,7 @@ Run this only when the user asked for implementation. Read the plan, the case ma
 
 - Use a separate database and port for tests. Never write to a database with real data.
 - Use fake data with a recognisable prefix and clean it up.
+- A deployed `vps-compose` API connects as `app_api`, which only reads and writes rows: schema changes go in a migration, and a migration that names `app_api` checks that the role exists (local and CI have none).
 - Never delete a Docker volume or reset a database unless the user agreed to that exact command. To clean up after tests remove only the test container (see `workflow.md`).
 - Never print secrets or use real accounts.
 

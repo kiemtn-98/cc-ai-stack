@@ -19,11 +19,28 @@ Vì vậy `prod` **không** được deploy từ GitHub, trừ khi repository va
 ## Lần đầu (một lần cho mỗi server)
 
 1. Tạo user deploy, thêm vào nhóm `docker` (gần như quyền root: chỉ dùng khoá riêng cho server này) và thêm public key ssh.
-2. Tạo thư mục (`DEPLOY_PATH`) và `.env` từ `.env.prod.example`. Đặt `POSTGRES_PASSWORD` và `DEPLOY_ENV` (`DEPLOY_ENV=dev` trên server dev, `DEPLOY_ENV=prod` trên server prod): script từ chối mọi môi trường khác. Để `DOMAIN` trống tới khi DNS đã trỏ về server, rồi mới điền. Khi đã chạy HTTPS, trang yêu cầu trình duyệt chỉ dùng HTTPS trong một năm (HSTS): để trống `DOMAIN` trở lại sẽ chặn những người đã từng vào.
+2. Tạo thư mục (`DEPLOY_PATH`) và `.env` từ `.env.prod.example`. Đặt `POSTGRES_PASSWORD`, `API_DB_PASSWORD` (một mật khẩu khác, xem "Tài khoản database") và `DEPLOY_ENV` (`DEPLOY_ENV=dev` trên server dev, `DEPLOY_ENV=prod` trên server prod): script từ chối mọi môi trường khác. Để `DOMAIN` trống tới khi DNS đã trỏ về server, rồi mới điền. Khi đã chạy HTTPS, trang yêu cầu trình duyệt chỉ dùng HTTPS trong một năm (HSTS): để trống `DOMAIN` trở lại sẽ chặn những người đã từng vào.
 3. Nếu image private: `docker login ghcr.io` trên server bằng token có quyền `read:packages`.
 4. Trên GitHub, cho từng environment được deploy từ GitHub (gói không có environment thì chỉ `dev` làm được: dùng repository secret và variable): secret `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS` (`ssh-keyscan -t ed25519 <host>`; thêm `-p <cổng>` khi ssh không dùng cổng 22), variable `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_PATH`, tuỳ chọn `DEPLOY_PORT`. Muốn deploy `prod` từ GitHub thì bật **required reviewers**, rồi đặt `PROD_DEPLOY` (mục trên).
 
 Mỗi môi trường cần server riêng: reverse proxy chiếm cổng 80/443 nên một server chỉ chạy một stack. Docker Compose đặt tên project, container và volume database theo **thư mục cuối** của `DEPLOY_PATH`. Hai app hoặc môi trường từng dùng chung server phải khác nhau ở thư mục đó (`/srv/app-dev` và `/srv/app-prod`, không phải `/srv/dev/app` và `/srv/prod/app`), nếu không sẽ dùng chung một database. Đừng đổi tên thư mục về sau: app sẽ khởi động với database rỗng.
+
+## Tài khoản database
+
+| Tài khoản | Dùng cho | Được làm |
+|---|---|---|
+| `app` | migration, `backup.sh`, khôi phục, `psql` tay | mọi thứ: đây là chủ dữ liệu |
+| `app_api` | API | đọc, thêm, sửa, xoá dòng; không gì khác |
+
+`scripts/db-role.sh` tạo `app_api` trong lúc deploy. `API_DB_PASSWORD` trong `.env` là mật khẩu của nó: chỉ gồm chữ, số và `. _ ~ -`, khác `POSTGRES_PASSWORD` (`openssl rand -hex 24`).
+
+- API không đổi được cấu trúc: không `CREATE`, `ALTER`, `DROP`, `TRUNCATE`, không refresh materialized view. Làm những việc đó trong migration. Bảng mới không cần cấp quyền.
+- Bảng API chỉ được thêm vào: `REVOKE UPDATE, DELETE ON <bảng> FROM app_api` trong migration của bảng đó. Máy dev và CI không có tài khoản này, nên phải kiểm trước: `DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'app_api') THEN REVOKE UPDATE, DELETE ON <bảng> FROM app_api; END IF; END $$;`
+- Đổi mật khẩu: sửa `.env` rồi deploy. Deploy có migration lỗi thì mật khẩu cũ vẫn giữ nguyên.
+
+**Server đã deploy từ trước khi có `app_api`:** merge các file của `cc-ai-stack update` (`docker-compose.prod.yml`, `scripts/` gồm cả `db-role.sh` mới, `.env.prod.example`: phải lấy cùng nhau), thêm `API_DB_PASSWORD` vào `.env` trên server, rồi deploy như thường. Dữ liệu giữ nguyên. Thiếu biến thì deploy dừng trước khi thay đổi gì.
+
+Dự án đã tự tạo `app_api` từ trước vẫn giữ quyền đang có: script chỉ đặt đăng nhập, mật khẩu và quyền mặc định cho bảng mới. Script cũng bỏ quyền superuser và các quyền tương tự khỏi tài khoản đó.
 
 ## Deploy
 
@@ -54,7 +71,7 @@ Script khoá chống chạy song song, pull image, tạo và kiểm tra bản du
 
 ## Rollback
 
-`bash scripts/rollback.sh` quay về image trong `.deploy/previous`. **Script không đụng tới database.** Nếu migration gần nhất không tương thích với image cũ thì phải khôi phục cả dữ liệu (mục sau), và cần bàn với nhóm trước.
+`bash scripts/rollback.sh` quay về image trong `.deploy/previous`. **Script không đụng tới dữ liệu** (chỉ bảo đảm tài khoản của API đăng nhập được). Nếu migration gần nhất không tương thích với image cũ thì phải khôi phục cả dữ liệu (mục sau), và cần bàn với nhóm trước.
 
 ## Khi migration lỗi
 
@@ -71,12 +88,14 @@ Deploy dừng trước khi container mới được chạy, nên bản cũ vẫn
 
 - Mỗi lần deploy tạo `backups/<timestamp>.dump` (giữ `BACKUP_KEEP` bản gần nhất) và kiểm tra bản dump đọc được. Chạy `bash scripts/backup.sh` bất cứ lúc nào. Đặt `BACKUP_REMOTE` trong `.env` để chép dump ra ngoài server, và hẹn giờ `backup.sh` bằng cron.
 - Khôi phục sẽ **thay dữ liệu**; chỉ làm sau khi chủ dự án xác nhận, tốt nhất thử vào database tạm trước:
-  `docker compose -f docker-compose.prod.yml exec -T db pg_restore -U app -d app --clean --if-exists < backups/<file>.dump`
+  `bash scripts/db-role.sh restore backups/<file>.dump`
+  Script khôi phục bằng `app`, trong một transaction, và giữ quyền của `app_api` đúng như trong dump. Đừng dùng `pg_restore` trực tiếp: nó trả lại cho `app_api` những quyền migration đã thu hồi. Dump tạo trước khi có `app_api` được cấp quyền như bình thường.
+- Trên server mới: chép các file deploy lên (xem "`prod` bằng tay"), tạo `.env`, chạy `docker compose -f docker-compose.prod.yml up -d --wait db`, khôi phục như trên, rồi deploy (deploy cho `app_api` đăng nhập).
 - Không bao giờ chạy `docker compose down -v`, `docker volume rm`, `docker volume prune` trên server: chúng xoá database.
 - Hãy thử khôi phục vào database tạm trước khi cần đến, rồi ghi ngày thử vào `docs/infra.md`.
 
 ## Biến môi trường và secret (chỉ ghi tên)
 
-`POSTGRES_PASSWORD`, `DOMAIN`, `SENTRY_DSN`, `BACKUP_KEEP`, `BACKUP_REMOTE` trong `.env` trên server; `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS` là secret của GitHub Environment.
+`POSTGRES_PASSWORD`, `API_DB_PASSWORD`, `DOMAIN`, `SENTRY_DSN`, `BACKUP_KEEP`, `BACKUP_REMOTE` trong `.env` trên server; `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS` là secret của GitHub Environment.
 
 Nếu dùng Sentry, DSN phía trình duyệt (`NEXT_PUBLIC_SENTRY_DSN` hoặc `VITE_SENTRY_DSN`) là **repository** variable trên GitHub: nó được nhúng vào image web lúc build.
