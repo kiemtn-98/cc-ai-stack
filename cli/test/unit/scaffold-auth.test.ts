@@ -647,6 +647,33 @@ describe('a project and its modules', () => {
     expect(status(root)).toBe('');
   });
 
+  it.each(['fastapi-next-pg', 'spring-next-pg', 'gin-next-pg'])('[C-UPD-02] [C-UPD-03] update after "add auth" on %s keeps it and renews a tracked file', async (name) => {
+    const root = await project({ manifest: preset(name, noAuth) });
+    expect(await run(root, 'auth', 'self-jwt', { noBranch: true })).toBe(0);
+    commit(root);
+    await update({ dir: root, lang: 'en', yes: true });
+    expect(status(root)).toBe('');
+    const { asOlder } = await import('./update-helpers');
+    asOlder(root, 'docker-compose.yml', (current) => current.replace(/\n\s*AUTH_REGISTRATION: .*/, ''));
+    commit(root);
+    await update({ dir: root, lang: 'en', yes: true });
+    expect(read(root, 'docker-compose.yml')).toContain('AUTH_REGISTRATION');
+  });
+
+  it.each([
+    ['fastapi-next-pg', 'apps/api/pyproject.toml', '"uvicorn[standard]==0.56.0",', '"uvicorn[standard]==0.56.0",\n  "zstandard==0.23.0",', 'zstandard', 'argon2-cffi'],
+    ['spring-next-pg', 'apps/api/pom.xml', '<dependencies>', '<dependencies>\n    <dependency>\n      <groupId>org.mine</groupId>\n      <artifactId>mine-lib</artifactId>\n      <version>1.0</version>\n    </dependency>', 'mine-lib', 'bcprov-jdk18on'],
+    ['gin-next-pg', 'apps/api/go.mod', '\ntool ', '\nrequire github.com/google/uuid v1.6.0\n\ntool ', 'google/uuid', 'golang-jwt/jwt'],
+  ])('[C-ADD-AUTH-13] %s keeps a dependency of the user', async (name, path, at, text, mine, added) => {
+    const root = await project({ manifest: preset(name, noAuth) });
+    expect(read(root, path)).toContain(at);
+    write(root, path, read(root, path).replace(at, text));
+    commit(root);
+    expect(await run(root, 'auth', 'self-jwt')).toBe(0);
+    for (const part of [mine, added]) expect(read(root, path)).toContain(part);
+    expect(read(root, path)).not.toContain('<<<<<<<');
+  });
+
   it('[C-UPD-02] update brings a tracked auth file up to date', async () => {
     const root = await project({ manifest: preset() });
     const { asOlder } = await import('./update-helpers');

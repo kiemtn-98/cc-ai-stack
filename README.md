@@ -69,7 +69,7 @@ It needs a git repository with a clean working tree, commits on its own branch a
 ```bash
 npx cc-ai-stack@latest update --dry-run      # newer CI, deploy scripts and other managed files
 npx cc-ai-stack@latest add                   # list the modules
-npx cc-ai-stack@latest add sentry            # or: add mobile expo | add agent codex | add dependency-bot renovate | add deploy aws-ecs
+npx cc-ai-stack@latest add auth self-jwt     # or: add sentry | add mobile expo | add agent codex | add dependency-bot renovate | add deploy aws-ecs
 ```
 
 Both need a clean git working tree, work on their own branch, merge your edits (conflict markers and exit code `2`
@@ -77,6 +77,10 @@ where they overlap) and commit nothing. A file that cannot be merged is left as 
 `.claude-stack/pending/` for you to merge. `update` leaves your code and `package.json` alone; `add sentry` and
 `add mobile expo` need a project built by `scaffold`, and only change what the module needs. From 0.10.0.
 The AWS target (0.11.0) has not run on a real AWS account yet: try it in a sandbox first (`docs/aws-sandbox-checklist.md`). `add deploy aws-ecs` (from 0.11.0) only works while `infra.target` is `none` or `auto`; a project that deploys to a VPS is not switched. After `update`, run `terraform plan` in each environment before `apply`: a change of the Terraform module can replace resources such as the database. `infra/terraform/envs/**` is yours and is never overwritten.
+
+### Sign-in
+
+With `auth: self-jwt` (the default of every preset) `scaffold` builds sign-in, and `add auth self-jwt` adds it to a scaffolded project that does not have it yet: register, sign in, refresh and sign out on NestJS, FastAPI, Spring Boot and Gin; screens for Next.js, React, Vue, Nuxt and Expo; Argon2id password hashes, HttpOnly cookies (an app sends a Bearer token), a limit on sign-in attempts and browser tests that sign in. The API does not start without `JWT_SECRET`: on a VPS add it to `.env` before the first deploy; on AWS Terraform makes it, so `apply` before the first release. `add` refuses a project that has its own authentication or was scaffolded by 0.14.2 or earlier. Not covered: password reset, email verification, OAuth, roles, two factors. The limit on attempts is kept in the memory of one API process.
 
 ### App languages
 

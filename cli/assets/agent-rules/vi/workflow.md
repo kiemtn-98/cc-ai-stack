@@ -6,7 +6,7 @@ Dùng cho mọi task, feature, change request hoặc bug. Công sức tỉ lệ 
 
 1. Đọc mục "Hồ sơ dự án" trong `CLAUDE.md` (stack, lệnh test, môi trường). Nếu thiếu, hỏi người dùng trước khi chạy bất kỳ lệnh test, build hay cài đặt nào.
 2. Đọc `.claude/test-checklist.md` nếu có.
-3. Khảo sát code và đánh giá mức độ ảnh hưởng trước khi đề xuất gì.
+3. Khảo sát code và đánh giá mức độ ảnh hưởng trước khi đề xuất gì. Đăng nhập của dự án do `scaffold` sinh là một module: manifest ghi `auth: self-jwt`, `none` hoặc `auto` thì thêm bằng `npx cc-ai-stack@latest add auth self-jwt` (`--dry-run` trước) thay vì tự viết. Dùng nhà cung cấp khác hoặc đã tự làm xác thực thì không dùng lệnh này.
 
 ## Dữ liệu local
 

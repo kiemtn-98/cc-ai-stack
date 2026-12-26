@@ -69,7 +69,7 @@ Cần git repo có working tree sạch; `adopt` commit trên nhánh riêng và k
 ```bash
 npx cc-ai-stack@latest update --dry-run      # bản mới của CI, script deploy và các file tool quản lý
 npx cc-ai-stack@latest add                   # liệt kê các module
-npx cc-ai-stack@latest add sentry            # hoặc: add mobile expo | add agent codex | add dependency-bot renovate | add deploy aws-ecs
+npx cc-ai-stack@latest add auth self-jwt     # hoặc: add sentry | add mobile expo | add agent codex | add dependency-bot renovate | add deploy aws-ecs
 ```
 
 Cả hai cần working tree git sạch, làm trên nhánh riêng, ghép chỗ bạn đã sửa (để dấu xung đột và exit code `2`
@@ -77,6 +77,10 @@ khi chồng lấn) và không commit gì. File không ghép được thì giữ 
 `.claude-stack/pending/` để bạn tự ghép. `update` không đụng tới code và `package.json` của bạn; `add sentry` và
 `add mobile expo` cần dự án tạo bằng `scaffold`, và chỉ đổi những gì module cần. Có từ 0.10.0.
 Target AWS (0.11.0) chưa chạy trên tài khoản AWS thật: hãy thử trên sandbox trước (`docs/aws-sandbox-checklist.md`). `add deploy aws-ecs` (từ 0.11.0) chỉ chạy khi `infra.target` là `none` hoặc `auto`; dự án đang deploy lên VPS không bị chuyển. Sau `update`, chạy `terraform plan` ở từng môi trường trước khi `apply`: đổi module Terraform có thể thay thế tài nguyên như database. `infra/terraform/envs/**` là của bạn và không bao giờ bị ghi đè.
+
+### Đăng nhập
+
+Với `auth: self-jwt` (mặc định của mọi preset) `scaffold` dựng sẵn đăng nhập, và `add auth self-jwt` thêm vào dự án đã scaffold mà chưa có: đăng ký, đăng nhập, làm mới phiên, đăng xuất trên NestJS, FastAPI, Spring Boot và Gin; màn hình cho Next.js, React, Vue, Nuxt và Expo; mật khẩu băm Argon2id, cookie HttpOnly (app gửi Bearer token), giới hạn số lần thử và test trình duyệt tự đăng nhập. API không khởi động khi thiếu `JWT_SECRET`: trên VPS thêm vào `.env` trước lần deploy đầu; trên AWS Terraform tạo sẵn, nên `apply` trước bản phát hành đầu. `add` từ chối dự án đã tự làm xác thực hoặc được scaffold bằng 0.14.2 trở về trước. Chưa có: quên mật khẩu, xác minh email, OAuth, phân quyền theo vai trò, 2FA. Giới hạn số lần thử nằm trong bộ nhớ của một tiến trình API.
 
 ### Ngôn ngữ của app
 

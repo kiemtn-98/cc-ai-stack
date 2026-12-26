@@ -22,11 +22,13 @@ With `mobile: expo` (CLI 0.8.0 or later) the same command also generates `apps/m
 
 With `i18n` in the manifest and a language other than English (a CLI newer than 0.14.2), the same command adds the translation libraries, `src/i18n` with the messages of `vi` and `en` in the web and the mobile app, and on the web a language switcher when there are two. Do not write them by hand. An older CLI rejects the field: update it rather than removing the field. Plural messages and date formats of an Expo app have to be checked on a real device, which no test here does.
 
+With `auth: self-jwt` (a CLI newer than 0.14.2), the same command also builds sign-in: the API routes, the password hash, the session cookies, the sign-in screens (and the Expo app's), the migration and the deploy settings for `vps-compose` and `aws-ecs`. Do not write it by hand or list it as a backlog task. Other values of `auth` are not generated.
+
 ## Step 1: Check
 
 1. Read `.claude-stack/project.yaml`. Without it, suggest `npx cc-ai-stack@latest init --force` and stop. With `origin: adopt` the code already exists: do not scaffold; suggest `onboard`.
 2. If `docs/prd.md` exists with requirements but the architecture is not Approved (`Đã duyệt`), say so and ask whether to go back to `architecture` or to scaffold anyway. If the architecture is Approved but `docs/infra.md` is missing and `infra.target` is `vps-compose` or `aws-ecs`, suggest `infra` first (the deploy files come from it); scaffold anyway only if the user says so.
-3. If `apps/`, `package.json` or other application code exists, do not generate over it. Say what is there and ask. To add Sentry or an Expo app to a project that was scaffolded, use `npx cc-ai-stack@latest add sentry` or `add mobile expo` (CLI 0.10.0 or later; `--dry-run` first), not `scaffold` or hand-written code.
+3. If `apps/`, `package.json` or other application code exists, do not generate over it. Say what is there and ask. To add Sentry, an Expo app or sign-in to a project that was scaffolded, use `npx cc-ai-stack@latest add sentry`, `add mobile expo` or `add auth self-jwt` (`--dry-run` first), not `scaffold` or hand-written code.
 4. Run `npx cc-ai-stack@latest scaffold --dry-run`. It lists the generators and overlays, or the fields without a tested pack, and what is left for later.
 
 Show that list in a few lines and run the real thing only after the user agrees (it downloads packages).
