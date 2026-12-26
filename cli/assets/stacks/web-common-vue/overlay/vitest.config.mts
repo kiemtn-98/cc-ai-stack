@@ -6,6 +6,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     include: ['src/**/*.test.ts'],
-    coverage: { include: ['src/items/**'], thresholds: { lines: __COVERAGE__, statements: __COVERAGE__ } },
+    // The components are not counted; the screens and the API client are.
+    coverage: { include: ['src/items/**', 'src/lib/api.ts'], thresholds: { lines: __COVERAGE__, statements: __COVERAGE__ } },
   },
 });

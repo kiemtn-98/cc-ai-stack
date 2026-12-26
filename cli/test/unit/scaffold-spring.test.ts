@@ -45,7 +45,7 @@ describe('Spring Boot scaffold plan', () => {
       const plan = planScaffold(preset((m) => { m.frontend.framework = framework as Manifest['frontend']['framework']; }));
       expect(plan.unsupported).toEqual([]);
       expect(plan.packs).toEqual([
-        'monorepo-turbo', 'java-spring', 'pg-jpa-flyway', webPack, 'web-e2e', framework === 'vue-vite' || framework === 'nuxt' ? 'web-common-vue' : 'web-common',
+        'monorepo-turbo', 'java-spring', 'pg-jpa-flyway', webPack, 'web-e2e', ...(framework === 'vue-vite' || framework === 'nuxt' ? ['web-common-vue'] : ['web-common', 'ui-shadcn']),
         'infra-vps-compose', 'deploy-vps-compose', 'ci-github', 'deploy-github-vps',
       ]);
       expect(plan.steps.map((s) => s.app)).toEqual(['web']);

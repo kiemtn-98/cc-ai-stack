@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import ItemsPanel from '../src/items/ItemsPanel.vue';
+import AppErrorBoundary from '../src/components/AppErrorBoundary.vue';
+import AppShell from '../src/components/AppShell.vue';
 
 useHead({ title: '__PROJECT_NAME__', htmlAttrs: { lang: 'en' } });
 </script>
 
 <template>
-  <main>
-    <h1>__PROJECT_NAME__</h1>
-    <ItemsPanel />
-  </main>
+  <AppShell title="__PROJECT_NAME__">
+    <AppErrorBoundary>
+      <NuxtPage />
+    </AppErrorBoundary>
+  </AppShell>
 </template>

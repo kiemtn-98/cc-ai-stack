@@ -60,7 +60,7 @@ describe('scaffold plan', () => {
     manifest.frontend.ui = ['tailwind', 'shadcn'];
     manifest.workflow.git = 'gitlab';
     const plan = planScaffold(manifest);
-    expect(plan.later).toEqual(['auth: self-jwt', 'data.cache: redis', 'frontend.ui: shadcn', 'workflow.ci: github-actions']);
+    expect(plan.later).toEqual(['auth: self-jwt', 'data.cache: redis', 'workflow.ci: github-actions']);
     expect(plan.packs).not.toContain('ci-github');
   });
 

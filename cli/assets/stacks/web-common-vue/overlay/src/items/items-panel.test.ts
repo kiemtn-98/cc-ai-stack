@@ -1,6 +1,7 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
+import { Toaster } from 'vue-sonner';
 import ItemsPanel from './ItemsPanel.vue';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
@@ -36,6 +37,11 @@ const submit = async (title: string) => {
   await wrapper.get('form').trigger('submit');
 };
 
+// jsdom has no media queries; the toaster asks for the color scheme.
+beforeEach(() => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }));
+});
+
 afterEach(() => {
   wrapper.unmount();
   vi.unstubAllGlobals();
@@ -46,6 +52,38 @@ describe('ItemsPanel', () => {
     stubApi();
     await render();
     await shows('No items yet.');
+  });
+
+  it('says that the list is loading', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})));
+    await render();
+    expect(wrapper.get('[role="status"]').text()).toBe('Loading…');
+    expect(wrapper.text()).not.toContain('No items yet.');
+  });
+
+  it('announces a saved item without repeating its title', async () => {
+    stubApi();
+    const toaster = mount(Toaster, { attachTo: document.body });
+    await render();
+    await submit('Buy milk');
+    await vi.waitFor(() => expect(document.querySelector('[aria-live]')?.textContent).toContain('Item added.'));
+    expect(document.querySelector('[aria-live]')!.textContent).not.toContain('Buy milk');
+    toaster.unmount();
+  });
+
+  it('clears the input as soon as the item is saved, without waiting for the list', async () => {
+    let saved = false;
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
+      if (init?.method === 'POST') {
+        saved = true;
+        return json({ id: 1, title: 'slow' }, 201);
+      }
+      return saved ? new Promise<Response>(() => {}) : json([]);
+    }));
+    await render();
+    await shows('No items yet.');
+    await submit('slow');
+    await vi.waitFor(() => expect(wrapper.get('input').element.value).toBe(''));
   });
 
   it('shows the items of the API', async () => {
@@ -93,6 +131,8 @@ describe('ItemsPanel', () => {
     await submit('x');
     await vi.waitFor(() => expect(wrapper.get('[role="alert"]').text()).toBe('Could not add the item.'));
     expect(wrapper.get('button').element.disabled).toBe(false);
+    // What was typed stays, so the user can try again.
+    expect(wrapper.get('input').element.value).toBe('x');
   });
 
   it('reports an unreachable API', async () => {

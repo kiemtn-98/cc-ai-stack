@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Toaster } from '@/components/ui/sonner';
 import { ItemsPanel } from './items-panel';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
@@ -20,6 +21,11 @@ function stubApi(options: { listFails?: boolean; createFails?: boolean } = {}) {
   return fetch;
 }
 
+// jsdom has no media queries; the toaster asks for the color scheme.
+beforeEach(() => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }));
+});
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -33,6 +39,45 @@ describe('ItemsPanel', () => {
     await userEvent.type(screen.getByLabelText('New item'), 'Buy milk');
     await userEvent.click(screen.getByRole('button', { name: 'Add' }));
     expect(await screen.findByText('Buy milk')).toBeTruthy();
+  });
+
+  it('says that the list is loading', () => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})));
+    render(<ItemsPanel />);
+    expect(screen.getByRole('status').textContent).toBe('Loading…');
+    expect(screen.queryByText('No items yet.')).toBeNull();
+  });
+
+  it('announces a saved item without repeating its title, and clears the input', async () => {
+    stubApi();
+    render(
+      <>
+        <ItemsPanel />
+        <Toaster />
+      </>,
+    );
+    await userEvent.type(screen.getByLabelText('New item'), 'Buy milk{Enter}');
+    // The toaster keeps the messages of earlier tests.
+    const [toast] = await screen.findAllByText('Item added.');
+    expect(toast!.closest('[aria-live]')).not.toBeNull();
+    expect(await screen.findByText('Buy milk')).toBeTruthy();
+    expect((screen.getByLabelText('New item') as HTMLInputElement).value).toBe('');
+  });
+
+  it('clears the input as soon as the item is saved, without waiting for the list', async () => {
+    let saved = false;
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
+      if (init?.method === 'POST') {
+        saved = true;
+        return json({ id: 1, title: 'slow' }, 201);
+      }
+      return saved ? new Promise<Response>(() => {}) : json([]);
+    }));
+    render(<ItemsPanel />);
+    await screen.findByText('No items yet.');
+    const input = screen.getByLabelText('New item') as HTMLInputElement;
+    await userEvent.type(input, 'slow{Enter}');
+    await vi.waitFor(() => expect(input.value).toBe(''));
   });
 
   it('does not send a blank title', async () => {
@@ -60,6 +105,8 @@ describe('ItemsPanel', () => {
     render(<ItemsPanel />);
     await userEvent.type(screen.getByLabelText('New item'), 'x{Enter}');
     expect((await screen.findByRole('alert')).textContent).toBe('Could not add the item.');
+    // What was typed stays, so the user can try again.
+    expect((screen.getByLabelText('New item') as HTMLInputElement).value).toBe('x');
   });
 
   it('reports an unreachable API', async () => {

@@ -6,7 +6,11 @@
       "test": "vitest run --coverage",
       "e2e": "playwright test"
     },
-    "dependencies": { "@tanstack/vue-query": "5.108.7" },
+    "dependencies": {
+      "@tanstack/vue-query": "5.108.7",
+      "@lucide/vue": "1.96.0",
+      "vue-sonner": "2.1.0"
+    },
     "devDependencies": {
       "@playwright/test": "1.65.2",
       "@types/node": "24.19.4",

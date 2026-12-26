@@ -200,8 +200,8 @@ export const QUESTIONS: Question[] = [
     options: options(
       IDS.frontend,
       {
-        nextjs: ['Next.js (App Router)', 'Next.js (App Router)', { implies: { 'frontend.state': ['tanstack-query'] } }],
-        'react-vite': ['React + Vite', 'React + Vite', { implies: { 'frontend.state': ['tanstack-query'] } }],
+        nextjs: ['Next.js (App Router)', 'Next.js (App Router)', { implies: { 'frontend.ui': ['tailwind', 'shadcn'], 'frontend.state': ['tanstack-query'] } }],
+        'react-vite': ['React + Vite', 'React + Vite', { implies: { 'frontend.ui': ['tailwind', 'shadcn'], 'frontend.state': ['tanstack-query'] } }],
         'react-router': 'React Router v7 (Remix)',
         'vue-vite': ['Vue + Vite', 'Vue + Vite', { implies: { 'frontend.state': ['tanstack-query'] } }],
         nuxt: ['Nuxt', 'Nuxt', { implies: { 'frontend.state': ['tanstack-query'] } }],
@@ -222,7 +222,13 @@ export const QUESTIONS: Question[] = [
     extra: ALL,
     options: options(
       IDS.ui,
-      { tailwind: 'Tailwind CSS', shadcn: 'shadcn/ui', mui: 'MUI', antd: 'Ant Design', chakra: 'Chakra UI' },
+      {
+        tailwind: 'Tailwind CSS',
+        shadcn: ['shadcn/ui', 'shadcn/ui', { requires: { 'frontend.framework': { in: ['nextjs', 'react-vite', 'auto', 'other'] } } }],
+        mui: 'MUI',
+        antd: 'Ant Design',
+        chakra: 'Chakra UI',
+      },
       { t1: ['tailwind', 'shadcn'] },
     ),
   },
@@ -237,7 +243,7 @@ export const QUESTIONS: Question[] = [
     options: options(
       IDS.state,
       { 'tanstack-query': 'TanStack Query', 'tanstack-router': 'TanStack Router', zustand: 'Zustand' },
-      { t1: ['tanstack-query', 'zustand'] },
+      { t1: ['tanstack-query'], t2: ['zustand'] },
     ),
   },
   {

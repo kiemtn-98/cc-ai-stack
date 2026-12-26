@@ -61,7 +61,7 @@ describe.each(BACKEND_PRESETS)('Vue + Vite with %s', (preset) => {
 });
 
 describe('Vue + Vite plan', () => {
-  it.each([[['tailwind']], [['shadcn']]])('[C-PL-04] leaves frontend.ui %j for later', (ui) => {
+  it.each([[['shadcn']], [['mui']]])('[C-PL-04] leaves frontend.ui %j for later', (ui) => {
     const { later, unsupported } = planScaffold(manifestFor('nest-react-pg', (m) => { m.frontend.ui = ui as Manifest['frontend']['ui']; }));
     expect(unsupported).toEqual([]);
     expect(later).toContain(`frontend.ui: ${ui.join()}`);

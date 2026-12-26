@@ -1,6 +1,3 @@
-body {
-  font-family: system-ui, sans-serif;
-  max-width: 36rem;
-  margin: 0 auto;
-  padding: 1.5rem;
-}
+@import 'tailwindcss';
+@import '../../../src/styles/theme.css';
+@source '../../../src';

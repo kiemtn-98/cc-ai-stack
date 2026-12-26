@@ -1,6 +1,16 @@
 {
   "target": "apps/web",
-  "remove": ["README.md", ".gitignore", ".gitattributes", ".editorconfig", ".vscode", ".oxlintrc.json", "tsconfig.vitest.json", "vitest.config.ts", "src/__tests__"],
+  "remove": [
+    "README.md",
+    ".gitignore",
+    ".gitattributes",
+    ".editorconfig",
+    ".vscode",
+    ".oxlintrc.json",
+    "tsconfig.vitest.json",
+    "vitest.config.ts",
+    "src/__tests__"
+  ],
   "package": {
     "scripts": {
       "dev": "vite",
@@ -20,7 +30,9 @@
       "npm-run-all2": null,
       "oxlint": null,
       "vite-plugin-vue-devtools": null,
-      "vue-eslint-parser": null
+      "vue-eslint-parser": null,
+      "@tailwindcss/vite": "4.3.5",
+      "tailwindcss": "4.3.5"
     }
   }
 }

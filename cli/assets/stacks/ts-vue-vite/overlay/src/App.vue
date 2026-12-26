@@ -1,10 +1,13 @@
 <script setup lang="ts">
+import AppErrorBoundary from './components/AppErrorBoundary.vue';
+import AppShell from './components/AppShell.vue';
 import ItemsPanel from './items/ItemsPanel.vue';
 </script>
 
 <template>
-  <main>
-    <h1>__PROJECT_NAME__</h1>
-    <ItemsPanel />
-  </main>
+  <AppShell title="__PROJECT_NAME__">
+    <AppErrorBoundary>
+      <ItemsPanel />
+    </AppErrorBoundary>
+  </AppShell>
 </template>

@@ -1,0 +1,9 @@
+{
+  "target": "apps/web",
+  "package": {
+    "dependencies": {
+      "class-variance-authority": "0.7.1",
+      "radix-ui": "1.10.0"
+    }
+  }
+}
