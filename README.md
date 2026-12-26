@@ -247,7 +247,7 @@ cli/                 # npm package cc-ai-stack
 plugins/cc/          # Claude Code plugin: skills and agents
   evals/             # behaviour evals for skills
 plugins/cc-quality/  # optional plugin: security-audit, web-quality
-ci/                  # deploy end-to-end test against a fake VPS (A5b)
+ci/                  # end-to-end tests of generated projects: run, upgrade, deploy to a fake VPS, Terraform, AWS
 scripts/             # validate.sh, validate.py, stacks-check.mjs
 docs/                # plans and design docs of this repo
 ```

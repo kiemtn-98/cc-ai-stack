@@ -1,9 +1,11 @@
-import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execa } from 'execa';
 import { describe, expect, it } from 'vitest';
+import { loadPreset } from '../../src/presets';
 import { tempDir } from '../unit/helpers';
+import { project } from '../unit/update-helpers';
 
 const bin = fileURLToPath(new URL('../../dist/index.js', import.meta.url));
 const repos = fileURLToPath(new URL('../fixtures/repos', import.meta.url));
@@ -81,6 +83,23 @@ describe('cc-ai-stack adopt and remove', () => {
     expect(result.stdout).toContain('CLAUDE.md');
     expect(await git(dir, 'status', '--porcelain', '--ignored')).toBe('');
     expect(await git(dir, 'branch', '--format=%(refname:short)')).toBe('main');
+  });
+
+  // A fixture holds a few manifests; a generated project also has the workflows, scripts and Docker files.
+  it.each(['fastapi-next-pg', 'spring-next-pg', 'gin-next-pg'])('[UG-07] a generated %s project is restored by remove', async (preset) => {
+    const dir = await project({ manifest: loadPreset(preset, { name: 'demo', lang: 'en' }) });
+    // The same code as somebody else's project: without what the tool wrote for itself.
+    for (const path of ['.claude-stack', '.claude', 'CLAUDE.md', 'docs']) rmSync(join(dir, path), { recursive: true, force: true });
+    await git(dir, 'add', '-A');
+    await git(dir, 'commit', '-q', '-m', 'their own');
+
+    expect((await cli(['adopt', '--yes'], dir)).exitCode).toBe(0);
+    expect(await changed(dir, 'DR')).toEqual([]);
+    expect((await cli(['adopt', '--yes'], dir)).stdout).toContain('Nothing was changed');
+    expect((await cli(['remove', '--yes'], dir)).exitCode).toBe(0);
+    expect(await git(dir, 'diff', 'main')).toBe('');
+    expect(await git(dir, 'status', '--porcelain', '--untracked-files=all')).not.toMatch(/\?\?/);
+    expect(existsSync(join(dir, '.claude-stack'))).toBe(false);
   });
 
   it('[A-12] the block has no gaps left by unknown values', async () => {

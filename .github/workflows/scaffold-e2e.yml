@@ -319,6 +319,7 @@ jobs:
         run: bash ci/aws-deploy-e2e.sh "$RUNNER_TEMP/app"
 
   # C-E2E-UPD and C-E2E-ADD: a project changed in place has to keep working like a fresh one.
+  # The steps are in ci/upgrade-project.sh, so that they can be run outside CI too.
   upgrade:
     name: upgrade (${{ matrix.name }})
     runs-on: ubuntu-latest
@@ -328,69 +329,71 @@ jobs:
       matrix:
         include:
           # Made by the last release without "update", then updated by this build.
-          - { name: update, from: 'cc-ai-stack@0.9.0' }
-          - { name: add, from: '' }
+          - { name: update, case: update, preset: nest-next-pg, from: 'cc-ai-stack@0.9.0' }
+          - { name: add, case: add, preset: nest-next-pg, from: '' }
           # C-E2E-ADD-AUTH: scaffolded without sign-in, which is then added.
-          - { name: add-auth, from: '' }
+          - { name: add-auth, case: add-auth, preset: nest-next-pg, from: '' }
           # C-UPD-01, C-ADD-AUTH-12: a project of the last release before sign-in gets none of it.
-          - { name: update-no-auth, from: 'cc-ai-stack@0.14.2' }
+          - { name: update-no-auth, case: update-no-auth, preset: nest-next-pg, from: 'cc-ai-stack@0.14.2' }
+          # UG-01..04: the other backends, updated from the release people have and then run.
+          # 0.14.2 stays pinned after a release: it is what projects in use were made with.
+          - { name: update-fastapi, case: update-backend, preset: fastapi-next-pg, from: 'cc-ai-stack@0.14.2' }
+          - { name: update-spring, case: update-backend, preset: spring-next-pg, from: 'cc-ai-stack@0.14.2' }
+          - { name: update-gin, case: update-backend, preset: gin-next-pg, from: 'cc-ai-stack@0.14.2' }
+          # UG-05: every module one after another on the Python backend, with the real uv.
+          - { name: add-fastapi, case: add-stack, preset: fastapi-next-pg, from: '' }
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
           node-version: 24
+      # Keep in step with "uv" in cli/assets/stacks/versions.json.
+      - if: startsWith(matrix.preset, 'fastapi')
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.13.13'
+      # Keep in step with "java" in cli/assets/stacks/versions.json.
+      - if: startsWith(matrix.preset, 'spring')
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+      # The Maven wrapper downloads Maven from Maven Central on every run, and that download fails now and then.
+      # Cache the distribution; it changes only when the wrapper pins another Maven version.
+      - if: startsWith(matrix.preset, 'spring')
+        uses: actions/cache@v6
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('cli/assets/stacks/java-spring/overlay/_mvn/wrapper/maven-wrapper.properties') }}
+      # The parent POM and the dependencies also come from Maven Central, which answers 429 now and then.
+      # Cache the repository; the key follows the pom template, so another Spring Boot or dependency starts a new cache.
+      # A cache is saved only by a green run, so a partial download is never kept.
+      - if: startsWith(matrix.preset, 'spring')
+        uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository
+          # A key of its own: the released project has fewer dependencies, and its smaller cache must not be
+          # saved under the key of the other jobs.
+          key: maven-repository-upgrade-${{ hashFiles('cli/assets/stacks/java-spring/overlay/pom.xml', 'cli/assets/stacks/java-spring/pack.json', 'cli/assets/stacks/sentry-spring/**') }}
+          restore-keys: maven-repository-
+      # Keep in step with "go" in cli/assets/stacks/versions.json. No cache: the project is generated in a temporary directory.
+      - if: startsWith(matrix.preset, 'gin')
+        uses: actions/setup-go@v6
+        with:
+          go-version: '1.27.5'
       - name: Build the CLI
         run: pnpm install --frozen-lockfile && pnpm build
       - name: Generate, change and exercise the project
         env:
+          CASE: ${{ matrix.case }}
+          PRESET: ${{ matrix.preset }}
           FROM: ${{ matrix.from }}
-          NAME: ${{ matrix.name }}
         run: |
           set -euo pipefail
-          cli="$PWD/cli/dist/index.js"
           git config --global user.name ci
           git config --global user.email ci@example.invalid
-          cd "$RUNNER_TEMP"
-          commit() { git add -A && git commit -qm "$1"; }
-          {
-            if [ -n "$FROM" ]; then old=(npx -y "$FROM"); else old=(node "$cli"); fi
-            "${old[@]}" init app --preset nest-next-pg --yes --lang en
-            cd app
-            if [ "$NAME" = add-auth ]; then sed -i 's/^auth: self-jwt$/auth: none/' .claude-stack/project.yaml; grep -q '^auth: none$' .claude-stack/project.yaml; fi
-            "${old[@]}" scaffold
-            commit scaffold
-            if [ "$NAME" = update-no-auth ]; then
-              node "$cli" update --yes
-              if [ -n "$(git status --porcelain)" ]; then commit update; fi
-              if git grep -nE 'JWT_SECRET|AUTH_REGISTRATION|require_jwt_secret' -- . ':!.claude-stack'; then echo "update added sign-in"; exit 1; fi
-              test ! -e apps/api/src/auth
-              if node "$cli" add auth self-jwt --yes > ../refused.log 2>&1; then cat ../refused.log; echo "add auth was not refused"; exit 1; fi
-              cat ../refused.log
-              grep -q 'apps/api/src/auth/auth.module.ts' ../refused.log
-              test -z "$(git status --porcelain)"
-            elif [ -n "$FROM" ]; then
-              node "$cli" update --yes
-              # Tracked files that no generator makes have to match a project of this build.
-              node "$cli" init ../fresh/app --preset nest-next-pg --yes --lang en
-              # "update" adds no sign-in to a project that was scaffolded without it.
-              sed -i 's/^auth: self-jwt$/auth: none/' ../fresh/app/.claude-stack/project.yaml
-              grep -q '^auth: none$' ../fresh/app/.claude-stack/project.yaml
-              node "$cli" scaffold --dir ../fresh/app
-              for path in .github .gitleaks.toml scripts Caddyfile docker-compose.yml docker-compose.prod.yml turbo.json .env.example docs/runbook-deploy.md; do
-                diff -r "$path" "../fresh/app/$path"
-              done
-            elif [ "$NAME" = add-auth ]; then
-              node "$cli" add auth self-jwt --yes --no-branch
-              grep -q 'JWT_SECRET' .env.example
-            else
-              node "$cli" add sentry --yes --no-branch
-              commit 'add sentry'
-              node "$cli" add mobile expo --yes --no-branch
-            fi
-            # Nothing about the old project itself is under test here: the other row updates one and runs it.
-            if [ "$NAME" != update-no-auth ]; then bash "$GITHUB_WORKSPACE/ci/exercise-project.sh" "$PWD"; fi
-          } 2>&1 | tee "$RUNNER_TEMP/scaffold.log"
+          bash ci/upgrade-project.sh "$CASE" "$PRESET" "$FROM" "$RUNNER_TEMP" 2>&1 | tee "$RUNNER_TEMP/scaffold.log"
       - name: Container logs
         if: failure()
         run: cd "$RUNNER_TEMP/app" && docker compose logs --tail 100 2>&1 | tee -a "$RUNNER_TEMP/scaffold.log"
@@ -515,8 +518,46 @@ jobs:
           path: ${{ runner.temp }}/scaffold.log
           if-no-files-found: ignore
 
+  # UG-09: a server with data goes from the last release to this build with the deploy scripts of the project.
+  # The scripts are the same for every backend, so one preset is enough.
+  deploy-upgrade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Build the CLI
+        run: pnpm install --frozen-lockfile && pnpm build
+      - name: Generate the project with the last release
+        run: |
+          set -euo pipefail
+          git config --global user.name ci
+          git config --global user.email ci@example.invalid
+          cd "$RUNNER_TEMP"
+          # 0.14.2 stays pinned after a release: it is what servers in use were deployed with.
+          npx -y cc-ai-stack@0.14.2 init app --preset nest-next-pg --yes --lang en
+          cd app
+          npx -y cc-ai-stack@0.14.2 scaffold
+          # The Dockerfiles install with --frozen-lockfile, so the lockfile has to exist.
+          pnpm install --no-frozen-lockfile
+          git add -A
+          git commit -qm scaffold
+      - name: Deploy, update, deploy again, roll back
+        run: |
+          set -euo pipefail
+          bash ci/deploy-upgrade-e2e.sh "$RUNNER_TEMP/app" 2>&1 | tee "$RUNNER_TEMP/scaffold.log"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: deploy-upgrade
+          path: ${{ runner.temp }}/scaffold.log
+          if-no-files-found: ignore
+
   report:
-    needs: [scaffold, deploy, upgrade, expo-versions]
+    needs: [scaffold, deploy, upgrade, deploy-upgrade, expo-versions]
     # Only the nightly run files an issue; pull requests already show the failure.
     if: failure() && github.event_name == 'schedule'
     runs-on: ubuntu-latest
