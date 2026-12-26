@@ -50,6 +50,17 @@ function sentryValues(enabled: boolean, variable: string): Record<string, string
     WEB_COMPOSE_ARGS: `, args: { ${variable}: '\${${variable}:-}' }`,
     WEB_BUILD_ENV: `ARG ${variable}\nENV ${variable}=$${variable}\n`,
     WEB_BUILD_ARGS: `\n          build-args: ${variable}=\${{ vars.${variable} }}`,
+    // Only these projects record a path with "sentry" in it, which makes its rule take the hash for a token.
+    GITLEAKS_SENTRY: [
+      '', '',
+      '[[rules]]',
+      'id = "sentry-access-token"',
+      '[[rules.allowlists]]',
+      'condition = "AND"',
+      'regexTarget = "line"',
+      "paths = ['''(^|/)\\.claude-stack/managed\\.json$''']",
+      "regexes = ['''\": \"[0-9a-f]{64}\",?\\s*$''']",
+    ].join('\n'),
   };
   return enabled ? wiring : Object.fromEntries(Object.keys(wiring).map((key) => [key, '']));
 }

@@ -347,7 +347,7 @@ jobs:
               sed -i 's/^auth: self-jwt$/auth: none/' ../fresh/app/.claude-stack/project.yaml
               grep -q '^auth: none$' ../fresh/app/.claude-stack/project.yaml
               node "$cli" scaffold --dir ../fresh/app
-              for path in .github scripts Caddyfile docker-compose.yml docker-compose.prod.yml turbo.json .env.example docs/runbook-deploy.md; do
+              for path in .github .gitleaks.toml scripts Caddyfile docker-compose.yml docker-compose.prod.yml turbo.json .env.example docs/runbook-deploy.md; do
                 diff -r "$path" "../fresh/app/$path"
               done
             else

@@ -4,6 +4,15 @@
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/retry.sh"
 cd "$1"
+# The secret scan of its CI must accept the record of the tool, which holds a hash next to names such as "auth".
+record=$(mktemp -d)
+mkdir "$record/.claude-stack"
+cp .claude-stack/managed.json "$record/.claude-stack/"
+if [ -f .gitleaks.toml ]; then cp .gitleaks.toml "$record/"; fi
+chmod -R a+rX "$record"
+retry 3 docker pull -q zricethezav/gitleaks:v8.24.3
+docker run --rm -v "$record:/repo:ro" -w /repo zricethezav/gitleaks:v8.24.3 detect --source . --no-git --redact --no-banner -v
+rm -rf "$record"
 cp .env.example .env
 pnpm install --no-frozen-lockfile
 if [ -f apps/api/mvnw ]; then
