@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api, ApiError } from './api';
 
+const renew = vi.hoisted(() => vi.fn<(path: string) => Promise<boolean>>());
+vi.mock('../auth/session', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../auth/session')>();
+  renew.mockImplementation(actual.renewSession);
+  return { renewSession: renew };
+});
+
 const answer = (body: string | null, status: number) => vi.stubGlobal('fetch', vi.fn(async () => new Response(body, { status })));
 const failure = () => api('/x').then(() => undefined, (error: unknown) => error as ApiError);
 
@@ -45,6 +52,27 @@ describe('api', () => {
     const error = await failure();
     expect(error).toBeInstanceOf(ApiError);
     expect(error).toMatchObject({ status: 0, message });
+  });
+
+  it('gives a 401 to the caller while nothing renews the session', async () => {
+    answer('{"message":"Sign in"}', 401);
+    expect(await failure()).toMatchObject({ status: 401, message: 'Sign in' });
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends the request once more after the session was renewed', async () => {
+    const fetch = vi.fn(async () => new Response('{}', { status: 401 })).mockResolvedValueOnce(new Response('', { status: 401 })).mockResolvedValueOnce(new Response('{"id":1}'));
+    vi.stubGlobal('fetch', fetch);
+    renew.mockResolvedValueOnce(true);
+    await expect(api('/x')).resolves.toEqual({ id: 1 });
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not repeat a request that is refused again', async () => {
+    answer('', 401);
+    renew.mockResolvedValueOnce(true);
+    expect(await failure()).toMatchObject({ status: 401 });
+    expect(fetch).toHaveBeenCalledTimes(2);
   });
 
   it('keeps the time limit when the caller can cancel', async () => {

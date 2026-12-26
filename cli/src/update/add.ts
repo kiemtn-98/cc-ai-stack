@@ -50,6 +50,17 @@ function rendered(manifest: Manifest, code: boolean): OutputFile[] {
   );
 }
 
+/**
+ * What a changed file reads from files the module leaves as they are, which a project of an older version does not
+ * have yet: changed paths, then needed paths, both as prefixes.
+ */
+const COMPANIONS: [string, string][] = [
+  // A changed screen reads its text from "src/i18n".
+  ['apps/web/src/', 'apps/web/src/i18n/'],
+  // The CORS version of main.py asks "auth_setup" what signs a request in.
+  ['apps/api/src/app/main.py', 'apps/api/src/app/auth_setup.py'],
+];
+
 /** The files the module changes: those this version renders differently for the two manifests. */
 async function planFiles(input: AddInput): Promise<UpdatePlan & { outdated: boolean }> {
   const { root, managed, from, to, code } = input;
@@ -63,11 +74,11 @@ async function planFiles(input: AddInput): Promise<UpdatePlan & { outdated: bool
     const [recorded, base] = [managed.files[path], previous.get(path)];
     return recorded !== undefined && base !== undefined && recorded !== hashOf(base);
   });
-  // A changed screen reads its text from "src/i18n", which a project of an older version does not have yet.
-  const messages = changed.some(({ path }) => path.startsWith('apps/web/src/'))
-    ? rendered(to, code).filter(({ path }) => path.startsWith('apps/web/src/i18n/') && readText(root, path) === undefined && !changed.some((file) => file.path === path))
-    : [];
-  return { ...(await planUpdate(root, { managed, rendered: [...changed, ...messages], retired: [], previous })), outdated };
+  const needed = COMPANIONS.filter(([from]) => changed.some(({ path }) => path.startsWith(from))).map(([, needs]) => needs);
+  const companions = rendered(to, code).filter(
+    ({ path }) => needed.some((prefix) => path.startsWith(prefix)) && readText(root, path) === undefined && !changed.some((file) => file.path === path),
+  );
+  return { ...(await planUpdate(root, { managed, rendered: [...changed, ...companions], retired: [], previous })), outdated };
 }
 
 /** An adopted project only gets its own block or the bot config; its other files are not the tool's. */

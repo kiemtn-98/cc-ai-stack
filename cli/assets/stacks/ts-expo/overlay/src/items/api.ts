@@ -1,10 +1,11 @@
+import { authFetch } from '../auth/session';
 import { API_URL } from '../config';
 
 export type Item = { id: number; title: string };
 
 // A native app has no origin of its own, so the address is absolute.
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${API_URL}/api${path}`, init);
+  const response = await authFetch(`${API_URL}/api${path}`, init);
   if (!response.ok) throw new Error(`Request failed (${response.status})`);
   return (await response.json()) as T;
 }
