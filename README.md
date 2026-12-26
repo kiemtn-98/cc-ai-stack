@@ -228,6 +228,8 @@ Only T1 has a tested overlay today. The T2 reference docs are _(planned)_; T2 an
 | **T2** (beta) | Reference docs for skills; overlay planned | Echo/chi, Fastify/Hono, Drizzle, AWS Lambda, Pulumi |
 | **T3** (AI-guided) | Selectable; scaffolded with the official generator | Django, ASP.NET Core, Laravel, Rails, Rust/Axum, Angular, SvelteKit, Flutter, Kubernetes, Cloud Run, Vercel, … |
 
+Every T1 backend starts with the same conventions: errors answer `{ statusCode, message, error }`; each request has an id (`X-Request-Id`) on its log lines, JSON in the containers; lists answer `{ items, nextCursor }` by cursor; a missing or wrong variable stops the API with its name. The web app sends `Content-Security-Policy` (no framing), `X-Content-Type-Options`, `Referrer-Policy` and, over HTTPS, HSTS.
+
 ## Repository layout
 
 ```

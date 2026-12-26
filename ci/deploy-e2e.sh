@@ -116,6 +116,14 @@ curl --fail --silent --dump-header - --output /dev/null -H "X-Request-Id: $reque
   | tr -d '\r' | grep -iqx "x-request-id: $request_id"
 ssh_vps "cd $DEPLOY_PATH && docker compose -f docker-compose.prod.yml logs --no-log-prefix api" \
   | grep -F "$request_id" | jq -es 'length == 1 and .[0].path == "/api/items" and .[0].status == 200' > /dev/null
+# HD-01, HD-02: each security header once on a page and on the API, and no HSTS without a DOMAIN.
+for path in / /api/health; do
+  headers=$(curl --fail --silent --dump-header - --output /dev/null "$base$path" | tr -d '\r')
+  for name in content-security-policy x-content-type-options referrer-policy; do
+    [ "$(grep -ci "^$name:" <<< "$headers")" = 1 ] || fail "$path does not send $name exactly once"
+  done
+  ! grep -qi '^strict-transport-security:' <<< "$headers" || fail "$path sends HSTS over plain HTTP"
+done
 before=$(items); [ "$before" -ge 1 ] || fail "seed record was not stored"
 [ -n "$(newest_dump)" ] || fail "no backup was taken before the first migration"
 migration=$(applied_migration); [ -n "$migration" ] || fail "no migration was applied"
