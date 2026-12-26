@@ -37,6 +37,9 @@ describe('detect', () => {
     [{ 'compose.yaml': 'services:\n  c:\n    image: redis:7\n' }, 'data.cache', 'redis'],
     [{ 'package.json': deps('bullmq') }, 'data.queue', 'bullmq'],
     [{ 'package.json': deps('next-auth') }, 'auth', 'authjs'],
+    [{ 'go.mod': 'module x\nrequire github.com/golang-jwt/jwt/v5 v5.4.0\n' }, 'auth', 'self-jwt'],
+    [{ 'pom.xml': '<artifactId>spring-security-oauth2-jose</artifactId>' }, 'auth', 'self-jwt'],
+    [{ 'build.gradle.kts': 'implementation("io.jsonwebtoken:jjwt-api:0.13.0")' }, 'auth', 'self-jwt'],
     [{ 'package.json': deps('@anthropic-ai/sdk') }, 'aiFeatures', 'claude'],
     [{ 'vercel.json': '{}' }, 'infra.target', 'vercel'],
     [{ 'infra/main.tf': '' }, 'infra.iac', 'terraform'],
@@ -54,6 +57,17 @@ describe('detect', () => {
     const finding = run(files).fields[field]!;
     expect(finding.value).toBe(value);
     expect(finding.evidence.length).toBeGreaterThan(0);
+  });
+
+  it.each([
+    [{ 'go.mod': 'module x\nrequire github.com/gin-gonic/gin v1.10.0\n' }],
+    // A resource server of an outside provider issues no tokens of its own.
+    [{ 'pom.xml': '<artifactId>spring-boot-starter-oauth2-resource-server</artifactId>' }],
+    [{ 'pom.xml': '<artifactId>spring-security-oauth2-resource-server</artifactId>\n<artifactId>spring-security-oauth2-jose</artifactId>' }],
+    // Pulled in by another module, such as a cloud SDK.
+    [{ 'go.mod': 'module x\nrequire (\n\tgithub.com/golang-jwt/jwt/v5 v5.3.0 // indirect\n)\n' }],
+  ] as const)('[UG-08] %j does not claim sign-in', (files) => {
+    expect(run(files).manifest.auth).toBe('auto');
   });
 
   it('[D-03] collects list fields', () => {

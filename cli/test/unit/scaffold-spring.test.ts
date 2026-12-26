@@ -297,6 +297,7 @@ describe('[C-DET-01] detect on a generated Spring Boot project', () => {
       expect(fields[field], field).toMatchObject({ value, confidence: 'high' });
       expect(fields[field]!.evidence.join(), field).toContain('apps/api/');
     }
+    expect(fields.auth).toMatchObject({ value: 'self-jwt' });
     expect(fields.language!.value).toBe('java');
   });
 });

@@ -4,6 +4,7 @@
 
 ### Fixed
 - The secret scan in the CI of a new project failed: gitleaks took hashes in `.claude-stack/managed.json` for keys. `.gitleaks.toml` now lets them through, and only them. `update` adds the file to an existing project; if you already have one, merge the new one from `.claude-stack/pending/`.
+- `detect` and `adopt` recognise self-issued JWT sign-in in Go (`golang-jwt`) and Java (`jjwt`, `java-jwt`, `spring-security-oauth2-jose`) projects
 
 ### Added
 - `auth: self-jwt` (the default of every preset) is now built on every tested backend (NestJS, FastAPI, Spring Boot, Gin) with every web stack and the Expo app, for `vps-compose`, `aws-ecs` or no deploy target: register, sign in, refresh and sign out, Argon2id password hashes, HttpOnly cookies (a Bearer token for the app), a limit on sign-in attempts, sign-in screens and browser tests that sign in. `scaffold` builds it, and `add auth self-jwt` adds it to a project that has the places it plugs into. The API then needs `JWT_SECRET` (at least 32 bytes): on a VPS add it to `.env` before the first deploy; on AWS Terraform generates it, so run `terraform apply` in every environment before the first release with sign-in. AWS was not run on a real account and the Expo screens not on a device.
