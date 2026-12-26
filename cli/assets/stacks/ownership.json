@@ -2,6 +2,7 @@
   "retired": [],
   "tracked": [
     ".github/**",
+    ".gitleaks.toml",
     "scripts/**",
     "docker-compose*.yml",
     "Caddyfile",

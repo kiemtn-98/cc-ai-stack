@@ -309,6 +309,7 @@ exports[`ownership of rendered files > the tracked files of all stacks are the r
   ".github/workflows/ci.yml",
   ".github/workflows/deploy.yml",
   ".github/workflows/mobile-release.yml",
+  ".gitleaks.toml",
   "Caddyfile",
   "apps/api/.mvn/wrapper/maven-wrapper.properties",
   "apps/api/Dockerfile",

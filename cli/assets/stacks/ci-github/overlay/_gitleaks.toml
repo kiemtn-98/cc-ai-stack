@@ -1,0 +1,13 @@
+# Read by the secret scan of .github/workflows/ci.yml.
+[extend]
+useDefault = true
+
+# cc-ai-stack records a SHA-256 of every file it wrote, next to its path. A word such as "auth" or "api" in that path
+# makes a rule take the hash for a key. Only a hash in that file passes: any other value there is still reported.
+[[rules]]
+id = "generic-api-key"
+[[rules.allowlists]]
+condition = "AND"
+regexTarget = "line"
+paths = ['''(^|/)\.claude-stack/managed\.json$''']
+regexes = ['''": "[0-9a-f]{64}",?\s*$''']__GITLEAKS_SENTRY__

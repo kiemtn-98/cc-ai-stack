@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Fixed
+- The secret scan in the CI of a new project failed: gitleaks took hashes in `.claude-stack/managed.json` for keys. `.gitleaks.toml` now lets them through, and only them. `update` adds the file to an existing project; if you already have one, merge the new one from `.claude-stack/pending/`.
+
 ### Added
 - `init` can give the web and mobile apps Vietnamese and English (`i18n` in `project.yaml`): translations, a language switcher, `/en/…` addresses on Next.js and Nuxt, the browser language on Vite. Without a choice the app stays English and gets no new dependency. The Expo app gets the same languages and follows the language of the device; its plurals, dates and numbers were not run on a device. A CLI older than this one does not read a manifest with `i18n`: use `cc-ai-stack@latest`.
 - File storage: `data.storage` accepts `local-volume` (the server's disk, offered for `vps-compose`, `coolify` and `dokploy`) and `seaweedfs` (self-hosted, S3 API). `doctor` warns when `local-volume` meets a target without a durable disk, such as `aws-ecs`. Nothing is generated for either: the upload code, volume and file backup are tasks of the project.

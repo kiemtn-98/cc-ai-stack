@@ -342,7 +342,7 @@ jobs:
               # Tracked files that no generator makes have to match a project of this build.
               node "$cli" init ../fresh/app --preset nest-next-pg --yes --lang en
               node "$cli" scaffold --dir ../fresh/app
-              for path in .github scripts Caddyfile docker-compose.yml docker-compose.prod.yml turbo.json .env.example docs/runbook-deploy.md; do
+              for path in .github .gitleaks.toml scripts Caddyfile docker-compose.yml docker-compose.prod.yml turbo.json .env.example docs/runbook-deploy.md; do
                 diff -r "$path" "../fresh/app/$path"
               done
             else
