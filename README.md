@@ -126,6 +126,7 @@ Presets: `nest-next-pg` (NestJS + Next.js + PostgreSQL/Prisma), `nest-react-pg` 
 | `/cc:dev-workflow` | Per-task flow: size the task, route to the steps below | opus |
 | `/cc:dev-test-matrix` | Test-case matrix + ambiguities, for your approval | opus |
 | `/cc:dev-implement` | Tests first, implement until green, exploratory browser test | sonnet |
+| `/cc:ui` | Web screens with the project's components and colors, every state covered | sonnet |
 | `/cc:dev-review` | Independent read-only review (sub-agent) | sonnet (sub-agent uses opus) |
 | `/cc:dev-bugfix` | Reproduce with a failing test → fix → record the missed case | sonnet |
 | `/cc:dev-deploy` | Safe deploy dev → (staging) → prod with confirmation gates | sonnet |
@@ -135,6 +136,8 @@ Presets: `nest-next-pg` (NestJS + Next.js + PostgreSQL/Prisma), `nest-react-pg` 
 | `/cc:dev-token-efficiency` | Keep context and cost low in long sessions | any |
 
 Skills also trigger from natural language (English or Vietnamese), e.g. "plan this feature", "lên plan cho REQ này".
+
+Optional, for web screens: the official shadcn/ui skill (`pnpm dlx skills add shadcn/ui`) and MCP server (`pnpm dlx shadcn@latest mcp init --client claude`); for a landing page only, Anthropic's `/plugin install frontend-design@claude-plugins-official`.
 
 ## Typical flow and next-step guidance
 

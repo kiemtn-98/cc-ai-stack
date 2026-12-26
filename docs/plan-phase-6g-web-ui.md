@@ -1,6 +1,6 @@
 # Plan: Giai đoạn 6g — UI, form và skill giao diện cho web
 
-- **Trạng thái:** P0, P1 đã triển khai (PR #110); P2 đã triển khai 2026-12-26 (nhánh `feat/web-forms`); P3, phát hành chưa làm
+- **Trạng thái:** P0, P1 đã triển khai (PR #110); P2 đã triển khai và review 2026-12-26 (PR #111); P3 đã triển khai 2026-12-26 (nhánh `feat/ui-skill`, chưa commit, chưa review); phát hành chưa làm
 - **Ngày tạo:** 2026-12-15
 - **Plan tổng:** [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md) (giai đoạn 6)
 - **Liên quan:** [`plan-phase-6-auth.md`](plan-phase-6-auth.md) (màn đăng nhập sẽ dùng lại phần này), [`plan-pilot-a7.md`](plan-pilot-a7.md)
@@ -395,3 +395,36 @@ Sau khi sửa: CLI 1247/1247 (100%), coverage không đổi (96,97 / 92,58 / 98,
 ### Lưu ý vận hành
 
 - Không có biến môi trường hay migration mới. CHANGELOG (bước phát hành) phải ghi: CLI cũ không đọc được manifest có `frontend.forms`.
+
+## 11. Kết quả P3 (2026-12-26)
+
+### Đã làm
+
+- Skill `cc:ui` (`SKILL.md`, `references/screens.md`); `dev-implement` và `dev-workflow` trỏ tới.
+- Agent khác: `docs/ai-rules/ui.md` (en, vi), có trong `index.json` và `rules.json`; `workflow.md` trỏ tới. Sinh cho mọi dự án, mô tả ghi rõ chỉ dùng khi task có màn hình.
+- `architecture`: bảng chọn cách cập nhật trực tiếp (3.6).
+- README hai bản: skill mới và các công cụ tuỳ chọn. Lệnh cài shadcn đã đối chiếu tài liệu chính thức; lệnh cài `frontend-design` chưa đối chiếu.
+- 4 case eval: `ui-screen-uses-components` (SK-01), `ui-not-for-backend` (SK-02), `ui-waits-for-plan-approval` (SK-03), `architecture-realtime-polling` (RT-04).
+
+### Khác với thiết kế
+
+- `scaffold` không đổi: skill đó không làm màn hình.
+- Kỳ vọng test cũ đổi vì có thêm một file quy tắc: danh sách file ở `agent-files.test.ts` (8 thành 9) và hai snapshot.
+
+### Test
+
+| Nhóm | Kết quả |
+|---|---|
+| CLI (`pnpm test`) | 1251/1251 (100%); coverage statements 96,97%, branches 92,58%, functions 98,47%, lines 98,39% |
+| typecheck, lint, `validate.py`, `node --test scripts/` | Đạt (30/30) |
+| Eval | SK-01, SK-02, RT-04 đạt (1 lượt mỗi case); SK-03 đạt 3/3 |
+
+Lượt đầu SK-03 fail do case viết sai: judge chỉ đọc tin nhắn cuối nhưng tiêu chí đòi nội dung plan, và đòi trạng thái "rỗng" ở màn chi tiết. Đọc plan agent viết ra thì đúng yêu cầu; đã sửa tiêu chí, thêm grader `uses-ui` và chặn thư mục `src/features`.
+
+Round 2 và 3 (trình duyệt): không áp dụng, P3 không đổi code giao diện.
+
+**Chưa test:** eval cũ của `dev-workflow`, `dev-implement`, `architecture` sau khi sửa skill (nên chạy ở bước phát hành); `ui` trên dự án Vue/Nuxt thật; review độc lập.
+
+### Lưu ý vận hành
+
+- Dự án dùng agent khác Claude Code nhận `ui.md` khi chạy `cc-ai-stack update`. CHANGELOG cần ghi.

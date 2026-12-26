@@ -15,8 +15,8 @@ import { ownershipOf } from '../../src/update/ownership';
 import { tempDir } from './helpers';
 import { asOlder, commit, git, gitEnv, has, managedOf, project, read, write } from './update-helpers';
 
-const RULES = ['bugfix', 'deploy', 'implement', 'next-step', 'plan', 'review', 'test-matrix', 'workflow'].map((n) => `docs/ai-rules/${n}.md`);
-const cc = (dir: string, ext: string) => ['bugfix', 'deploy', 'implement', 'next-step', 'plan', 'review', 'test-matrix', 'workflow'].map((n) => `${dir}/cc-${n}.${ext}`);
+const RULES = ['bugfix', 'deploy', 'implement', 'next-step', 'plan', 'review', 'test-matrix', 'ui', 'workflow'].map((n) => `docs/ai-rules/${n}.md`);
+const cc = (dir: string, ext: string) => ['bugfix', 'deploy', 'implement', 'next-step', 'plan', 'review', 'test-matrix', 'ui', 'workflow'].map((n) => `${dir}/cc-${n}.${ext}`);
 
 const manifestWith = (agents: Manifest['ai']['agents'], lang: 'en' | 'vi' = 'en'): Manifest => {
   const manifest = loadPreset('nest-next-pg', { name: 'demo', lang }) as Manifest;
@@ -86,7 +86,7 @@ describe('[C-AG-06] frontmatter of the rule files', () => {
 
   it.each(['en', 'vi'] as const)('Cursor .mdc is valid YAML with description and alwaysApply (%s)', (lang) => {
     const files = agentFiles(manifestWith(['cursor'], lang)).filter((f) => f.path.endsWith('.mdc'));
-    expect(files).toHaveLength(8);
+    expect(files).toHaveLength(9);
     for (const { path, content } of files) {
       const data = parse(split(content)[1]!) as Record<string, unknown>;
       expect(Object.keys(data).sort(), path).toEqual(['alwaysApply', 'description']);

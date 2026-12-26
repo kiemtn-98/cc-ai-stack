@@ -272,6 +272,7 @@ exports[`ownership of rendered files > the tracked files of all stacks are the r
   "docs/ai-rules/plan.md",
   "docs/ai-rules/review.md",
   "docs/ai-rules/test-matrix.md",
+  "docs/ai-rules/ui.md",
   "docs/ai-rules/workflow.md",
   "docs/runbook-deploy.md",
   "scripts/backup.sh",

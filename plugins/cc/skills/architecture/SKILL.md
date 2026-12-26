@@ -19,6 +19,16 @@ Existing approved ADRs stay. A changed decision is a new ADR that supersedes the
 
 For each open decision with real alternatives, get a comparison of 2-3 options from the `architect` agent (one call may cover several; without subagents, compare yourself). Ask the user to choose with `AskUserQuestion`, recommended option first. If nothing is open, do not spawn the agent.
 
+Live updates (the PRD needs data to change without a reload): pick the simplest way that meets the need and record it in an ADR. Nothing for it is scaffolded.
+
+| Need | Way |
+|---|---|
+| Figures may lag a few seconds | Refetch on an interval (`refetchInterval` of TanStack Query), REST only |
+| Server tells the client, one way (notices, progress) | Server-Sent Events |
+| Both ways, continuously (chat, editing together) | WebSocket |
+
+An ADR for SSE or WebSocket answers: how a connection is authenticated, how it reconnects and what is missed meanwhile, how several API instances stay in step, and whether the proxy passes it through.
+
 ## Step 3: Write
 
 All in `ai.lang`, status `Proposed` (vi `Đề xuất`):
