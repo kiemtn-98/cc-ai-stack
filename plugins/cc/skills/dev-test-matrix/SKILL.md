@@ -26,6 +26,8 @@ Many bugs are really unclear requirements or cases nobody thought of. Settling t
 | Regression | What else shares this code and could break? |
 | Environment differences | How does production differ: storage, proxy, env variables, real data |
 
+For a task that touches sign-in, sessions or who may see what, also walk `references/auth-cases.md`.
+
 ## Output
 
 Size M goes inside the plan. Size L goes to `docs/test-matrix-<short-name>.md`. Write it in the user's language.

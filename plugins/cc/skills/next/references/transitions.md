@@ -60,6 +60,7 @@ The optional status line (`plugins/cc/statusline/steps.json`) repeats the comman
 | Adoption report approved | Improvement backlog | opus | Yes | `/cc:backlog` |
 | `cc-ai-stack update` or `add` left conflicts or files in `.claude-stack/pending/` (takes precedence over the two rows below) | Resolve the markers, merge each pending file by hand and delete it, run lint, tests and build, then PR | sonnet | No | — |
 | `cc-ai-stack update` or `add` done, nothing left to merge | Review the diff, run lint, tests and build, then commit and PR | sonnet | No | — |
+| `cc-ai-stack add auth self-jwt` | `pnpm install` and the other commands the CLI printed, `JWT_SECRET` in `.env`, run the tests; then review, as it touches permissions and a migration. On AWS: `terraform apply` in every environment before the merge or deploy | sonnet | No | `/cc:dev-review` |
 | `cc-ai-stack add sentry` or `add mobile expo` | `pnpm install` and any other command the CLI printed (FastAPI: `uv lock --directory apps/api`), update the project profile; then `/cc:infra` if production needs the new variables | sonnet | No | `/cc:dev-project-setup` |
 | Scaffold green, CI passing | Backlog | opus | Yes | `/cc:backlog` |
 | Backlog awaiting approval | Approve the backlog | opus | No | `/cc:backlog` |

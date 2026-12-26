@@ -6,7 +6,7 @@ Use this for any task, feature, change request or bug. Keep effort proportional 
 
 1. Read the "Project profile" section in `CLAUDE.md` (stack, test commands, environments). If it is missing, ask the user before running any test, build or install command.
 2. Read `.claude/test-checklist.md` if it exists.
-3. Survey the code and assess the impact before proposing anything.
+3. Survey the code and assess the impact before proposing anything. Sign-in of a project made by `scaffold` is a module: with `auth: self-jwt`, `none` or `auto` in the manifest, add it with `npx cc-ai-stack@latest add auth self-jwt` (`--dry-run` first) instead of writing it. With another provider, or authentication of its own, do not.
 
 ## Local data
 

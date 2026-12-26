@@ -3,7 +3,7 @@
 ## Order
 
 1. **Thinnest end-to-end slice first.** One user action that goes through UI, API and database and can be shown working on dev. Not "all models", then "all endpoints".
-2. Declared in the manifest but not built yet, such as `auth`, is an early task, not a late one.
+2. Declared in the manifest but not built yet, such as a cache, a queue or an `auth` provider the CLI does not generate, is an early task, not a late one. Sign-in that `scaffold` built (`auth: self-jwt`, `modules` in `.claude-stack/managed.json`) is not a task.
 3. Infrastructure, CI and tooling gaps are `chore` tasks, placed before the work that needs them.
 4. Group tasks into epics by user-facing capability. Milestones are release points (MVP, beta), not time boxes.
 

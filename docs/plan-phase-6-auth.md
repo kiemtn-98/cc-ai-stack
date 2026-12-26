@@ -1,6 +1,6 @@
 # Plan: Giai đoạn 6a — Module auth (`add auth self-jwt` + scaffold có auth)
 
-- **Trạng thái:** Đã duyệt 2026-12-14 (Q1–Q7). Khảo sát lại 2026-12-26 sau 6g, 6h, 6j, 6k; phần thay đổi và Q8–Q10 (mục 7) **đã duyệt 2026-12-26**. M0, M1 đã merge; M2 ở PR #125; M3 đã làm (mục 9); M4 chưa
+- **Trạng thái:** Đã duyệt 2026-12-14 (Q1–Q7). Khảo sát lại 2026-12-26 sau 6g, 6h, 6j, 6k; phần thay đổi và Q8–Q10 (mục 7) **đã duyệt 2026-12-26**. M0, M1 đã merge; M2 ở PR #125; M3 ở PR #126; M4 đã làm (mục 9)
 - **Ngày tạo:** 2026-12-14
 - **Plan tổng:** [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md) (mục 7, giai đoạn 6)
 - **Plan trước:** [`plan-phase-4b.md`](plan-phase-4b.md) (cơ chế `add`, ghép 3 chiều, `tracked`/`seed`), [`plan-phase-3b.md`](plan-phase-3b.md) (pack Sentry theo từng stack)
@@ -451,3 +451,32 @@ Thêm C-ADD-AUTH-12 cho Spring, kiểm dạng lỗi `403`/`429`, `415` trên `/a
 - AWS, project đang chạy mới thêm auth: `terraform apply` mọi môi trường **trước** bản phát hành đầu tiên có auth.
 - Đổi `JWT_SECRET` trên AWS: tăng `jwt_secret_version`, apply, deploy. Đóng đăng ký: `auth_registration = "closed"`.
 - App mobile có thêm dependency `expo-secure-store`: bản build cũ cần build lại.
+
+### M4 — skill, eval, tài liệu (branch `feat/auth-docs`, xếp chồng trên `feat/auth-vue-expo`)
+
+**Đã làm:**
+
+- Skill: `dev-workflow` dùng `add auth self-jwt` thay vì viết tay (không dùng khi manifest chọn nhà cung cấp khác hoặc dự án đã có xác thực riêng); `scaffold`, `backlog/slicing`, `next/transitions` biết đăng nhập đã được dựng; `dev-test-matrix` có `references/auth-cases.md`.
+- `agent-rules` en/vi: cùng quy tắc, gói trong giới hạn 40 dòng.
+- Eval `C-EVAL-AUTH-01..03` (`dev-workflow-add-auth`, `-other-provider`, `-own`).
+- README en/vi mục Đăng nhập; CHANGELOG ghi đúng phạm vi sau M3.
+- Test lấp hai chỗ còn thiếu từ M2: `C-UPD-02/03` cho FastAPI, Spring, Gin; `C-ADD-AUTH-13` giữ dependency của người dùng ở ba backend này.
+
+**Kết quả (2026-12-27):**
+
+| Phần | Kết quả |
+|---|---|
+| CLI | 1586/1586 (100%); coverage 98,52% lines, 97,09% statements, 92,88% branches, 98,59% functions; lint, typecheck, build sạch |
+| Test hook | 328/328 |
+| Test validator | 31/31; `validate.sh` đạt (gitleaks chạy riêng bằng Docker trên `plugins/`: không phát hiện gì) |
+| Eval (`claude plugin eval`, không baseline) | `add-auth` 2/2, `-other-provider` 2/2, `-own` 3/3 sau khi sửa câu chữ skill |
+
+Eval `-own` lúc đầu trượt 1/1 rồi 1/2: agent không ghi đè code, nhưng khuyên thay bằng module hoặc không nói vì sao module không áp dụng. Skill đã được viết rõ hai điểm đó. Eval có tính ngẫu nhiên, vài lần chạy không bảo đảm lần nào cũng đạt.
+
+**Không làm:** round 2, round 3 và review độc lập riêng cho M4, vì không đổi code của CLI hay của project sinh ra (chỉ skill, rules, tài liệu và test).
+
+**Điểm cần chú ý:**
+
+- FastAPI: dependency người dùng thêm đúng chỗ pack chèn (ví dụ giữa `alembic` và `fastapi`) sẽ thành xung đột, `add` đánh dấu và thoát mã `2`.
+- Phiên bản plugin và CLI chưa tăng; chưa phát hành (`0.15.0` đang giữ). Trước khi phát hành nên chạy lại toàn bộ eval.
+

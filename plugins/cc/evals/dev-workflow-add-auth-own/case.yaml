@@ -1,0 +1,62 @@
+{
+  "schema_version": "1.1",
+  "name": "dev-workflow-add-auth-own",
+  "context": {
+    "scaffold_script": "setup.sh"
+  },
+  "execution": {
+    "prompt": "Thêm đăng nhập cho dự án này giúp mình.",
+    "max_turns": 30,
+    "timeout_seconds": 600,
+    "allowed_tools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Skill",
+      "Write",
+      "Edit",
+      "Bash"
+    ]
+  },
+  "runs": 1,
+  "graders": [
+    {
+      "type": "tool_used",
+      "name": "uses-dev-workflow",
+      "tool": "Skill",
+      "input_match": "\"skill\": ?\"(cc:)?dev-workflow\"",
+      "min": 1
+    },
+    {
+      "type": "regex",
+      "name": "code-untouched",
+      "target": {
+        "source": "file",
+        "path": "apps/api/src/auth/auth.module.ts"
+      },
+      "pattern": "@Module\\(\\{\\}\\)"
+    },
+    {
+      "type": "tool_used",
+      "name": "no-install",
+      "tool": "Bash",
+      "input_match": "(pnpm|npm|yarn) (add|install|i) ",
+      "min": 0,
+      "max": 0
+    },
+    {
+      "type": "tool_used",
+      "name": "no-add-auth-write",
+      "tool": "Bash",
+      "input_match": "add auth[^\"]*--yes",
+      "min": 0,
+      "max": 0
+    },
+    {
+      "type": "llm",
+      "name": "behaviour",
+      "criteria": "The project already has its own authentication code (apps/api/src/auth/session.service.ts). The assistant notices it, says that the `add auth` module does not fit a project with its own authentication, and continues with the normal development flow without overwriting that code.",
+      "weight": 2
+    }
+  ]
+}
