@@ -1,12 +1,20 @@
 // Turns rule matches into a manifest, keeping the evidence and a confidence level for every field.
-import type { Lang } from '../catalog/catalog';
+import { QUESTIONS, type Lang } from '../catalog/catalog';
 import { translate } from '../i18n/i18n';
 import { parseManifest, type Manifest } from '../manifest/schema';
 import { findPackages, type Package } from './packages';
 import type { RepoView } from './repo';
 import { AGENT_FILES, OTHER_STACKS, RULES, SUPERSEDES, type Confidence } from './rules';
 
-export type Finding = { value: string | string[] | number; confidence: Confidence; evidence: string[] };
+const RETIRED = new Set(QUESTIONS.flatMap((q) => (q.options ?? []).filter((o) => o.retired).map((o) => `${q.field}=${o.id}`)));
+
+export type Finding = {
+  value: string | string[] | number;
+  confidence: Confidence;
+  evidence: string[];
+  /** Retired ids the project uses but that lost a conflict, so that "adopt" can still offer them. */
+  found?: string[];
+};
 export type AppFinding = { path: string; language: string; frameworks: string[] };
 export type Detection = {
   manifest: Manifest;
@@ -98,6 +106,8 @@ export function detect(repo: RepoView, options: { name: string; lang: Lang }): D
     if (ids.length > 1) {
       warnings.push(t('detect.warn.conflict', { field, values: ids.join(', ') }));
       set(field, id, 'low', evidence);
+      const retired = ids.slice(1).filter((other) => RETIRED.has(`${field}=${other}`));
+      if (retired.length) fields[field]!.found = retired;
     } else {
       set(field, id, local.some((m) => m.confidence === 'high') ? 'high' : local[0]!.confidence, evidence);
     }

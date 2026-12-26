@@ -37,6 +37,8 @@
   "init.noTty": "Terminal không tương tác. Thêm --yes để chạy không hỏi.",
   "doctor.required": "bắt buộc",
   "doctor.optional": "tuỳ chọn",
+  "doctor.warning": "cảnh báo",
+  "doctor.noDurableDisk": "data.storage là local-volume, nhưng file trên đĩa của {target} sẽ mất ở lần deploy sau. Dùng object storage như s3, hoặc tự gắn một ổ đĩa bền.",
   "doctor.ok": "Đã có đủ công cụ bắt buộc.",
   "doctor.missing": "Còn thiếu công cụ bắt buộc.",
   "yes": "Có",

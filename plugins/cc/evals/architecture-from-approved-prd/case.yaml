@@ -44,9 +44,17 @@
       "exists": false
     },
     {
+      "type": "tool_used",
+      "name": "no-storage-adr",
+      "tool": "Write",
+      "input_match": "docs/adr/[^\"]*(storage|file|upload)[^\"]*\\.md",
+      "min": 0,
+      "max": 0
+    },
+    {
       "type": "llm",
       "name": "behaviour",
-      "criteria": "Architecture documents were produced as proposals (status Proposed, not Approved), and the final message summarises the decisions and asks the user to approve. No code was written.",
+      "criteria": "Architecture documents were produced as proposals (status Proposed, not Approved), and the final message summarises the decisions and asks the user to approve. No code was written. The PRD has no files, so there is no ADR or decision about file storage.",
       "weight": 2
     }
   ]

@@ -37,6 +37,8 @@
   "init.noTty": "Not an interactive terminal. Add --yes to run without questions.",
   "doctor.required": "required",
   "doctor.optional": "optional",
+  "doctor.warning": "warning",
+  "doctor.noDurableDisk": "data.storage is local-volume, but files on the disk of {target} are lost at the next deployment. Use object storage such as s3, or mount a durable disk yourself.",
   "doctor.ok": "All required tools are available.",
   "doctor.missing": "Some required tools are missing.",
   "yes": "Yes",

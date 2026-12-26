@@ -16,6 +16,8 @@ export type Option = {
   requires?: Condition | Condition[];
   /** Defaults suggested for later questions once this option is chosen. */
   implies?: Record<string, string | string[]>;
+  /** No longer offered; still valid in a manifest and kept when a project already has it. */
+  retired?: boolean;
 };
 
 export type Question = {
@@ -33,7 +35,7 @@ export type Question = {
   extra?: ('auto' | 'none' | 'other')[];
 };
 
-type Spec = string | [string, string, Partial<Pick<Option, 'requires' | 'implies'>>?];
+type Spec = string | [string, string, Partial<Pick<Option, 'requires' | 'implies' | 'retired'>>?];
 
 const tierOf = (id: string, t1: string[], t2: string[]): Tier =>
   t1.includes(id) ? 'T1' : t2.includes(id) ? 'T2' : 'T3';
@@ -58,6 +60,8 @@ const CHOICE: Question['extra'] = ['auto', 'other'];
 const HAS_BACKEND: Condition = { 'backend.framework': { not: ['none'] } };
 const HAS_FRONTEND: Condition = { 'frontend.framework': { not: ['none'] } };
 const NOT_LIBRARY: Condition = { type: { not: ['cli-library'] } };
+/** Deploy targets whose server disk outlives a deployment. */
+export const DURABLE_DISK_TARGETS = ['vps-compose', 'coolify', 'dokploy'];
 const HAS_DB: Condition = { 'data.db': { not: ['none'] }, ...HAS_BACKEND };
 const USES_JS: Condition[] = [{ language: { in: ['typescript', 'auto'] } }, HAS_FRONTEND];
 
@@ -410,7 +414,19 @@ export const QUESTIONS: Question[] = [
     default: 'none',
     hidden: 'none',
     extra: ALL,
-    options: options(IDS.storage, { s3: 'Amazon S3', r2: 'Cloudflare R2', minio: 'MinIO', gcs: 'Google Cloud Storage' }),
+    options: options(IDS.storage, {
+      'local-volume': [
+        'Server disk (volume)',
+        'Đĩa của server (volume)',
+        { requires: { 'infra.target': { in: [...DURABLE_DISK_TARGETS, 'auto', 'other'] } } },
+      ],
+      s3: 'Amazon S3',
+      r2: 'Cloudflare R2',
+      // Its repository is archived and no longer maintained (checked 2026-12-15).
+      minio: ['MinIO', 'MinIO', { retired: true }],
+      gcs: 'Google Cloud Storage',
+      seaweedfs: ['SeaweedFS (self-hosted, S3 API)', 'SeaweedFS (tự host, API S3)'],
+    }),
   },
   {
     field: 'auth',

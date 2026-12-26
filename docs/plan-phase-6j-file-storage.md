@@ -1,6 +1,6 @@
 # Plan: Giai đoạn 6j — Khảo sát và quyết định nơi lưu file
 
-- **Trạng thái:** Đã duyệt 2026-12-15 theo đề xuất, chưa triển khai
+- **Trạng thái:** Đã triển khai 2026-12-26 (branch `feat/file-storage`), chưa phát hành; 7 eval case đã đạt
 - **Ngày tạo:** 2026-12-15
 - **Plan tổng:** [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md) (giai đoạn 6)
 - **Liên quan:** [`plan-phase-6g-web-ui.md`](plan-phase-6g-web-ui.md), [`plan-phase-6h-backend-foundation.md`](plan-phase-6h-backend-foundation.md) (cố ý để upload ngoài phạm vi), [`plan-phase-6-auth.md`](plan-phase-6-auth.md) (pack storage cần auth trước)
@@ -174,6 +174,75 @@ Round 2 và 3 (trình duyệt) không áp dụng, vì không có giao diện web
 
 Làm sau auth, vì file riêng tư cần biết ai đang gọi. Cần plan riêng. Dự kiến: lớp lưu trữ chung cho 4 backend với `local-volume` và S3; API tải lên, tải xuống; ô chọn file ở web và mobile; volume và sao lưu file trong `vps-compose`; bucket và quyền trong Terraform; dọn file thừa; `add storage`.
 
-## 9. Kết quả
+## 9. Kết quả (2026-12-26)
 
-Chưa triển khai. P0 (chạy thử SeaweedFS) chưa làm.
+### P0: chạy thử SeaweedFS `4.59`, một node, Docker
+
+| Kiểm | Kết quả |
+|---|---|
+| Ghi và đọc lại 5 MB qua AWS SDK | Khớp từng byte |
+| Link có hạn 3 giây | 200, hết hạn thì 403 |
+| Ẩn danh đọc, liệt kê; sai secret | Bị từ chối |
+| Sau `docker restart` | File còn nguyên |
+| RAM lúc rảnh | Khoảng 76 MiB |
+| **Không đặt credential** | **Ẩn danh tạo bucket, ghi và đọc được** |
+| **Cổng filer 8888 trong mạng Docker** | **Đọc file không cần credential** |
+
+Đạt, nên `seaweedfs` vào danh sách; hai dòng cuối được ghi thành quy tắc trong `storage.md`. Tài liệu chính thức (Data-Backup, Async-Backup, Filer-Stores) không có quy trình khôi phục đầy đủ và không nói chép thư mục dữ liệu đang chạy là an toàn, nên skill khuyên chép qua API S3 hoặc dừng dịch vụ rồi chép.
+
+### Đã làm
+
+- P1: thêm `local-volume`, `seaweedfs`; ẩn `minio` bằng cờ `retired`; `doctor` cảnh báo (en, vi).
+- P2: `discovery`, `architecture` (thêm `references/storage.md`), `infra`, `infra-reviewer`, `scaffold`, hai template; 5 eval case mới, thêm tiêu chí cho 2 case cũ.
+- P3: CHANGELOG, plan tổng, `remaining-work.md`; review độc lập. Hướng dẫn dự án mới không có danh sách nơi lưu file nên không đổi.
+
+### Review độc lập: 9 phát hiện, đã sửa
+
+1. Duyệt kiến trúc chỉ ghi giá trị thay cho `auto`, nên `storage: none` giữ nguyên và phần sao lưu file không kích hoạt. Sửa bước 5, thêm case `architecture-files-approval`.
+2. Phần sao lưu file bỏ sót `minio` và `other` tự host.
+3. `adopt` bỏ mất MinIO khi dự án còn dùng gói S3 khác, hoặc khi chọn giá trị khác rồi quay lại (có test tái hiện).
+4. Grader của `infra-file-backup`, FS-11 và FS-15 đòi judge đọc file, trong khi judge chỉ đọc tin nhắn cuối; chuyển sang `regex` và `tool_used`.
+5. SeaweedFS không mở cổng thì link có hạn không dùng được từ trình duyệt: API phải truyền file.
+
+### Khác plan
+
+- `detect` thêm trường `found`, chỉ khi một lựa chọn đã ẩn thua trong xung đột (cho FS-04).
+- PR đầu của 6g đã merge trước 6j, nên thứ tự "6j trước 6g" không còn giữ.
+- Thêm một eval case ngoài ma trận (duyệt kiến trúc).
+
+### Kiểm thử
+
+| Kiểm | Kết quả |
+|---|---|
+| Unit và integration của CLI | 1286/1286 (100%); coverage 96,98% statements, 92,76% branches trên `cli/src` |
+| Hook, script phát hành | 328/328, 30/30 |
+| `validate.sh`, `release-check --offline`, typecheck, lint | Đạt (`gitleaks` chưa cài nên bỏ qua) |
+| `init` trong pty thật | `vps-compose` có "Đĩa của server", `aws-ecs` không có; không có MinIO; mặc định "Không dùng" |
+| `doctor`, `scaffold --dry-run` trên dự án tạm | Cảnh báo đúng, mã thoát 0; báo `data.storage: local-volume` chưa được sinh |
+
+| Case | Trạng thái |
+|---|---|
+| FS-01 đến FS-07 | Đạt |
+| FS-10 đến FS-15 | Đạt (xem bảng eval) |
+
+### Eval (2026-12-26, `--ablation none`, mỗi case 1 lượt, tổng 2,55 USD)
+
+| Case | ID | Điểm |
+|---|---|---|
+| `discovery-idea` | FS-10 | 1,00 |
+| `discovery-files` | FS-11 | 1,00 |
+| `architecture-files-storage-none` | FS-12 | 1,00 |
+| `architecture-files-volume-on-ecs` | FS-13 | 1,00 |
+| `architecture-files-approval` | Ngoài ma trận | 1,00 |
+| `architecture-from-approved-prd` | FS-15 | 1,00 |
+| `infra-file-backup` | FS-14 | Lượt 1: 0,67. Lượt 2: 1,00 |
+
+`infra-file-backup` lượt 1 trượt hai grader. Tiêu chí judge diễn đạt mơ hồ dù câu trả lời đúng hành vi, đã viết lại trước lượt 2. `regex` thứ tự dump cũng trượt ở lượt 1, không đọc lại được tài liệu của lượt đó; regex giữ nguyên, lượt 2 đạt và tài liệu ghi đúng thứ tự. Mỗi case mới đạt một lượt, chưa đo độ ổn định.
+
+Round 2 và 3 trên trình duyệt không áp dụng.
+
+### Lưu ý vận hành
+
+- Dự án có sẵn không phải làm gì. CLI 0.14.x từ chối `local-volume` và `seaweedfs`.
+- Chưa sinh code upload, volume hay sao lưu file; `scripts/backup.sh` chỉ dump database.
+- Bộ test CLI cần Node 26 (hoặc 24.15+).

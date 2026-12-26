@@ -1,12 +1,20 @@
 import { execa } from 'execa';
-import type { Lang } from '../catalog/catalog';
+import { DURABLE_DISK_TARGETS, type Lang } from '../catalog/catalog';
 import { translate } from '../i18n/i18n';
 import type { Manifest } from '../manifest/schema';
 import { versions } from '../scaffold/plan';
 
 export type Runner = (command: string, args: string[]) => Promise<{ ok: boolean; output: string }>;
 
-export type Check = { name: string; ok: boolean; required: boolean; detail: string; hint: string };
+export type Check = {
+  name: string;
+  ok: boolean;
+  required: boolean;
+  detail: string;
+  hint: string;
+  /** Translated text for a check of the manifest itself; it replaces the hint and never fails the run. */
+  warning?: { key: string; values: Record<string, string> };
+};
 
 export const MIN_NODE = '20.12.0';
 
@@ -35,8 +43,6 @@ export const JDK_HINT = 'https://adoptium.net/temurin/releases/?version=25 (a JD
 
 const TERRAFORM_HINT = 'Terraform >= 1.11 (https://developer.hashicorp.com/terraform/install) or OpenTofu (https://opentofu.org/docs/intro/install/)';
 
-const COMPOSE_TARGETS = ['vps-compose', 'coolify', 'dokploy'];
-
 export async function runDoctor(options: {
   runner?: Runner;
   manifest?: Manifest;
@@ -57,7 +63,7 @@ export async function runDoctor(options: {
   const agents = manifest?.ai.agents ?? ['claude-code'];
   const packageManager = manifest?.layout.packageManager ?? 'pnpm';
   const needsGh = manifest?.workflow.git === 'github' && manifest.workflow.tasks === 'github-issues';
-  const needsDocker = COMPOSE_TARGETS.includes(manifest?.infra.target ?? '');
+  const needsDocker = DURABLE_DISK_TARGETS.includes(manifest?.infra.target ?? '');
   const ghHint = 'https://cli.github.com';
   const dockerHint = 'https://docs.docker.com/engine/install/';
 
@@ -135,6 +141,13 @@ export async function runDoctor(options: {
     await probe('docker compose', 'docker compose version', needsDocker, dockerHint),
   );
 
+  // A warning, not an error: a network drive mounted by hand also makes the files last.
+  const target = manifest?.infra.target ?? '';
+  if (manifest?.data.storage === 'local-volume' && ![...DURABLE_DISK_TARGETS, 'auto', 'other', 'none'].includes(target)) {
+    const warning = { key: 'doctor.noDurableDisk', values: { target } };
+    checks.push({ name: 'storage', ok: false, required: false, detail: '', hint: '', warning });
+  }
+
   // Nice to have, never required.
   if (statusline !== undefined) {
     checks.push({ name: 'statusline', ok: statusline, required: false, detail: 'installed', hint: 'npx cc-ai-stack@latest statusline install' });
@@ -148,7 +161,10 @@ export function formatReport({ ok, checks }: { ok: boolean; checks: Check[] }, l
   const width = Math.max(...checks.map((c) => c.name.length));
   const lines = checks.map((c) => {
     const mark = c.ok ? '✔' : c.required ? '✖' : '!';
-    const info = c.ok ? c.detail : `${t(c.required ? 'doctor.required' : 'doctor.optional')}: ${c.hint}`;
+    const problem = c.warning
+      ? `${t('doctor.warning')}: ${t(c.warning.key, c.warning.values)}`
+      : `${t(c.required ? 'doctor.required' : 'doctor.optional')}: ${c.hint}`;
+    const info = c.ok ? c.detail : problem;
     return `${mark} ${c.name.padEnd(width)}  ${info}`.trimEnd();
   });
   return [...lines, '', t(ok ? 'doctor.ok' : 'doctor.missing')].join('\n');

@@ -37,7 +37,11 @@ export async function runQuestions(prompter: Prompter, seed: { name: string; lan
 export async function askQuestions(
   prompter: Prompter,
   seed: { name: string; lang: Lang },
-  preset: Partial<Pick<State, 'answers' | 'notes'>> & { initial?: Record<string, Value> } = {},
+  preset: Partial<Pick<State, 'answers' | 'notes'>> & {
+    initial?: Record<string, Value>;
+    /** Other ids the project uses, per field. */
+    found?: Record<string, string[]>;
+  } = {},
 ): Promise<State> {
   const t = translate(seed.lang);
   let state: State = { history: [], answers: { ...preset.answers }, notes: { ...preset.notes } };
@@ -52,8 +56,10 @@ export async function askQuestions(
 
   for (let question = nextQuestion(state.answers); question; question = nextQuestion(state.answers)) {
     const { field } = question;
-    const available = choices(question, state.answers);
     const remembered = previous[field];
+    // A retired option stays on offer when the project uses it, even after another answer and "back".
+    const used = [preset.initial?.[field], remembered, preset.found?.[field]].flat().filter((v) => v !== undefined);
+    const available = choices(question, state.answers, used.map(String));
     const stillOffered =
       remembered !== undefined &&
       (question.kind === 'text' ||

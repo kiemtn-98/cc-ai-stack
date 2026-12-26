@@ -93,7 +93,7 @@ Lựa chọn **in đậm** là T1, *in nghiêng* là T2, còn lại là T3. Mỗ
 | | ORM / query (lọc theo ngôn ngữ) | **Prisma** / *Drizzle* / TypeORM / MikroORM / Kysely · SQLAlchemy-SQLModel / Django ORM · GORM / sqlc / ent · JPA-Hibernate · EF Core · Eloquent |
 | | Cache, queue, stream | **Redis/Valkey + BullMQ** / RabbitMQ / Kafka / NATS |
 | | Search / vector (tuỳ chọn) | Meilisearch / OpenSearch-Elasticsearch / pgvector / Qdrant |
-| | Lưu file | S3 / Cloudflare R2 / MinIO (self-host) / GCS |
+| | Lưu file | Đĩa của server (volume) / S3 / Cloudflare R2 / GCS / SeaweedFS (self-host); MinIO không còn được hỏi |
 | Auth | | **Tự làm (JWT + refresh / session)** / *Better Auth* / Auth.js / Keycloak / Clerk / Auth0 / Supabase Auth / Firebase Auth / AWS Cognito |
 | AI trong sản phẩm (tuỳ chọn) | | Không / Claude API / OpenAI / Gemini / Model local (Ollama) · kèm vector store |
 | Hạ tầng | Nơi chạy | **VPS + Docker Compose** (+ *Coolify/Dokploy*) / *AWS (ECS Fargate, Lambda, EKS)* / GCP (Cloud Run, GKE) / Azure (Container Apps, AKS) / Kubernetes tự quản (+ Helm, Argo CD) / Vercel / Netlify / Cloudflare (Workers, Pages) / Railway / Render / Fly.io / DigitalOcean |
@@ -413,7 +413,7 @@ Mỗi stack một plan riêng, theo thứ tự ưu tiên, dùng bảng pack làm
 - 6g — UI, form và skill giao diện cho web, làm trước 6a: [`plan-phase-6g-web-ui.md`](plan-phase-6g-web-ui.md) (đã duyệt 2026-12-15 theo đề xuất, phát hành `0.15.0`).
 - 6h — Nền tảng backend (lỗi, log, phân trang, cấu hình, header): [`plan-phase-6h-backend-foundation.md`](plan-phase-6h-backend-foundation.md) (đã duyệt 2026-12-15 theo đề xuất, làm sau 6g và trước 6a, phát hành `0.16.0`).
 - 6i — Giao diện và form cho mobile, làm sau 6g (chưa có plan, xem [`remaining-work.md`](remaining-work.md)).
-- 6j — Khảo sát và quyết định nơi lưu file: [`plan-phase-6j-file-storage.md`](plan-phase-6j-file-storage.md) (đã duyệt 2026-12-15 theo đề xuất, chưa triển khai; không sinh code, pack storage để sau auth).
+- 6j — Khảo sát và quyết định nơi lưu file: [`plan-phase-6j-file-storage.md`](plan-phase-6j-file-storage.md) (đã triển khai 2026-12-26, chưa phát hành; không sinh code, pack storage để sau auth).
 - 6k — Đa ngôn ngữ cho app web và mobile: [`plan-phase-6k-i18n.md`](plan-phase-6k-i18n.md) (đã duyệt 2026-12-15 theo đề xuất, chưa triển khai; làm sau 6h, trước 6a, phát hành `0.17.0`).
 - Tag `v1.0` khi pilot (A7) thành công.
 

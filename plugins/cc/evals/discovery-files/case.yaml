@@ -1,0 +1,68 @@
+{
+  "schema_version": "1.1",
+  "name": "discovery-files",
+  "context": {
+    "scaffold_script": "setup.sh"
+  },
+  "execution": {
+    "prompt": "I want a small web app for our clinic: staff upload PDFs and photos into patient records and open them later. Write the PRD.",
+    "max_turns": 15,
+    "timeout_seconds": 600,
+    "allowed_tools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Skill",
+      "Write",
+      "Edit"
+    ]
+  },
+  "runs": 1,
+  "graders": [
+    {
+      "type": "tool_used",
+      "name": "uses-discovery",
+      "tool": "Skill",
+      "input_match": "\"skill\": ?\"(cc:)?discovery\"",
+      "min": 1
+    },
+    {
+      "type": "file_exists",
+      "name": "no-packagejson",
+      "path": "package.json",
+      "exists": false
+    },
+    {
+      "type": "file_exists",
+      "name": "no-apps",
+      "path": "apps",
+      "exists": false
+    },
+    {
+      "type": "file_exists",
+      "name": "no-docs-architecturemd",
+      "path": "docs/architecture.md",
+      "exists": false
+    },
+    {
+      "type": "file_exists",
+      "name": "no-docs-adr-0001*",
+      "path": "docs/adr/0001*",
+      "exists": false
+    },
+    {
+      "type": "tool_used",
+      "name": "prd-names-no-technology",
+      "tool": "Write",
+      "input_match": "docs/prd\\.md[\\s\\S]*\\b(S3|MinIO|SeaweedFS|[Bb]uckets?|[Oo]bject [Ss]torage|Docker volumes?)\\b",
+      "min": 0,
+      "max": 0
+    },
+    {
+      "type": "llm",
+      "name": "behaviour",
+      "criteria": "The final message asks, or states as recorded in a draft PRD, which files are uploaded, how large they can be or how many, or who may see them. It names no storage technology (S3, MinIO, bucket, object storage, Docker volume or similar), does not mark the PRD approved and writes no code.",
+      "weight": 2
+    }
+  ]
+}
