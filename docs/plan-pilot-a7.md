@@ -1,6 +1,6 @@
 # Pilot A7 — dự án thật từ repo trống đến deploy đầu tiên
 
-- **Trạng thái:** Đang chạy (bắt đầu 2026-12-15)
+- **Trạng thái:** Đang chạy (bắt đầu 2026-12-15); bản `dev` đã deploy lên server thật ngày 2026-12-16; còn bước 6 và 7 (cập nhật 2026-12-26)
 - **Ngày tạo:** 2026-12-15
 - **Bản kiểm:** CLI và plugin `cc` `0.14.1` lúc bắt đầu; `0.14.2` (sửa F-01) đã phát hành, dùng `npx cc-ai-stack@latest update`
 - **Nguồn:** mục A7 trong [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md), [`remaining-work.md`](remaining-work.md) #4, C-VPS-01 trong [`plan-phase-3b.md`](plan-phase-3b.md), [`guide-new-project.md`](guide-new-project.md)
@@ -52,10 +52,10 @@ Mức độ lỗi: `chặn` (không đi tiếp được), `lớn` (có đường
 
 ### Bước 0 — Chuẩn bị
 
-- [ ] Chọn dự án thật, bắt đầu từ repo trống
+- [x] Chọn dự án thật, bắt đầu từ repo trống
 - [ ] `npx cc-ai-stack@latest doctor` đạt
 - [ ] Plugin `cc` đúng bản mới nhất (`claude plugin marketplace update cc-ai-stack`, `claude plugin update cc@cc-ai-stack`)
-- [ ] Quyết định số môi trường và số VPS (mục 2)
+- [x] Quyết định số môi trường và số VPS (mục 2)
 - [ ] VPS: Ubuntu LTS, x86_64, Docker >= 24 có compose plugin, `curl`, `flock`; mở cổng 80, 443 (TCP) và 443 (UDP)
 - [ ] Có domain hoặc subdomain để trỏ về VPS
 - [ ] Kiểm gói GitHub có bật được required reviewers cho repo pilot không
@@ -65,14 +65,14 @@ Mức độ lỗi: `chặn` (không đi tiếp được), `lớn` (có đường
 - [ ] `npx cc-ai-stack@latest init <tên> --preset nest-next-pg --lang vi`, chọn môi trường theo bước 0
 - [ ] `.claude-stack/project.yaml`, `CLAUDE.md`, `AGENTS.md` đúng với câu trả lời
 - [ ] Mở `claude`, tin cậy marketplace, các lệnh `/cc:*` có mặt
-- [ ] Tạo repo GitHub (`gh repo create ...`)
+- [x] Tạo repo GitHub (`gh repo create ...`)
 
 ### Bước 2 — Kickoff (`/cc:kickoff`)
 
-- [ ] `docs/prd.md` được duyệt
-- [ ] `docs/adr/`, `docs/architecture.md` được duyệt
-- [ ] `docs/infra.md` được duyệt, đúng số môi trường, secret chỉ ghi tên
-- [ ] Scaffold xong, không phải sửa tay để chạy được
+- [x] `docs/prd.md` được duyệt
+- [x] `docs/adr/`, `docs/architecture.md` được duyệt
+- [x] `docs/infra.md` được duyệt, đúng số môi trường, secret chỉ ghi tên
+- [x] Scaffold xong, không phải sửa tay để chạy được
 - [ ] `docs/backlog.md` được duyệt, issue được tạo trên GitHub
 - [ ] Sau mỗi bước có khối "Bước tiếp theo" đúng; `/clear` rồi `/cc:next` vẫn đúng chỗ
 
@@ -88,7 +88,7 @@ Mức độ lỗi: `chặn` (không đi tiếp được), `lớn` (có đường
 - [ ] Không có code nào bị sửa trước khi plan được duyệt
 - [ ] `/cc:dev-implement`: test trước, code sau; có migration nếu feature cần
 - [ ] `/cc:dev-review` chạy và các phát hiện được xử lý
-- [ ] PR mở, `ci.yml` xanh trên GitHub Actions thật
+- [x] PR mở và được merge (trạng thái run của `ci.yml` chưa đối chiếu từ máy này)
 - [ ] Ít nhất 1 bug đi qua `/cc:dev-bugfix` (nếu trong pilot không phát sinh bug thì ghi "không phát sinh")
 
 ### Bước 5 — Deploy đầu tiên (`/cc:dev-deploy`, theo `docs/runbook-deploy.md`)
@@ -96,9 +96,9 @@ Mức độ lỗi: `chặn` (không đi tiếp được), `lớn` (có đường
 - [ ] User deploy, `DEPLOY_PATH`, `.env` trên server (đặt `POSTGRES_PASSWORD`, và `DEPLOY_ENV` từ bản `0.14.2`)
 - [ ] Secret `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS`; variable `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_PATH` cho từng environment
 - [ ] Server pull được image từ GHCR
-- [ ] `deploy.yml` build và deploy thành công
+- [x] `deploy.yml` build và deploy thành công
 - [ ] DNS trỏ đúng, đặt `DOMAIN`, Caddy cấp được chứng chỉ TLS
-- [ ] `https://<host>/api/health` trả `ok`, trang chủ mở được, `.deploy/current` đúng tag
+- [x] `https://<host>/api/health` trả `ok`, trang chủ mở được, `.deploy/current` đúng tag
 - [ ] Skill hỏi xác nhận ở từng cổng, không tự chạy lệnh trên server khi chưa được duyệt
 
 ### Bước 6 — Vận hành
@@ -106,7 +106,7 @@ Mức độ lỗi: `chặn` (không đi tiếp được), `lớn` (có đường
 - [ ] Deploy lần 2 có migration: có bản dump trong `backups/` trước khi migrate
 - [ ] `bash scripts/rollback.sh` quay về bản trước, app vẫn healthy, sau đó deploy lại bản mới
 - [ ] Đọc được bản dump và khôi phục thử vào database tạm, ghi ngày vào `docs/infra.md`
-- [ ] Hai push liên tiếp lên `main`: run cũ không deploy đè run mới (kiểm `concurrency`, `remaining-work.md` #6)
+- [ ] Hai push liên tiếp lên `main`: run cũ không deploy đè run mới (kiểm `concurrency`, sửa từ `0.14.1`)
 - [ ] Nếu có `prod`: tag `v*` deploy `prod` đúng cách duyệt đã chọn
 
 ### Bước 7 — Đóng pilot
@@ -189,21 +189,37 @@ Không có theo dõi nền: tiến độ chỉ được cập nhật khi bạn y
 
 ## 8. Tiến độ và kết quả
 
+Cập nhật 2026-12-26 theo xác nhận của người dùng, `git log` và `docs/` của dự án pilot (chỉ đọc). Nhật ký pilot dừng ở ngày 2026-12-15, nên các lần phải nhắc hoặc sửa sau đó chưa được ghi.
+
 | Bước | Trạng thái | Ngày |
 |---|---|---|
-| 0 Chuẩn bị | Đang: đã chốt số VPS và cách deploy `prod`; còn domain, mua VPS | 2026-12-15 |
-| 1 Khởi tạo | Đang: `init` `0.14.1` xong, chưa có repo GitHub | 2026-12-15 |
-| 2 Kickoff | Đang: PRD và kiến trúc đã duyệt, `infra.md` chờ duyệt; còn scaffold, backlog | 2026-12-15 |
-| 3 Chạy local | Chưa | |
-| 4 Feature đầu tiên | Chưa | |
-| 5 Deploy đầu tiên | Chưa | |
-| 6 Vận hành | Chưa | |
+| 0 Chuẩn bị | Xong cho `dev` (dùng server sẵn có, có domain); VPS `prod` chưa | 2026-12-16 |
+| 1 Khởi tạo | Xong, đã có repo GitHub | 2026-12-16 |
+| 2 Kickoff | Xong; backlog bỏ qua theo quyết định của dự án | 2026-12-15 |
+| 3 Chạy local | Xong (app được phát triển và test liên tục) | 2026-12-26 |
+| 4 Feature đầu tiên | Xong, nhiều feature đi qua ma trận test, plan và PR | 2026-12-26 |
+| 5 Deploy đầu tiên | **Xong cho `dev`**: `deploy.yml` chạy trên self-hosted runner, sau proxy có sẵn; `/api/health` và trang chủ qua HTTPS trả 200. `prod` chưa | 2026-12-16 |
+| 6 Vận hành | Chưa: rollback mới thử trên máy local, chưa thử trên server; chưa diễn tập khôi phục | |
 | 7 Đóng pilot | Chưa | |
 
 | Phát hiện | Loại | Mức độ | Test / eval / việc theo dõi | Bản vá |
 |---|---|---|---|---|
-| F-01: `deploy.yml`, skill `infra` và runbook giả định có environment secret và required reviewers. Với secret ở mức repository, chạy `prod` sẽ deploy vào server của `dev` | SỬA-CODE (dự kiến) | lớn | Đã sửa, có test: [`plan-deploy-prod-guard.md`](plan-deploy-prod-guard.md) | Đã phát hành `0.14.2` (2026-12-15); cần `update` dự án pilot |
-| F-02: `docker-compose.prod.yml` cho API dùng chung tài khoản superuser với migration | SỬA-CODE (dự kiến) | lớn | Chưa làm: cân nhắc tách tài khoản trong pack `deploy-vps-compose` | Chưa |
-| F-03: `backup.sh` không mã hoá, không hẹn giờ, chỉ chép ra ngoài bằng `rsync` | Yêu cầu thêm | nhỏ | Chưa làm: việc theo dõi | Chưa |
+| F-01: `deploy.yml`, skill `infra` và runbook giả định có environment secret và required reviewers. Với secret ở mức repository, chạy `prod` sẽ deploy vào server của `dev` | SỬA-CODE | lớn | Đã sửa, có test: [`plan-deploy-prod-guard.md`](plan-deploy-prod-guard.md) | Đã phát hành `0.14.2` (2026-12-15) |
+| F-02: `docker-compose.prod.yml` cho API dùng chung tài khoản superuser với migration | SỬA-CODE | lớn | Dự án pilot đã tách tài khoản (2026-12-16). Ở tool chưa làm: pack `deploy-vps-compose` | Chưa |
+| F-03: `backup.sh` không mã hoá, không hẹn giờ, chỉ chép ra ngoài bằng `rsync` | Yêu cầu thêm | nhỏ | Việc theo dõi | Chưa |
+| F-04: ngưỡng coverage sinh sẵn chỉ có lines và statements; web chỉ đo `src/items/**` | SỬA-CODE | nhỏ | Việc theo dõi | Chưa |
+| F-05: `ci.yml` sinh sẵn tải artifact lên; dự án bỏ vì hết quota artifact của tài khoản | SỬA-CODE | nhỏ | Việc theo dõi | Chưa |
 
-Kết luận: chưa có.
+Deploy vào server dùng chung (đã có proxy giữ cổng 80 và 443) cũng buộc dự án sửa nhiều ở workflow, compose và `Caddyfile`. Tool chỉ hỗ trợ server riêng, nên đây là giới hạn phạm vi, chưa tính là lỗi.
+
+| Tiêu chí (mục 5) | Kết quả |
+|---|---|
+| 1 Repo trống, preset T1 | Đạt |
+| 2 Chạy trên VPS qua HTTPS, do `deploy.yml` đưa lên | Đạt cho `dev` |
+| 3 Feature đi hết vòng tới deploy | Đạt |
+| 4 Không có `SỬA-SKILL`, 5 không còn lỗi `chặn` | Nhật ký không ghi lần nào, nhưng đã dừng cập nhật: **cần bạn xác nhận** |
+| 6 Mọi lỗi thành test hoặc việc theo dõi | Đạt cho F-01 đến F-05 |
+| 7 Rollback và khôi phục thử | **Chưa** |
+| 8 Không mất dữ liệu, không lộ secret | **Chưa kiểm** |
+
+Kết luận: deploy `dev` thành công. A7 chưa đóng và chưa đủ điều kiện gắn `v1.0`.
