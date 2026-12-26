@@ -46,7 +46,8 @@ describe('Spring Boot scaffold plan', () => {
       expect(plan.unsupported).toEqual([]);
       expect(plan.packs).toEqual([
         'monorepo-turbo', 'java-spring', 'pg-jpa-flyway', webPack, 'web-e2e', ...(framework === 'vue-vite' || framework === 'nuxt' ? ['web-common-vue'] : ['web-common', 'ui-shadcn', 'forms-react']),
-        'infra-vps-compose', 'deploy-vps-compose', 'ci-github', 'deploy-github-vps',
+        // Sign-in has screens for React; Vue and Nuxt follow.
+        'infra-vps-compose', ...(framework === 'vue-vite' || framework === 'nuxt' ? [] : ['auth-spring', 'auth-web-react']), 'deploy-vps-compose', 'ci-github', 'deploy-github-vps',
       ]);
       expect(plan.steps.map((s) => s.app)).toEqual(['web']);
       expect(plan.postSteps).toEqual([]);

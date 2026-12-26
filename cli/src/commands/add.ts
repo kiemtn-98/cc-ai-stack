@@ -1,7 +1,7 @@
 import { createBranch } from '../git/git';
 import { MANIFEST_PATH } from '../manifest/io';
 import { addNextStep } from '../render/summary';
-import { nodeSatisfies, planScaffold } from '../scaffold/plan';
+import { nodeSatisfies, planScaffold, type Plan } from '../scaffold/plan';
 import { BACKENDS } from '../scaffold/stacks';
 import { execGenerate, type Generate } from '../scaffold/run';
 import { addsMobile, MOBILE_DIR, planAdd, planMobileApp, type AddInput } from '../update/add';
@@ -16,6 +16,9 @@ import {
 
 export type AddOptions = ChangeOptions & { module?: string; id?: string };
 
+/** The lock files of the other languages, which follow their dependency files. */
+const postSteps = ({ postSteps }: Plan): string[] => postSteps.map((s) => `(cd apps && ${s.command} ${s.args.join(' ')})`);
+
 /** What the user still has to run or set; the tool never installs dependencies. */
 function followUp(input: AddInput): { commands: string[]; variables: string[] } {
   if (!input.code) return { commands: [], variables: [] };
@@ -23,12 +26,12 @@ function followUp(input: AddInput): { commands: string[]; variables: string[] } 
   if (input.nextBuilt.includes('auth') && !input.built.includes('auth')) {
     const migrate = BACKENDS[input.to.backend.framework]!.auth!.migrate;
     // Its variables are named by "add.authNext": JWT_SECRET is not empty in .env.example.
-    return { commands: ['pnpm install', 'pnpm db:up', migrate], variables: [] };
+    return { commands: ['pnpm install', ...postSteps(scaffold), 'pnpm db:up', migrate], variables: [] };
   }
   const [field, key] = input.edit?.path ?? [];
   // Deploying to AWS adds files only: Terraform is applied by a person, following docs/runbook-deploy.md.
   if (key === 'target' || (field !== 'infra' && field !== 'mobile')) return { commands: [], variables: [] };
-  const commands = ['pnpm install', ...scaffold.postSteps.map((s) => `(cd apps && ${s.command} ${s.args.join(' ')})`)];
+  const commands = ['pnpm install', ...postSteps(scaffold)];
   const mobileDsn = input.to.mobile === 'expo' && input.to.infra.observability === 'sentry' ? ['EXPO_PUBLIC_SENTRY_DSN'] : [];
   const variables =
     field === 'infra' ? ['SENTRY_DSN', scaffold.values.ENV_SENTRY!.match(/(\w+)=$/)![1]!, ...mobileDsn] : ['CORS_ORIGINS', ...mobileDsn];

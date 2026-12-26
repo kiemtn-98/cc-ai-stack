@@ -51,7 +51,7 @@
       <groupId>org.springdoc</groupId>
       <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
       <version>3.2.1</version>
-    </dependency>__API_SENTRY_DEPENDENCY__
+    </dependency>__API_SENTRY_DEPENDENCY____API_AUTH_DEPENDENCY__
 
     <dependency>
       <groupId>org.springframework.boot</groupId>

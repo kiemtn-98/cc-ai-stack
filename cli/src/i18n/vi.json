@@ -165,6 +165,7 @@
   "add.updateFirst": "! Dự án được ghi bởi version cũ hơn. Nên chạy \"cc-ai-stack update\" trước để tránh xung đột thừa (hiện là {version}).",
   "add.authExists": "Dự án có vẻ đã tự làm xác thực ({found}); add sẽ ghi đè lên. Hãy nhờ Claude Code (dev-workflow) sửa.",
   "add.authFoundation": "Dự án được sinh trước khi có chỗ nối đăng nhập, hoặc các file đó đã bị sửa: {files}. Hãy nhờ Claude Code (dev-workflow) thêm xác thực.",
+  "add.migrationHeads": "Migration của dự án có nhiều hơn một head ({heads}). Gộp lại bằng \"uv run alembic merge heads\" rồi chạy add lại.",
   "add.authNext": "Biến mới: chép JWT_SECRET từ .env.example vào .env cho máy này và đặt giá trị riêng trên mỗi server; AUTH_REGISTRATION=closed chặn tạo tài khoản mới. API giờ đòi đăng nhập: test trình duyệt do bạn viết phải import \"test\" từ e2e/fixtures.",
   "add.variables": "Biến mới, mặc định để trống (xem .env.example và docs/runbook-deploy.md): {names}",
   "add.note": "{text}",

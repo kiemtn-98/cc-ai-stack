@@ -304,7 +304,8 @@ describe('cc-ai-stack add mobile expo', () => {
 
   // The CORS version of main.py calls "auth_setup", which a project of an older version does not have.
   it('[C-ADD-15] brings auth_setup.py to a FastAPI project generated before it existed', async () => {
-    const root = await project({ manifest: preset('fastapi-next-pg') });
+    // Without sign-in: "add mobile" is refused once a project has it.
+    const root = await project({ manifest: preset('fastapi-next-pg', (m) => void (m.auth = 'none')) });
     const main = 'apps/api/src/app/main.py';
     const setup = 'apps/api/src/app/auth_setup.py';
     asOlder(root, main, (current) =>

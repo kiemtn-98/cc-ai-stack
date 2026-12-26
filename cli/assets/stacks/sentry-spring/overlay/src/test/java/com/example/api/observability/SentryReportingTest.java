@@ -35,7 +35,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @SpringBootTest(properties = "sentry.dsn=https://publickey@sentry.invalid/1")
 @AutoConfigureMockMvc
-@Import(SentryReportingTest.Fake.class)
+@Import(__API_SENTRY_IMPORTS__)
 class SentryReportingTest {
 
     static final List<String> EVENTS = new CopyOnWriteArrayList<>();

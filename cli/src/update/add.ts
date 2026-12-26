@@ -12,9 +12,11 @@ import { agentFiles } from '../render/agents';
 import { dependencyBotFiles } from '../render/github';
 import { listFiles, type Pack } from '../scaffold/overlay';
 import { planScaffold } from '../scaffold/plan';
+import { BACKENDS } from '../scaffold/stacks';
 import { withCommands, type Generate } from '../scaffold/run';
 import { applyTemplates } from '../scaffold/templates';
 import type { Note } from './adopted';
+import { placeMigration } from './migrations';
 import type { Change } from './modules';
 import { planUpdate, type Item, type UpdatePlan } from './plan';
 import { renderManaged } from './render';
@@ -72,7 +74,10 @@ async function planFiles(input: AddInput): Promise<UpdatePlan & { outdated: bool
   const generated = addsMobile(input);
   // These get their keys added by planMerges instead: the user writes in them too.
   const merged = new Set(jsonPatches(input).keys());
-  const next = rendered(to, code, input.nextBuilt);
+  // Only the run that adds auth moves its migration; the project has it under that name from then on.
+  const migration = input.nextBuilt.includes('auth') && !input.built.includes('auth') ? BACKENDS[to.backend.framework]?.auth?.migration : undefined;
+  const files = rendered(to, code, input.nextBuilt);
+  const next = migration ? placeMigration(root, migration, files) : files;
   const changed = next.filter(
     ({ path, content }) =>
       !(generated && path.startsWith(MOBILE_DIR)) && !merged.has(path) && !previous.get(path)?.equals(Buffer.from(content)),
