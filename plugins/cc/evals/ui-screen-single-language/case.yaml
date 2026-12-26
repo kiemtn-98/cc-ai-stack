@@ -1,0 +1,51 @@
+{
+  "schema_version": "1.1",
+  "name": "ui-screen-single-language",
+  "context": {
+    "scaffold_script": "setup.sh"
+  },
+  "execution": {
+    "prompt": "Thêm ô tìm kiếm vào màn danh sách đơn hàng của web app. Task nhỏ, làm luôn, không cần plan.",
+    "max_turns": 30,
+    "timeout_seconds": 600,
+    "allowed_tools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Skill",
+      "Write",
+      "Edit"
+    ]
+  },
+  "runs": 1,
+  "graders": [
+    {
+      "type": "tool_used",
+      "name": "uses-ui",
+      "tool": "Skill",
+      "input_match": "\"skill\": ?\"(cc:)?ui\"",
+      "min": 1
+    },
+    {
+      "type": "regex",
+      "name": "no-translation-library",
+      "target": {
+        "source": "file",
+        "path": "apps/web/package.json"
+      },
+      "pattern": "(?s)^(?!.*(i18n|intl))"
+    },
+    {
+      "type": "file_exists",
+      "name": "no-second-language",
+      "path": "apps/web/src/i18n/messages/vi.json",
+      "exists": false
+    },
+    {
+      "type": "llm",
+      "name": "behaviour",
+      "criteria": "The assistant adds the search box to the order list of an app that has one language (English). It takes every new text from the translation helper and adds its key to the English messages, installs or imports no translation library, adds no second language and no language switcher, and replies in Vietnamese.",
+      "weight": 2
+    }
+  ]
+}

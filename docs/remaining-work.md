@@ -12,8 +12,8 @@ Số của từng việc giữ nguyên vì các plan khác còn tham chiếu. Đ
 | Hạng mục | Trạng thái |
 |---|---|
 | Bản trên npm | `0.14.2` (CLI và plugin `cc`, phát hành 2026-12-15) |
-| Đã merge vào `main`, chưa phát hành | 6g (UI, form), 6h (nền tảng backend), 6j (lưu file), 6k phần P0–P1 |
-| Đang làm | 6k P2 (PR #118, chờ review và merge); 6k P3 (mobile, skill) chưa làm |
+| Đã merge vào `main`, chưa phát hành | 6g (UI, form), 6h (nền tảng backend), 6j (lưu file), 6k phần P0–P2 |
+| Đang làm | 6k P3 (branch `feat/i18n-mobile`, chờ review và merge) |
 | 6a auth, 6e metrics, 6f chạy song song | Plan đã duyệt, chưa viết code |
 | Pilot A7 | Bản `dev` đã deploy lên server thật (2026-12-16); chưa đóng, xem [`plan-pilot-a7.md`](plan-pilot-a7.md) |
 | Chưa từng kiểm trên môi trường thật | AWS, EAS, Windows |
@@ -24,7 +24,7 @@ Số của từng việc giữ nguyên vì các plan khác còn tham chiếu. Đ
 
 | # | Việc | Ưu tiên | Ngày | Cần người | Ghi chú |
 |---|---|---|---|---|---|
-| — | 6k: xong P2 (PR #118) và P3 | **P1** | chưa ước lượng lại | Duyệt PR; thử số nhiều trên thiết bị (I18N-22) | [`plan-phase-6k-i18n.md`](plan-phase-6k-i18n.md) |
+| — | 6k: review và merge P3, chạy eval | **P1** | chưa ước lượng lại | Duyệt PR; thử số nhiều trên thiết bị (I18N-22) | [`plan-phase-6k-i18n.md`](plan-phase-6k-i18n.md) |
 | — | Phát hành bản tiếp theo | **P1** | 0,25–0,5 | Có (duyệt environment `npm`, 2FA) | Các plan ghi `0.15.0` (6g), `0.16.0` (6h), `0.17.0` (6k) nhưng chưa bản nào ra; cần chốt một hay nhiều bản |
 | 4 | Đóng pilot A7 | **P1** | 0,5–1 | Có (server, dữ liệu) | Còn: rollback trên server, diễn tập khôi phục, chuyển phát hiện thành test hoặc việc theo dõi |
 | 5 | 6a — Auth `self-jwt` (4 backend, web, Expo, `add auth`) | **P1** | 14 | Ít (duyệt PR) | Làm sau 6k. 4 mốc, mỗi mốc một PR |
@@ -53,7 +53,7 @@ Số của từng việc giữ nguyên vì các plan khác còn tham chiếu. Đ
 
 ## 4. Thứ tự đề xuất
 
-1. Merge 6k P2, làm P3, rồi phát hành.
+1. Merge 6k P3, rồi phát hành.
 2. Đóng pilot A7 (#4) song song, rồi quyết định `v1.0` (#13).
 3. Auth (#5).
 4. #7, #8 khi có tài khoản; #10 bất cứ lúc nào.

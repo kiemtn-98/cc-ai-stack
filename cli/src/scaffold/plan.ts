@@ -1,7 +1,7 @@
 // Decides, from the manifest alone, whether a tested stack pack covers the project and what will run.
 import { readAsset } from '../assets-dir';
 import type { Manifest } from '../manifest/schema';
-import { BACKENDS, MOBILES, TARGETS, WEBS, type Generator, type WebPack } from './stacks';
+import { BACKENDS, MOBILES, TARGETS, WEBS, type Generator, type MobilePack, type WebPack } from './stacks';
 
 export type Step = { app: 'api' | 'web' | 'mobile'; command: string; args: string[] };
 
@@ -69,6 +69,23 @@ function i18nValues({ i18n }: Manifest, web: WebPack): Record<string, string> {
     PLAYWRIGHT_LOCALE: hasLanguagePack(i18n) ? `, locale: '${defaultLocale === 'vi' ? 'vi-VN' : 'en-US'}'` : '',
   };
 }
+
+/**
+ * The Jest settings of the mobile app. Its preset compiles only the packages it names: Sentry ships ES modules in more
+ * than "@sentry/react-native", and so do the translation libraries. Every placeholder is empty without them.
+ */
+function mobileJest(mobile: MobilePack, sentry: boolean, languages: boolean): Record<string, string> {
+  if (!sentry && !languages) return { MOBILE_JEST_REQUIRE: '', MOBILE_JEST: '' };
+  const compiled = [sentry ? '@sentry/' : '@sentry/react-native', ...(languages ? mobile.i18n.esModules : [])].join('|');
+  const setup = languages ? "\n  setupFiles: ['<rootDir>/src/i18n/test-setup.ts']," : '';
+  return {
+    MOBILE_JEST_REQUIRE: "const { transformIgnorePatterns } = require('jest-expo/jest-preset');\n\n",
+    MOBILE_JEST: `\n  transformIgnorePatterns: transformIgnorePatterns.map((pattern) => pattern.replace('@sentry/react-native', '${compiled}')),${setup}`,
+  };
+}
+
+/** Empty strings for the placeholders of an optional part of the mobile app. */
+const blank = (values: Record<string, string>): Record<string, string> => Object.fromEntries(Object.keys(values).map((key) => [key, '']));
 
 /** English alone is what every pack already writes. */
 const hasLanguagePack = (i18n: Manifest['i18n']): boolean => Boolean(i18n?.locales.some((locale) => locale !== 'en'));
@@ -146,8 +163,6 @@ export function planScaffold(manifest: Manifest): Plan {
     ['workflow.dependencyBot', [workflow.dependencyBot]],
   ];
   const languages = hasLanguagePack(manifest.i18n);
-  // The mobile app has no language pack yet.
-  if (languages && mobile) optional.push(['i18n (mobile)', manifest.i18n!.locales]);
   const later = optional.flatMap(([field, values]) => {
     const declared = values.filter((value) => value !== 'none');
     return declared.length ? [`${field}: ${declared.join(', ')}`] : [];
@@ -191,7 +206,13 @@ export function planScaffold(manifest: Manifest): Plan {
       API_COMPOSE_ENV: `${sentryWiring.API_COMPOSE_ENV ?? ''}${cors.API_COMPOSE_ENV}`,
       ...(sentry ? api.sentry.values : {}),
       ...mobile?.values(manifest.name),
-      ...(mobile ? Object.fromEntries(Object.entries(mobile.sentry.values).map(([key, value]) => [key, sentry ? value : ''])) : {}),
+      ...(mobile
+        ? {
+            ...(sentry ? mobile.sentry.values : blank(mobile.sentry.values)),
+            ...(languages ? mobile.i18n.values(manifest.i18n!.locales) : blank(mobile.i18n.values([]))),
+            ...mobileJest(mobile, sentry, languages),
+          }
+        : {}),
       ...i18nValues(manifest, web),
       ALLOW_BUILDS: `${web.allowBuilds ?? ''}${languages ? (web.i18n.allowBuilds ?? '') : ''}${sentry ? (mobile?.sentry.values.ALLOW_BUILDS ?? '') : ''}`,
     },
@@ -211,6 +232,7 @@ export function planScaffold(manifest: Manifest): Plan {
       ...(sentry ? [api.sentry.pack, web.sentry.pack, ...(mobile ? [mobile.sentry.pack] : [])] : []),
       // After every pack that writes a page, so it can move them.
       ...(languages ? [web.i18n.pack] : []),
+      ...(languages && mobile ? [mobile.i18n.pack] : []),
       ...(target?.packs ?? []),
       ...(github ? ['ci-github'] : []),
       ...(github ? (target?.githubPacks ?? []) : []),

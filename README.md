@@ -78,6 +78,10 @@ where they overlap) and commit nothing. A file that cannot be merged is left as 
 `add mobile expo` need a project built by `scaffold`, and only change what the module needs. From 0.10.0.
 The AWS target (0.11.0) has not run on a real AWS account yet: try it in a sandbox first (`docs/aws-sandbox-checklist.md`). `add deploy aws-ecs` (from 0.11.0) only works while `infra.target` is `none` or `auto`; a project that deploys to a VPS is not switched. After `update`, run `terraform plan` in each environment before `apply`: a change of the Terraform module can replace resources such as the database. `infra/terraform/envs/**` is yours and is never overwritten.
 
+### App languages
+
+`init` asks which languages the app is in: Vietnamese, English, or both, and which one is the default (nothing chosen: English, as before). It is written as `i18n` in the manifest. With a language other than English, `scaffold` adds the translation library of each stack (`next-intl`, `use-intl`, `vue-i18n`, `@nuxtjs/i18n`; `use-intl` with `expo-localization` on Expo) and keeps every text in `src/i18n` of each app. With two languages the web app gets a switcher; Next.js and Nuxt serve the other language under `/en` or `/vi`. The mobile app follows the language of the device and has no switcher of its own. Plurals, dates and numbers of the Expo app were not run on a device or an emulator. It is not added to projects that already exist.
+
 ### Plugin only (skills without the CLI)
 
 ```

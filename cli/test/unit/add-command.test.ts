@@ -307,6 +307,23 @@ describe('cc-ai-stack add mobile expo', () => {
     }));
   });
 
+  // The Jest settings of the mobile app are shared by Sentry and the languages.
+  it.each(['sentry', 'mobile'])('[C-ADD-01] add %s to a project with languages gives the files of a scaffold', async (module) => {
+    const base = (m: Manifest) => {
+      m.i18n = { locales: ['vi', 'en'], defaultLocale: 'vi' };
+      if (module === 'sentry') m.mobile = 'expo';
+    };
+    const root = await project({ manifest: preset('nest-next-pg', base) });
+    expect(await run(root, module, module === 'mobile' ? 'expo' : undefined)).toBe(0);
+    await expectScaffolded(root, preset('nest-next-pg', (m) => {
+      base(m);
+      if (module === 'sentry') m.infra.observability = 'sentry';
+      else m.mobile = 'expo';
+    }));
+    expect(read(root, 'apps/mobile/jest.config.js')).toContain('use-intl|');
+    expect(has(root, 'apps/mobile/src/i18n/messages/vi.json')).toBe(true);
+  });
+
   it('[C-ADD-05] refuses an apps/mobile of the user, and reports it as enabled once added', async () => {
     const root = await project();
     write(root, 'apps/mobile/index.ts', '');

@@ -78,6 +78,10 @@ khi chồng lấn) và không commit gì. File không ghép được thì giữ 
 `add mobile expo` cần dự án tạo bằng `scaffold`, và chỉ đổi những gì module cần. Có từ 0.10.0.
 Target AWS (0.11.0) chưa chạy trên tài khoản AWS thật: hãy thử trên sandbox trước (`docs/aws-sandbox-checklist.md`). `add deploy aws-ecs` (từ 0.11.0) chỉ chạy khi `infra.target` là `none` hoặc `auto`; dự án đang deploy lên VPS không bị chuyển. Sau `update`, chạy `terraform plan` ở từng môi trường trước khi `apply`: đổi module Terraform có thể thay thế tài nguyên như database. `infra/terraform/envs/**` là của bạn và không bao giờ bị ghi đè.
 
+### Ngôn ngữ của app
+
+`init` hỏi app dùng ngôn ngữ nào: tiếng Việt, tiếng Anh hoặc cả hai, và ngôn ngữ mặc định (không chọn: tiếng Anh như trước). Giá trị ghi vào trường `i18n` của manifest. Khi có ngôn ngữ khác tiếng Anh, `scaffold` thêm thư viện dịch của từng stack (`next-intl`, `use-intl`, `vue-i18n`, `@nuxtjs/i18n`; Expo dùng `use-intl` với `expo-localization`) và đặt toàn bộ chữ trong `src/i18n` của mỗi app. Có hai ngôn ngữ thì web có nút đổi; Next.js và Nuxt phục vụ ngôn ngữ còn lại dưới `/en` hoặc `/vi`. App mobile theo ngôn ngữ của máy và không có nút đổi riêng. Số nhiều, ngày và số của app Expo chưa được chạy trên thiết bị hay máy ảo. Không tự thêm vào dự án đã có.
+
 ### Chỉ dùng plugin (không cần CLI)
 
 ```

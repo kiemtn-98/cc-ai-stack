@@ -13,6 +13,7 @@ If the task needs a plan and the plan is not approved, write the plan (`plan.md`
 - Reuse the components and icons of the project; do not bring a second library. A missing shadcn/ui component comes from `pnpm dlx shadcn@latest add <name>`; read the diff and pin the packages it added.
 - Colors come from the variables, not literal values.
 - Calls go through the API helper; forms use the project's form library and schema, and the server stays the authority.
+- Texts come from `src/i18n` where the app has it: add a key in every language, never a literal in a screen.
 - Toasts report the result of an action only; input errors stay next to the input.
 
 ## Every screen

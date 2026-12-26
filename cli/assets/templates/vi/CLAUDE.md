@@ -18,6 +18,7 @@ Stack đã khai báo nằm ở `.claude-stack/project.yaml`. Đọc file này th
 - **Loại:** {{type}} ({{language}})
 {{#if backend.framework}}- **Backend:** {{backend.framework}}{{#if backend.api}}, API: {{backend.api}}{{/if}}
 {{/if}}{{#if frontend.framework}}- **Frontend:** {{frontend.framework}}{{#if frontend.ui}}, {{frontend.ui}}{{/if}}{{#if frontend.state}}, {{frontend.state}}{{/if}}{{#if frontend.forms}}, {{frontend.forms}}{{/if}}
+{{/if}}{{#if i18n}}- **Ngôn ngữ của app:** {{i18n.locales}} (mặc định: {{i18n.defaultLocale}}); chữ của mỗi app nằm trong `src/i18n` của app đó, chữ mới phải thêm ở mọi ngôn ngữ
 {{/if}}{{#if mobile}}- **Mobile:** {{mobile}}
 {{/if}}{{#if data.db}}- **Dữ liệu:** {{data.db}}{{#if data.orm}} với {{data.orm}}{{/if}}
 {{/if}}{{#if data.cache}}- **Dịch vụ (cache):** {{data.cache}}

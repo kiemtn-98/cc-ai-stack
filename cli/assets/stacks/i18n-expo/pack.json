@@ -1,0 +1,10 @@
+{
+  "target": "apps/mobile",
+  "package": {
+    "dependencies": {
+      "@formatjs/intl-pluralrules": "8.0.0",
+      "expo-localization": "~58.0.5",
+      "use-intl": "4.16.2"
+    }
+  }
+}

@@ -27,6 +27,7 @@ In a project without these files, follow what it already uses. Do not bring a se
 - Icons from lucide. A decorative icon is hidden from screen readers; a button with only an icon has a label.
 - Toasts report the result of an action only. An input error stays next to its input.
 - Calls go through the API helper of the project, data through the query library it already has.
+- Texts come from `src/i18n` where the app has it: a new one gets a key in `messages/en.json` and in every other language file, and dates and numbers are formatted by the translation library. A literal in a screen is a bug. An error shows a translated sentence, not the `message` of the server.
 - Forms follow the form library and schema of the project. The server stays the authority on validation.
 - Common screens and their parts are in `references/screens.md`.
 
@@ -34,7 +35,11 @@ In a project without these files, follow what it already uses. Do not bring a se
 
 - States for loading, empty, error and no permission, each saying what the user can do next.
 - Every input has a label; focus is visible; everything works with the keyboard; contrast is enough in light and dark.
-- No horizontal scrolling at 320 px.
+- No horizontal scrolling at 320 px, in every language: translated sentences differ in length.
+
+## Another language
+
+Only when the user asks. The app needs the language packs (`use-intl`, `next-intl`, `vue-i18n` or `@nuxtjs/i18n` under `src/i18n`); an app with `messages/en.json` alone has no way to switch, so plan that as its own task. Then, in each app: add the code to the lists in `src/i18n` (and to the framework configuration that names the languages, such as `nuxt.config.ts` or `supportedLocales` in `app.json`), add `messages/<code>.json` with every key, import it where the others are imported (with its plural rules on Expo), and run typecheck and tests.
 
 ## Check
 
