@@ -66,8 +66,8 @@ describe('the language pack of each web stack', () => {
     expect(packs.includes('i18n-nextjs')).toBe(locale !== 'en');
   });
 
-  it('lists the mobile app as not done yet', () => {
-    expect(planScaffold(manifestOf('nextjs', BOTH as never, { mobile: true })).later).toContain('i18n (mobile): vi, en');
+  it('leaves nothing of the languages for later', () => {
+    expect(planScaffold(manifestOf('nextjs', BOTH as never, { mobile: true })).later.join()).not.toContain('i18n');
     expect(planScaffold(manifestOf('nextjs', BOTH as never)).later.join()).not.toContain('i18n');
   });
 });

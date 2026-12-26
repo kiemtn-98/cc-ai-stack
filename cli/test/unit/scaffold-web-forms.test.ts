@@ -140,9 +140,14 @@ describe('scaffold-e2e matrix', () => {
 // I18N-16: CI builds the language pack of every web stack.
 describe('scaffold-e2e matrix: languages', () => {
   it('builds each web stack with a language pack once', () => {
-    const rows = (scaffoldJob.strategy.matrix.include as Row[]).filter((row) => row.i18n && !row.locales);
+    const rows = (scaffoldJob.strategy.matrix.include as Row[]).filter((row) => row.i18n && !row.locales && !row.preset.includes('expo'));
     const built = rows.map((row) => planScaffold(variant(row)).packs.find((pack) => pack.startsWith('i18n-')));
     expect(built.sort()).toEqual(Object.values(WEBS).map((web) => web.i18n.pack).sort());
+  });
+
+  it('[I18N-23] builds the mobile app with a language pack and Sentry', () => {
+    const rows = (scaffoldJob.strategy.matrix.include as Row[]).filter((row) => row.i18n && row.preset.includes('expo'));
+    expect(rows.map((row) => variant(row).infra.observability)).toEqual(['sentry']);
   });
 
   it('[I18N-14] builds one project with Vietnamese alone', () => {

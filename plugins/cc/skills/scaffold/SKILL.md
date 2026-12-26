@@ -20,6 +20,8 @@ The root commands are the same for all of them: the Python API is a package of t
 
 With `mobile: expo` (CLI 0.8.0 or later) the same command also generates `apps/mobile` (Expo Router, jest-expo, `eas.json`, and `mobile-release.yml` with GitHub Actions). Do not write it by hand. The root `pnpm` commands include it; add `pnpm --filter mobile run doctor` to step 3. No Android SDK, Xcode or Expo account is needed to scaffold. Running it on a device, the API address and EAS builds are in `apps/mobile/README.md`.
 
+With `i18n` in the manifest and a language other than English (a CLI newer than 0.14.2), the same command adds the translation libraries, `src/i18n` with the messages of `vi` and `en` in the web and the mobile app, and on the web a language switcher when there are two. Do not write them by hand. An older CLI rejects the field: update it rather than removing the field. Plural messages and date formats of an Expo app have to be checked on a real device, which no test here does.
+
 ## Step 1: Check
 
 1. Read `.claude-stack/project.yaml`. Without it, suggest `npx cc-ai-stack@latest init --force` and stop. With `origin: adopt` the code already exists: do not scaffold; suggest `onboard`.

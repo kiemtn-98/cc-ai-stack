@@ -69,6 +69,8 @@ jobs:
           - { name: nest-react-i18n, preset: nest-react-pg, i18n: vi }
           - { name: nest-vue-i18n, preset: nest-vue-pg, i18n: en }
           - { name: nest-nuxt-i18n, preset: nest-nuxt-pg, i18n: vi }
+          # I18N-23: the language pack of the mobile app, next to Sentry.
+          - { name: nest-next-expo-i18n-sentry, preset: nest-next-expo-pg, observability: sentry, i18n: vi }
           # I18N-14: Vietnamese alone, with no switcher and no prefix.
           - { name: nest-next-i18n-vi-only, preset: nest-next-pg, i18n: vi, locales: vi }
     steps:
@@ -387,6 +389,8 @@ jobs:
           {
             node "$cli" init app --preset nest-next-expo-pg --yes --lang en
             cd app
+            # With languages, so the packages of the mobile language pack are compared too.
+            printf 'i18n:\n  locales: [vi, en]\n  defaultLocale: vi\n' >> .claude-stack/project.yaml
             node "$cli" scaffold
             pnpm install --no-frozen-lockfile
             CI=1 pnpm --filter mobile exec expo install --check

@@ -1,0 +1,14 @@
+{
+  "common": {
+    "loading": "Đang tải…"
+  },
+  "items": {
+    "newItem": "Mục mới",
+    "add": "Thêm",
+    "addFailed": "Không thêm được mục.",
+    "unreachable": "Không kết nối được tới API.",
+    "empty": "Chưa có mục nào.",
+    "loadMore": "Xem tiếp",
+    "loadMoreFailed": "Không tải tiếp được danh sách."
+  }
+}

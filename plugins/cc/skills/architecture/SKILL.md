@@ -15,7 +15,8 @@ Existing approved ADRs stay. A changed decision is a new ADR that supersedes the
 
 1. Fields set to `auto` in the manifest.
 2. Choices the PRD makes questionable (for example realtime needs with only REST declared, or uploaded files with `data.storage: none`). Raise them; never change a declared choice silently.
-3. `other` choices: read `notes` and check current documentation.
+3. Languages of the app: the PRD needs more than English and the manifest has no `i18n`, or the other way round. Raise it. The value is `i18n: { locales: [vi, en], defaultLocale: vi }`; `vi` and `en` are the tested ones.
+4. `other` choices: read `notes` and check current documentation.
 
 For each open decision with real alternatives, get a comparison of 2-3 options from the `architect` agent (one call may cover several; without subagents, compare yourself). Ask the user to choose with `AskUserQuestion`, recommended option first. If nothing is open, do not spawn the agent.
 

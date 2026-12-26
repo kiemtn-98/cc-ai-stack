@@ -71,6 +71,14 @@ export type MobilePack = {
   release: { pack: string; command: string };
   /** Added when the project reports errors to Sentry; "values" fills the placeholders of the mobile pack, empty otherwise. */
   sentry: { pack: string; values: Record<string, string> };
+  /** Added when the app has another language than English; it replaces "src/i18n" and configuration, never a screen. */
+  i18n: {
+    pack: string;
+    /** Packages shipped as ES modules, which Jest has to compile. */
+    esModules: string[];
+    /** Fills the placeholders of the mobile pack, empty otherwise. */
+    values: (locales: string[]) => Record<string, string>;
+  };
   /** Placeholders the mobile overlays need; they depend on the project name. */
   values: (name: string) => Record<string, string>;
 };
@@ -275,9 +283,6 @@ export const MOBILES: Record<string, MobilePack> = {
       values: {
         // Source maps are not uploaded, so the binary of the Sentry CLI is not needed.
         ALLOW_BUILDS: "\n  # Source maps are not uploaded.\n  '@sentry/cli': false",
-        MOBILE_JEST_REQUIRE: "const { transformIgnorePatterns } = require('jest-expo/jest-preset');\n\n",
-        // The preset transpiles only @sentry/react-native; its @sentry dependencies ship ES modules too.
-        MOBILE_JEST: "\n  transformIgnorePatterns: transformIgnorePatterns.map((pattern) => pattern.replace('@sentry/react-native', '@sentry/')),",
         MOBILE_ENV_SENTRY: '\n# Error reporting (Sentry). Empty disables it.\nEXPO_PUBLIC_SENTRY_DSN=\n',
         MOBILE_README_SENTRY: [
           '',
@@ -289,6 +294,24 @@ export const MOBILES: Record<string, MobilePack> = {
           'Source maps are not uploaded: stack traces of a release build stay minified. Native crashes are only captured in a development or EAS build, not in Expo Go.',
         ].join('\n'),
       },
+    },
+    i18n: {
+      pack: 'i18n-expo',
+      esModules: ['use-intl', 'intl-messageformat', '@formatjs/', '@schummar/', '@eloqnt/'],
+      values: (locales) => ({
+        // The languages a user can choose for this app alone, in the settings of the operating system.
+        MOBILE_LANGUAGES_PLUGIN: `,\n      ["expo-localization", { "supportedLocales": ${JSON.stringify(locales).replaceAll(',', ', ')} }]`,
+        MOBILE_README_LANGUAGES: [
+          '',
+          '',
+          '## Languages',
+          '',
+          'The app speaks the language of the device when it has it, and the default one otherwise. Texts are in `src/i18n/messages`; a key has to be in every language.' +
+            (locales.length > 1 ? ' A user can also choose the language of this app alone in the settings of the device (iOS, and Android 13 or later); that list comes from `supportedLocales` in `app.json`, which only works in a build, not in Expo Go.' : ''),
+          '',
+          'Format dates and numbers for the language in use, and check plural messages on a real device: the engine of the app (Hermes) differs from the one of the tests.',
+        ].join('\n'),
+      }),
     },
     release: { pack: 'eas-github', command: 'mobile build `gh workflow run mobile-release.yml -f profile=preview` (store builds: `profile=production`; submitting is manual)' },
     values: (name) => ({

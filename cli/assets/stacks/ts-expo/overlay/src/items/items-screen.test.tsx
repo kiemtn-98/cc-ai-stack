@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { apiUrl } from '../config';
+import { messages } from '../i18n';
 import { ItemsScreen } from './items-screen';
 
 const json = (body: unknown, status = 200) => ({ ok: status < 400, status, json: async () => body });
@@ -31,8 +32,8 @@ function stubApi(options: Options = {}) {
 const posts = (fetch: ReturnType<typeof stubApi>) => fetch.mock.calls.filter(([, init]) => init?.method === 'POST');
 
 const submit = async (text: string) => {
-  await fireEvent.changeText(screen.getByLabelText('New item'), text);
-  await fireEvent.press(screen.getByRole('button', { name: 'Add' }));
+  await fireEvent.changeText(screen.getByLabelText(messages.items.newItem), text);
+  await fireEvent.press(screen.getByRole('button', { name: messages.items.add }));
 };
 
 const realFetch = globalThis.fetch;
@@ -46,19 +47,19 @@ describe('ItemsScreen', () => {
     await render(<ItemsScreen />);
     expect(await screen.findByText('bread')).toBeTruthy();
     expect(screen.getByText('milk')).toBeTruthy();
-    expect(screen.queryByText('No items yet.')).toBeNull();
+    expect(screen.queryByText(messages.items.empty)).toBeNull();
   });
 
   it('shows the items of the API after adding one', async () => {
     const fetch = stubApi();
     await render(<ItemsScreen />);
-    await screen.findByText('No items yet.');
+    await screen.findByText(messages.items.empty);
     await submit('  first  ');
     expect(await screen.findByText('first')).toBeTruthy();
     expect(fetch.mock.calls[0]![0]).toBe('http://localhost:3001/api/items');
     expect(posts(fetch)).toHaveLength(1);
     expect(posts(fetch)[0]![1]!.body).toBe('{"title":"first"}');
-    expect(screen.getByLabelText('New item').props.value).toBe('');
+    expect(screen.getByLabelText(messages.items.newItem).props.value).toBe('');
   });
 
   it('does not send a blank title', async () => {
@@ -72,8 +73,8 @@ describe('ItemsScreen', () => {
   it('sends one request when pressed twice in a row', async () => {
     const fetch = stubApi();
     await render(<ItemsScreen />);
-    await fireEvent.changeText(screen.getByLabelText('New item'), 'once');
-    const button = screen.getByRole('button', { name: 'Add' });
+    await fireEvent.changeText(screen.getByLabelText(messages.items.newItem), 'once');
+    const button = screen.getByRole('button', { name: messages.items.add });
     await act(async () => {
       button.props.onClick?.({ persist() {}, stopPropagation() {} });
       button.props.onClick?.({ persist() {}, stopPropagation() {} });
@@ -89,12 +90,12 @@ describe('ItemsScreen', () => {
     const fetch = stubApi(options);
     await render(<ItemsScreen />);
     await submit('x');
-    expect(await screen.findByRole('alert')).toHaveTextContent('Could not add the item.');
-    await fireEvent.press(screen.getByRole('button', { name: 'Add' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(messages.items.addFailed);
+    await fireEvent.press(screen.getByRole('button', { name: messages.items.add }));
     expect(posts(fetch)).toHaveLength(2);
   });
 
-  const loadMore = () => screen.queryByRole('button', { name: 'Load more' });
+  const loadMore = () => screen.queryByRole('button', { name: messages.items.loadMore });
 
   it('[PG-04] loads more until the last page', async () => {
     const fetch = stubApi({ seed: ['one', 'two', 'three'] });
@@ -114,7 +115,7 @@ describe('ItemsScreen', () => {
     await render(<ItemsScreen />);
     await screen.findByText('three');
     await fireEvent.press(loadMore()!);
-    expect(await screen.findByRole('alert', {}, { timeout: 5000 })).toHaveTextContent('Could not load more items.');
+    expect(await screen.findByRole('alert', {}, { timeout: 5000 })).toHaveTextContent(messages.items.loadMoreFailed);
     expect(screen.getByText('three')).toBeTruthy();
     await fireEvent.press(loadMore()!);
     expect(await screen.findByText('one')).toBeTruthy();
@@ -131,7 +132,7 @@ describe('ItemsScreen', () => {
   it('reports an unreachable API', async () => {
     stubApi({ listFails: true });
     await render(<ItemsScreen />);
-    expect(await screen.findByRole('alert', {}, { timeout: 5000 })).toHaveTextContent('Could not reach the API.');
+    expect(await screen.findByRole('alert', {}, { timeout: 5000 })).toHaveTextContent(messages.items.unreachable);
   });
 });
 

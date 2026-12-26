@@ -1,6 +1,6 @@
 # Plan: Giai đoạn 6k — Đa ngôn ngữ cho app web và mobile
 
-- **Trạng thái:** Đã duyệt 2026-12-15 theo đề xuất (Q1–Q6, mục 8); P0 và P1 đã triển khai 2026-12-26 (branch `feat/i18n-seam`, PR #117, đã review độc lập); P2 đã triển khai 2026-12-26 (branch `feat/i18n-web`, PR #118, đã review độc lập); P3 chưa làm
+- **Trạng thái:** Đã duyệt 2026-12-15 theo đề xuất (Q1–Q6, mục 8); P0 và P1 đã triển khai 2026-12-26 (branch `feat/i18n-seam`, PR #117, đã review độc lập); P2 đã triển khai 2026-12-26 (branch `feat/i18n-web`, PR #118, đã review độc lập); P3 đã triển khai 2026-12-26 (branch `feat/i18n-mobile`, đã review độc lập, eval chưa chạy)
 - **Ngày tạo:** 2026-12-15
 - **Plan tổng:** [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md) (giai đoạn 6)
 - **Liên quan:** [`plan-phase-6g-web-ui.md`](plan-phase-6g-web-ui.md) (phải xong trước), [`plan-phase-6h-backend-foundation.md`](plan-phase-6h-backend-foundation.md) (định dạng lỗi), [`plan-phase-6-auth.md`](plan-phase-6-auth.md) (màn đăng nhập), 6i (giao diện mobile, chưa có plan)
@@ -371,4 +371,52 @@ Coverage `cli/`: statements 96,99%, branches 92,78%, functions 98,48%, lines 98,
 I18N-17 của React và Vue + Vite nay đo 320 px ở cả hai ngôn ngữ.
 
 Sau khi sửa: 5 dự án sinh mới (Next.js `vi` và chỉ `vi`, React `en`, Vue `vi`, Nuxt `en`) đạt lint, typecheck, test, build, e2e dev. Một lần `not-found.spec.ts` của Next.js fail ở lượt chạy đầu trên dev server, 4 lượt sau đều đạt; nguyên nhân chưa xác minh. Image production không build lại sau các sửa này.
+
+### 10.8 P3: mobile, skill (2026-12-26)
+
+**Đã làm**
+
+- Pack `i18n-expo` (`use-intl` 4.16.2, `expo-localization` ~58.0.5, `@formatjs/intl-pluralrules` 8.0.0), thêm khi app mobile có ngôn ngữ khác tiếng Anh. Chỉ ghi `src/i18n`.
+- `app.json` có plugin `expo-localization` với `supportedLocales`; README của app mobile có mục "Languages".
+- Jest: biên dịch thêm các gói ES module của thư viện dịch, ghép chung một biểu thức với phần của Sentry; `setupFiles` cho máy giả theo ngôn ngữ mặc định.
+- Test màn mobile đọc chữ từ `messages`. Dự án không chọn ngôn ngữ chỉ khác ở file test này.
+- Skill `ui`, `architecture`, `scaffold`; `agent-rules/ui.md`; dòng "App languages" trong `CLAUDE.md` sinh ra; README hai bản (kể cả phần web của P2 còn thiếu); CHANGELOG.
+- CI: dòng `nest-next-expo-i18n-sentry`; job `expo-versions` sinh dự án có ngôn ngữ để so cả gói mới.
+- Hai eval mới: `ui-screen-translates`, `architecture-languages-missing`.
+
+**Khác plan**
+
+- I18N-21 dùng `useLocales()` của `expo-localization` (tự render lại khi máy đổi ngôn ngữ), không tự nghe `AppState`.
+- Bản CLDR của polyfill xếp số 1 tiếng Việt vào nhóm `one`, còn ICU trong Node xếp vào `other`. Câu chỉ khai báo `other` vẫn đúng.
+- Skill ghi phiên bản tối thiểu là "CLI mới hơn 0.14.2" vì chưa chốt số bản phát hành.
+
+**Test**
+
+| Loại | Kết quả |
+|---|---|
+| CLI | 1419/1419 đạt; coverage statements 97,02%, branches 92,92%, functions 98,51%, lines 98,46% |
+| typecheck, lint, build, `scripts/validate.py` | Đạt. `actionlint` không có trên máy |
+| Expo mặc định `vi`, hai ngôn ngữ, Sentry | lint, typecheck, 25/25 test, `expo export`, `expo-doctor` 20/20 |
+| Expo mặc định `en`, hai ngôn ngữ | Như trên, 22/22 test |
+| Expo chỉ `vi` | Như trên, 22/22 test |
+| `expo prebuild` | Android có `locales_config.xml` và `resourceConfigurations`; iOS có `CFBundleLocalizations` |
+
+**Chưa test:** app chạy trên thiết bị hoặc máy ảo (I18N-22 còn mở: số nhiều, ngày, số trên Hermes; đổi ngôn ngữ trong cài đặt máy); job CI mới; hai eval mới (tốn chi phí, chờ duyệt). Không có Round 2 và 3 cho mobile (mục 6).
+
+**Chú ý khi phát hành:** không cần biến môi trường hay migration. Plugin ngôn ngữ chỉ có tác dụng ở bản build, không có trong Expo Go.
+
+### 10.9 Review độc lập PR 3 (2026-12-26)
+
+| # | Phát hiện | Xử lý |
+|---|---|---|
+| 1 | Dự án sinh không có test "cùng khoá, cùng biến, không câu rỗng" (mục 3.8) | Thêm `messages.test.ts` ở cả năm pack i18n (bốn pack web của P2 cũng thiếu) |
+| 2 | Thiếu eval cho I18N-42 | Thêm `ui-screen-single-language` |
+| 3 | Fixture của `ui-screen-translates` thiếu `use-t` | Đã thêm |
+| 4 | Test chữ viết cứng không quét `i18n-expo` | Đã thêm vào cả hai chỗ |
+| 5 | Test I18N-21 không chứng minh app tự render lại | Đổi tên cho đúng; việc thử trên máy vẫn mở |
+| 6 | Không test `add sentry`, `add mobile expo` trên dự án có ngôn ngữ | Đã thêm hai test |
+| 7 | Comment lặp trong workflow | Đã xoá |
+| 8 | README mobile nói chọn được ngôn ngữ kể cả khi chỉ có một | Chỉ viết câu đó khi có hai ngôn ngữ, có test |
+
+Sau khi sửa: CLI 1428/1428 đạt, coverage lines 98,46%; typecheck, lint, build, `validate.py` đạt. Bốn dự án web và một dự án Expo sinh mới đạt lint, typecheck, test; để trống một câu trong `vi.json` thì test fail ở cả năm. Ba eval chưa chạy.
 

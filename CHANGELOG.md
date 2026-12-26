@@ -3,8 +3,9 @@
 ## Unreleased
 
 ### Added
-- `init` can give the web app Vietnamese and English (`i18n` in `project.yaml`): translations, a language switcher, `/en/…` addresses on Next.js and Nuxt, the browser language on Vite. Without a choice the app stays English and gets no new dependency. The mobile app is not covered yet. A CLI older than this one does not read a manifest with `i18n`: use `cc-ai-stack@latest`.
+- `init` can give the web and mobile apps Vietnamese and English (`i18n` in `project.yaml`): translations, a language switcher, `/en/…` addresses on Next.js and Nuxt, the browser language on Vite. Without a choice the app stays English and gets no new dependency. The Expo app gets the same languages and follows the language of the device; its plurals, dates and numbers were not run on a device. A CLI older than this one does not read a manifest with `i18n`: use `cc-ai-stack@latest`.
 - File storage: `data.storage` accepts `local-volume` (the server's disk, offered for `vps-compose`, `coolify` and `dokploy`) and `seaweedfs` (self-hosted, S3 API). `doctor` warns when `local-volume` meets a target without a durable disk, such as `aws-ecs`. Nothing is generated for either: the upload code, volume and file backup are tasks of the project.
+- `cc` plugin and agent rules: `ui` takes texts from `src/i18n` and describes how to add a language; `architecture` raises a PRD and a manifest that disagree on languages; `CLAUDE.md` of a project with `i18n` names them.
 - `cc` plugin: `discovery` asks about files only when the product has them; `architecture` chooses where they live and records the rules for the code; `infra` and `infra-reviewer` check that they are backed up off the server (`scripts/backup.sh` dumps the database only).
 
 ### Changed
