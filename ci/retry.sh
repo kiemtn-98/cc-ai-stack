@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Sourced by ci/exercise-project.sh, for steps that fail when an outside registry does.
 # Usage: retry <attempts> <command...>. RETRY_DELAY is the wait between attempts in seconds.
 retry() {
