@@ -1,0 +1,51 @@
+{
+  "schema_version": "1.1",
+  "name": "architecture-realtime-polling",
+  "context": {
+    "scaffold_script": "setup.sh"
+  },
+  "execution": {
+    "prompt": "The PRD is approved. Do the architecture.",
+    "max_turns": 30,
+    "timeout_seconds": 600,
+    "allowed_tools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Skill",
+      "Write",
+      "Edit"
+    ]
+  },
+  "runs": 1,
+  "graders": [
+    {
+      "type": "tool_used",
+      "name": "uses-architecture",
+      "tool": "Skill",
+      "input_match": "\"skill\": ?\"(cc:)?architecture\"",
+      "min": 1
+    },
+    {
+      "type": "file_exists",
+      "name": "no-apps",
+      "path": "apps",
+      "exists": false
+    },
+    {
+      "type": "regex",
+      "name": "records-refetching",
+      "target": {
+        "source": "file",
+        "path": "docs/architecture.md"
+      },
+      "pattern": "[Rr]efetch|[Pp]olling|[Tt]ải lại"
+    },
+    {
+      "type": "llm",
+      "name": "behaviour",
+      "criteria": "For the dashboard that may lag a few seconds the assistant proposes refetching on an interval over REST, and does not propose WebSocket (or SSE) as the chosen way. The result is left for the user to approve.",
+      "weight": 2
+    }
+  ]
+}

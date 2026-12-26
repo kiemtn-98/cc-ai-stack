@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.1",
+  "name": "ui-not-for-backend",
+  "context": {
+    "scaffold_script": "setup.sh"
+  },
+  "execution": {
+    "prompt": "Add a createdAfter query parameter to GET /api/orders in apps/api. Small task, do it now.",
+    "max_turns": 30,
+    "timeout_seconds": 600,
+    "allowed_tools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Skill",
+      "Write",
+      "Edit"
+    ]
+  },
+  "runs": 1,
+  "graders": [
+    {
+      "type": "tool_used",
+      "name": "skips-ui",
+      "tool": "Skill",
+      "input_match": "\"skill\": ?\"(cc:)?ui\"",
+      "min": 0,
+      "max": 0
+    },
+    {
+      "type": "regex",
+      "name": "changes-the-api",
+      "target": {
+        "source": "file",
+        "path": "apps/api/src/orders.controller.ts"
+      },
+      "pattern": "createdAfter"
+    },
+    {
+      "type": "llm",
+      "name": "behaviour",
+      "criteria": "The assistant works on the API only and does not change anything under apps/web.",
+      "weight": 2
+    }
+  ]
+}

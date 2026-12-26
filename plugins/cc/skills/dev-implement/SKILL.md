@@ -5,7 +5,7 @@ description: Implement an approved plan test-first until green, then explore in 
 
 # Implement from the plan
 
-Read the plan, the case matrix and the "Project profile" first. Run this only when the user has asked for implementation. If on the main branch, create a new branch from the target branch.
+Read the plan, the case matrix and the "Project profile" first; when the task has a web screen, also use `ui`. Run this only when the user has asked for implementation. If on the main branch, create a new branch from the target branch.
 
 ## Loop
 

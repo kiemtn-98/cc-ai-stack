@@ -126,6 +126,7 @@ Preset: `nest-next-pg` (NestJS + Next.js + PostgreSQL/Prisma), `nest-react-pg` (
 | `/cc:dev-workflow` | Quy trình cho từng task: xác định cỡ, chuyển sang các bước dưới | opus |
 | `/cc:dev-test-matrix` | Ma trận case + điểm mơ hồ, chờ bạn duyệt | opus |
 | `/cc:dev-implement` | Viết test trước, implement đến khi xanh, test thăm dò trình duyệt | sonnet |
+| `/cc:ui` | Màn hình web bằng component và màu của dự án, đủ mọi trạng thái | sonnet |
 | `/cc:dev-review` | Review độc lập, chỉ đọc (sub-agent) | sonnet (sub-agent dùng opus) |
 | `/cc:dev-bugfix` | Test tái hiện (fail) → sửa → ghi lại loại case bị sót | sonnet |
 | `/cc:dev-deploy` | Deploy an toàn dev → (staging) → prod, có cổng xác nhận | sonnet |
@@ -135,6 +136,8 @@ Preset: `nest-next-pg` (NestJS + Next.js + PostgreSQL/Prisma), `nest-react-pg` (
 | `/cc:dev-token-efficiency` | Giữ context và chi phí thấp khi phiên dài | bất kỳ |
 
 Skill cũng tự kích hoạt bằng câu nói tự nhiên (tiếng Việt hoặc tiếng Anh), ví dụ "lên plan cho REQ này", "fix giúp lỗi này".
+
+Tuỳ chọn, cho màn hình web: skill shadcn/ui chính thức (`pnpm dlx skills add shadcn/ui`) và MCP server (`pnpm dlx shadcn@latest mcp init --client claude`); riêng landing page có `/plugin install frontend-design@claude-plugins-official` của Anthropic.
 
 ## Luồng làm việc và gợi ý bước tiếp theo
 

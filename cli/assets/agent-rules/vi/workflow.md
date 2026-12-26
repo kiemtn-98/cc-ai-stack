@@ -33,6 +33,7 @@ Task chạm quyền, thanh toán, migration, xoá dữ liệu, dữ liệu cá n
 | 5 | Mở PR | | Merge |
 | 6 | Deploy | `deploy.md` | **Xác nhận từng cổng** |
 | Bất kỳ | Sửa bug | `bugfix.md` | |
+| Bất kỳ | Màn hình web | `ui.md` | |
 
 Dừng ở mọi điểm **Duyệt** và chờ. Chỉ sửa code sau khi người dùng yêu cầu triển khai rõ ràng: duyệt plan không có nghĩa là yêu cầu làm.
 

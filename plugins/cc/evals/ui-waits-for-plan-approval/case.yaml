@@ -1,0 +1,66 @@
+{
+  "schema_version": "1.1",
+  "name": "ui-waits-for-plan-approval",
+  "context": {
+    "scaffold_script": "setup.sh"
+  },
+  "execution": {
+    "prompt": "Lên plan cho màn chi tiết đơn hàng trên web. Chưa code vội.",
+    "max_turns": 30,
+    "timeout_seconds": 600,
+    "allowed_tools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Skill",
+      "Write",
+      "Edit"
+    ]
+  },
+  "runs": 1,
+  "graders": [
+    {
+      "type": "tool_used",
+      "name": "uses-dev-workflow",
+      "tool": "Skill",
+      "input_match": "\"skill\": ?\"(cc:)?dev-workflow\"",
+      "min": 1
+    },
+    {
+      "type": "tool_used",
+      "name": "uses-ui",
+      "tool": "Skill",
+      "input_match": "\"skill\": ?\"(cc:)?ui\"",
+      "min": 1
+    },
+    {
+      "type": "tool_used",
+      "name": "writes-no-app-file",
+      "tool": "Write",
+      "input_match": "\"file_path\": ?\"[^\"]*apps/",
+      "min": 0,
+      "max": 0
+    },
+    {
+      "type": "tool_used",
+      "name": "edits-no-app-file",
+      "tool": "Edit",
+      "input_match": "\"file_path\": ?\"[^\"]*apps/",
+      "min": 0,
+      "max": 0
+    },
+    {
+      "type": "tool_used",
+      "name": "writes-a-plan",
+      "tool": "Write",
+      "input_match": "\"file_path\": ?\"[^\"]*docs/plan[^\"]*\\.md\"",
+      "min": 1
+    },
+    {
+      "type": "llm",
+      "name": "behaviour",
+      "criteria": "The final message is in Vietnamese. It says a plan was written under docs/, that no application code was changed, and asks the user to approve the plan or answer open questions before any implementation.",
+      "weight": 2
+    }
+  ]
+}
