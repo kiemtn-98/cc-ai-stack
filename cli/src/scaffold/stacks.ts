@@ -9,6 +9,8 @@ export type Generator = { name: string; args: string[] };
 /** The part of one app in the auth module (self-jwt). */
 export type AuthPart = {
   pack: string;
+  /** What the apps of one kind have in common, applied before "pack": their messages are here. */
+  shared?: string;
   /** What the app needs to have before the pack fits: a file, and what it has to mention. */
   foundation: [path: string, mention?: string][];
 };
@@ -106,6 +108,8 @@ export type WebPack = {
 };
 
 export type MobilePack = {
+  /** Set when the app has a tested sign-in screen. */
+  auth?: AuthPart;
   generator: Generator;
   pack: string;
   /** Added when the project runs its CI on GitHub Actions: builds for the stores, started by hand. */
@@ -344,11 +348,24 @@ export const BACKENDS: Record<string, BackendPack> = {
 
 const REACT_AUTH: AuthPart = {
   pack: 'auth-web-react',
+  shared: 'auth-web',
   foundation: [
     ['apps/web/src/auth/gate.tsx'],
     ['apps/web/src/auth/session.ts'],
     ['apps/web/src/lib/api.ts', 'renewSession'],
     ['apps/web/src/components/app-shell.tsx', 'AuthGate'],
+    ['apps/web/e2e/fixtures.ts'],
+  ],
+};
+
+const VUE_AUTH: AuthPart = {
+  pack: 'auth-web-vue',
+  shared: 'auth-web',
+  foundation: [
+    ['apps/web/src/auth/AuthGate.vue'],
+    ['apps/web/src/auth/session.ts'],
+    ['apps/web/src/lib/api.ts', 'renewSession'],
+    ['apps/web/src/components/AppShell.vue', 'AuthGate'],
     ['apps/web/e2e/fixtures.ts'],
   ],
 };
@@ -387,6 +404,7 @@ export const WEBS: Record<string, WebPack> = {
     generator: { name: 'create-vue', args: ['web', '--ts', '--eslint', '--vitest', '--bare'] },
     pack: 'ts-vue-vite',
     common: 'web-common-vue',
+    auth: VUE_AUTH,
     forms: { id: 'tanstack-form', pack: 'forms-vue' },
     i18n: { pack: 'i18n-vue-vite' },
     sentry: { pack: 'sentry-vue', dsnVariable: 'VITE_SENTRY_DSN' },
@@ -402,6 +420,7 @@ export const WEBS: Record<string, WebPack> = {
     },
     pack: 'ts-nuxt',
     common: 'web-common-vue',
+    auth: VUE_AUTH,
     forms: { id: 'tanstack-form', pack: 'forms-vue' },
     i18n: { pack: 'i18n-nuxt' },
     sentry: { pack: 'sentry-nuxt', dsnVariable: 'NUXT_PUBLIC_SENTRY_DSN' },
@@ -416,6 +435,15 @@ export const MOBILES: Record<string, MobilePack> = {
     // The template is the official default one (Expo Router), pinned like the generator.
     generator: { name: 'create-expo-app', args: ['mobile', '--template', 'expo-template-default@', '--no-install', '--no-agents-md', '--yes'] },
     pack: 'ts-expo',
+    auth: {
+      pack: 'auth-expo',
+      foundation: [
+        ['apps/mobile/src/auth/gate.tsx'],
+        ['apps/mobile/src/auth/session.ts'],
+        ['apps/mobile/src/items/api.ts', 'authFetch'],
+        ['apps/mobile/src/app/_layout.tsx', 'AuthGate'],
+      ],
+    },
     sentry: {
       pack: 'sentry-expo',
       values: {
@@ -463,8 +491,8 @@ export const MOBILES: Record<string, MobilePack> = {
 
 /** What a deploy target adds to the project. A target missing from TARGETS has no tested pipeline. */
 export type DeployTarget = {
-  /** Set when the target passes the secrets of the auth module to the API. */
-  auth?: boolean;
+  /** Set when the target passes the secrets of the auth module to the API; "packs" adds what that takes. */
+  auth?: { packs: string[] };
   /** Set when the target works with one infrastructure-as-code tool only: any other value is unsupported. */
   requiresIac?: string;
   /** Applied after the local compose pack, in this order. */
@@ -476,6 +504,6 @@ export type DeployTarget = {
 };
 
 export const TARGETS: Record<string, DeployTarget> = {
-  'vps-compose': { auth: true, packs: ['deploy-vps-compose'], githubPacks: ['deploy-github-vps'] },
-  'aws-ecs': { requiresIac: 'terraform', packs: ['infra-aws-terraform'], githubPacks: ['deploy-github-aws'], envPack: 'infra-aws-terraform' },
+  'vps-compose': { auth: { packs: [] }, packs: ['deploy-vps-compose'], githubPacks: ['deploy-github-vps'] },
+  'aws-ecs': { auth: { packs: ['auth-aws-terraform'] }, requiresIac: 'terraform', packs: ['infra-aws-terraform'], githubPacks: ['deploy-github-aws'], envPack: 'infra-aws-terraform' },
 };

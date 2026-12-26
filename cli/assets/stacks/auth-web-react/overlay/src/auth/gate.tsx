@@ -23,7 +23,10 @@ export function AuthGate({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     void readSession().then(setSession);
-    return onSessionEnd(() => setSession('signed-out'));
+    return onSessionEnd(() => {
+      setSignOutFailed(false);
+      setSession('signed-out');
+    });
   }, []);
 
   const checking = session === 'loading';

@@ -37,6 +37,8 @@ jobs:
       matrix:
         include:
           - { name: nest-next-pg, preset: nest-next-pg }
+          # C-E2E-NO-AUTH: the presets build sign-in; this one has to work without a trace of it.
+          - { name: nest-next-no-auth, preset: nest-next-pg, noauth: true }
           - { name: nest-react-pg, preset: nest-react-pg }
           # Not a preset: without shadcn/ui, so the built-in components are linted and built too.
           - { name: nest-react-plain, preset: nest-react-pg, plain: true }
@@ -120,6 +122,7 @@ jobs:
           WEB: ${{ matrix.web }}
           MOBILE: ${{ matrix.mobile }}
           PLAIN: ${{ matrix.plain }}
+          NOAUTH: ${{ matrix.noauth }}
           NOFORMS: ${{ matrix.noforms }}
           I18N: ${{ matrix.i18n }}
           LOCALES: ${{ matrix.locales }}
@@ -154,6 +157,10 @@ jobs:
               sed -i '/^    - shadcn$/d' "$manifest"
               if grep -q -- '- shadcn' "$manifest"; then exit 1; fi
             fi
+            if [ -n "$NOAUTH" ]; then
+              sed -i 's/^auth: self-jwt$/auth: none/' "$manifest"
+              grep -q '^auth: none$' "$manifest"
+            fi
             if [ -n "$NOFORMS" ]; then
               sed -i 's/^  forms: .*/  forms: none/' "$manifest"
               grep -q '^  forms: none$' "$manifest"
@@ -162,6 +169,9 @@ jobs:
               printf 'i18n:\n  locales: [%s]\n  defaultLocale: %s\n' "${LOCALES:-vi, en}" "$I18N" >> "$manifest"
             fi
             node "$cli" scaffold
+            if [ -n "$NOAUTH" ] && git grep --untracked -nE 'JWT_SECRET|AUTH_REGISTRATION|require_jwt_secret' -- . ':!.claude-stack'; then
+              echo "a project without sign-in has a trace of it"; exit 1
+            fi
             bash "$GITHUB_WORKSPACE/ci/exercise-project.sh" "$PWD"
           } 2>&1 | tee "$RUNNER_TEMP/scaffold.log"
       # UI-08: a later "shadcn add" has to work on the copied components. It reads the public registry, so the
@@ -203,6 +213,8 @@ jobs:
         include:
           - { name: nest-next-aws, preset: nest-next-aws, tool: terraform }
           - { name: nest-next-aws, preset: nest-next-aws, tool: tofu }
+          # Without sign-in: the other rows all have it, and its Terraform is filled in by placeholders.
+          - { name: nest-next-aws-no-auth, preset: nest-next-aws, tool: terraform, noauth: true }
           # Not a preset: the Python backend and the Vite web app, with Sentry for the optional secret.
           - { name: fastapi-vite-aws, preset: fastapi-next-pg, tool: terraform, web: react-vite, observability: sentry }
           # Not a preset: the Java backend (1024 MiB for the api task) and the Vite web app.
@@ -273,6 +285,7 @@ jobs:
           TOOL: ${{ matrix.tool }}
           OBSERVABILITY: ${{ matrix.observability }}
           WEB: ${{ matrix.web }}
+          NOAUTH: ${{ matrix.noauth }}
         run: |
           set -euo pipefail
           cli="$PWD/cli/dist/index.js"
@@ -294,6 +307,10 @@ jobs:
             sed -i "s/framework: nextjs/framework: $WEB/" "$manifest"
             grep -q "framework: $WEB" "$manifest"
           fi
+          if [ -n "$NOAUTH" ]; then
+            sed -i 's/^auth: self-jwt$/auth: none/' "$manifest"
+            grep -q '^auth: none$' "$manifest"
+          fi
           node "$cli" scaffold
           bash "$GITHUB_WORKSPACE/ci/terraform-check.sh" "$PWD" "$TOOL"
       # A5c: the deploy and rollback scripts of the project against a fake aws CLI. Once is enough: the scripts do not depend on the tool.
@@ -313,6 +330,10 @@ jobs:
           # Made by the last release without "update", then updated by this build.
           - { name: update, from: 'cc-ai-stack@0.9.0' }
           - { name: add, from: '' }
+          # C-E2E-ADD-AUTH: scaffolded without sign-in, which is then added.
+          - { name: add-auth, from: '' }
+          # C-UPD-01, C-ADD-AUTH-12: a project of the last release before sign-in gets none of it.
+          - { name: update-no-auth, from: 'cc-ai-stack@0.14.2' }
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -324,6 +345,7 @@ jobs:
       - name: Generate, change and exercise the project
         env:
           FROM: ${{ matrix.from }}
+          NAME: ${{ matrix.name }}
         run: |
           set -euo pipefail
           cli="$PWD/cli/dist/index.js"
@@ -335,11 +357,19 @@ jobs:
             if [ -n "$FROM" ]; then old=(npx -y "$FROM"); else old=(node "$cli"); fi
             "${old[@]}" init app --preset nest-next-pg --yes --lang en
             cd app
-            # The auth module has no Expo screen yet, so the project that gets the app is made without it.
-            if [ -z "$FROM" ]; then sed -i 's/^auth: self-jwt$/auth: none/' .claude-stack/project.yaml; grep -q '^auth: none$' .claude-stack/project.yaml; fi
+            if [ "$NAME" = add-auth ]; then sed -i 's/^auth: self-jwt$/auth: none/' .claude-stack/project.yaml; grep -q '^auth: none$' .claude-stack/project.yaml; fi
             "${old[@]}" scaffold
             commit scaffold
-            if [ -n "$FROM" ]; then
+            if [ "$NAME" = update-no-auth ]; then
+              node "$cli" update --yes
+              if [ -n "$(git status --porcelain)" ]; then commit update; fi
+              if git grep -nE 'JWT_SECRET|AUTH_REGISTRATION|require_jwt_secret' -- . ':!.claude-stack'; then echo "update added sign-in"; exit 1; fi
+              test ! -e apps/api/src/auth
+              if node "$cli" add auth self-jwt --yes > ../refused.log 2>&1; then cat ../refused.log; echo "add auth was not refused"; exit 1; fi
+              cat ../refused.log
+              grep -q 'apps/api/src/auth/auth.module.ts' ../refused.log
+              test -z "$(git status --porcelain)"
+            elif [ -n "$FROM" ]; then
               node "$cli" update --yes
               # Tracked files that no generator makes have to match a project of this build.
               node "$cli" init ../fresh/app --preset nest-next-pg --yes --lang en
@@ -350,12 +380,16 @@ jobs:
               for path in .github .gitleaks.toml scripts Caddyfile docker-compose.yml docker-compose.prod.yml turbo.json .env.example docs/runbook-deploy.md; do
                 diff -r "$path" "../fresh/app/$path"
               done
+            elif [ "$NAME" = add-auth ]; then
+              node "$cli" add auth self-jwt --yes --no-branch
+              grep -q 'JWT_SECRET' .env.example
             else
               node "$cli" add sentry --yes --no-branch
               commit 'add sentry'
               node "$cli" add mobile expo --yes --no-branch
             fi
-            bash "$GITHUB_WORKSPACE/ci/exercise-project.sh" "$PWD"
+            # Nothing about the old project itself is under test here: the other row updates one and runs it.
+            if [ "$NAME" != update-no-auth ]; then bash "$GITHUB_WORKSPACE/ci/exercise-project.sh" "$PWD"; fi
           } 2>&1 | tee "$RUNNER_TEMP/scaffold.log"
       - name: Container logs
         if: failure()

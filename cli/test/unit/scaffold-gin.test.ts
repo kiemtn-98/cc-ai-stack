@@ -51,7 +51,7 @@ describe('Gin scaffold plan', () => {
       expect(plan.unsupported).toEqual([]);
       expect(plan.packs).toEqual([
         'monorepo-turbo', 'go-gin', 'pg-gorm-goose', webPack, 'web-e2e', ...(framework === 'vue-vite' || framework === 'nuxt' ? ['web-common-vue'] : ['web-common', 'ui-shadcn', 'forms-react']),
-        'infra-vps-compose', ...(framework === 'vue-vite' || framework === 'nuxt' ? [] : ['auth-gin', 'auth-web-react']), 'deploy-vps-compose', 'ci-github', 'deploy-github-vps',
+        'infra-vps-compose', 'auth-gin', 'auth-web', framework === 'vue-vite' || framework === 'nuxt' ? 'auth-web-vue' : 'auth-web-react', 'deploy-vps-compose', 'ci-github', 'deploy-github-vps',
       ]);
       expect(plan.steps.map((s) => s.app)).toEqual(['web']);
       expect(plan.postSteps).toEqual([{ app: 'api', command: 'go', args: ['-C', 'api', 'mod', 'tidy'] }]);

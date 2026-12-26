@@ -167,6 +167,7 @@
   "add.authFoundation": "This project was generated before sign-in had a place to plug in, or those files were changed: {files}. Ask Claude Code (dev-workflow) to add authentication.",
   "add.migrationHeads": "The migrations of this project have more than one head ({heads}). Join them with \"uv run alembic merge heads\", then run add again.",
   "add.authNext": "New variables: copy JWT_SECRET from .env.example into .env for this machine and set your own on every server; AUTH_REGISTRATION=closed refuses new accounts. The API now asks for a sign-in: your own browser tests have to import \"test\" from e2e/fixtures.",
+  "add.authNextAws": "New variables: copy JWT_SECRET from .env.example into .env for this machine. On AWS, Terraform makes the one of each environment: run \"terraform plan\" and \"apply\" in every environment before you merge or deploy. The API now asks for a sign-in: your own browser tests have to import \"test\" from e2e/fixtures.",
   "add.variables": "New variables, empty by default (see .env.example and docs/runbook-deploy.md): {names}",
   "add.note": "{text}",
   "statusline.badSettings": "{path} is not valid JSON (comments are not allowed), so it was left alone. Fix it, then run this command again.",

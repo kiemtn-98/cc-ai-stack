@@ -296,7 +296,7 @@ run "services_start_empty_and_are_left_to_the_deploy_script" {
   }
 }
 
-run "logs_are_kept_for_30_days" {
+__TF_AUTH_TESTS__run "logs_are_kept_for_30_days" {
   command = apply
 
   assert {

@@ -130,6 +130,18 @@ describe('AuthGate', () => {
     expect(screen.getByText('the page')).toBeTruthy();
   });
 
+  it('forgets a failed sign-out once the session is over', async () => {
+    const { answers } = server({ '/api/auth/me': 200, '/api/auth/logout': 500, '/api/auth/login': 200 });
+    show();
+    await userEvent.click(await screen.findByRole('button', { name: messages.auth.signOut }));
+    await screen.findByRole('alert');
+    delete answers['/api/auth/me'];
+    await renewSession('/items');
+    await fill();
+    expect(await screen.findByText('the page')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('[C-WEB-04] returns to the form when the session cannot be renewed', async () => {
     const { answers } = server({ '/api/auth/me': 200 });
     show();

@@ -16,7 +16,7 @@ check_target "$environment"
 SNAPSHOT_KEEP=${SNAPSHOT_KEEP:-5}
 
 say "checking the images of $tag"
-require_images "$tag"
+require_images "$tag"__DEPLOY_AWS_AUTH_CHECK__
 
 say "recording the release that runs now"
 api_before=$(service_task_definition api); web_before=$(service_task_definition web)

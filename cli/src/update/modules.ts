@@ -6,7 +6,7 @@ import type { Manifest } from '../manifest/schema';
 import { dependencyBotFiles } from '../render/github';
 import { listFiles } from '../scaffold/overlay';
 import { planScaffold } from '../scaffold/plan';
-import { BACKENDS, WEBS } from '../scaffold/stacks';
+import { BACKENDS, MOBILES, WEBS } from '../scaffold/stacks';
 import { alembicHeads } from './migrations';
 
 export const MODULES: Record<string, readonly string[]> = {
@@ -92,7 +92,7 @@ function ownAuth({ root, manifest }: Project): string[] {
 
 /** The empty places the auth packs replace; projects generated before they existed do not have them. */
 function missingFoundation({ root, manifest }: Project): string[] {
-  const parts = [BACKENDS[manifest.backend.framework]?.auth, WEBS[manifest.frontend.framework]?.auth];
+  const parts = [BACKENDS[manifest.backend.framework]?.auth, WEBS[manifest.frontend.framework]?.auth, MOBILES[manifest.mobile]?.auth];
   return parts
     .flatMap((part) => part?.foundation ?? [])
     .filter(([path, mention]) => {

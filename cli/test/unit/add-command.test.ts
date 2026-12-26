@@ -276,7 +276,7 @@ describe('cc-ai-stack add sentry', () => {
 });
 
 describe('cc-ai-stack add mobile expo', () => {
-  // The auth module has no mobile screen yet, so these projects are without it (see scaffold-auth.test.ts).
+  // With sign-in, the app gets the sign-in screen too; one project without it below.
   const noAuth = (m: Manifest) => void (m.auth = 'none');
   const plain = () => project({ manifest: preset('nest-next-pg', noAuth) });
   it.each([
@@ -290,7 +290,6 @@ describe('cc-ai-stack add mobile expo', () => {
   ])('[C-ADD-04] gives %s (Sentry: %s) the files of a scaffold with Expo', async (name, sentry) => {
     const observe = (m: Manifest) => {
       m.infra.observability = sentry ? 'sentry' : 'none';
-      noAuth(m);
     };
     const root = await project({ manifest: preset(name, observe) });
     expect(await run(root, 'mobile', 'expo')).toBe(0);

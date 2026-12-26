@@ -66,7 +66,7 @@ locals {
 
   api_secrets = concat(
     [{ name = "DATABASE_URL", valueFrom = aws_secretsmanager_secret.database_url.arn }],
-    [for arn in aws_secretsmanager_secret.sentry_dsn[*].arn : { name = "SENTRY_DSN", valueFrom = arn }],
+    [for arn in aws_secretsmanager_secret.sentry_dsn[*].arn : { name = "SENTRY_DSN", valueFrom = arn }],__TF_AUTH_API_SECRETS__
   )
   web_secrets = [for arn in aws_secretsmanager_secret.sentry_dsn[*].arn : { name = "SENTRY_DSN", valueFrom = arn }]
 
@@ -97,7 +97,7 @@ resource "aws_ecs_task_definition" "api" {
     essential        = true
     command          = __API_COMMAND_HCL__
     portMappings     = [{ name = "api", containerPort = local.api_port, protocol = "tcp", appProtocol = "http" }]
-    environment      = [{ name = "PORT", value = tostring(local.api_port) }]
+    environment      = [{ name = "PORT", value = tostring(local.api_port) }__TF_AUTH_ENVIRONMENT__]
     secrets          = local.api_secrets
     logConfiguration = { logDriver = "awslogs", options = local.log_options["api"] }
   }])

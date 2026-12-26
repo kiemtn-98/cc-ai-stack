@@ -69,7 +69,18 @@ Deploy dừng trước khi service đổi, nên bản cũ vẫn chạy. Lỗi v�
 - Flyway (Spring Boot): trên PostgreSQL migration chạy trong transaction nên được hoàn tác và không ghi nhận gì, không cần `repair`. Sửa file rồi deploy lại. Ngoại lệ là câu lệnh không chạy được trong transaction (như `CREATE INDEX CONCURRENTLY`): kiểm tra tay. Không sửa migration đã áp dụng (checksum lệch và các lần deploy sau bị từ chối): thêm file `V<n>__ten.sql` mới.
 {{#if goose}}- goose (Gin): trên PostgreSQL mỗi migration chạy trong transaction nên được hoàn tác và không ghi nhận gì vào `goose_db_version`, không cần sửa bảng đó. Sửa file rồi deploy lại. Câu lệnh không chạy được trong transaction (như `CREATE INDEX CONCURRENTLY`) cần `-- +goose NO TRANSACTION` và là ngoại lệ: kiểm tra tay. goose không so nội dung migration đã áp dụng nên không được sửa nó: thêm file `<số>_ten.sql` mới (số kế tiếp, năm chữ số). Migration chỉ đi tới, không có `Down`.
 {{/if}}
-## Backup và khôi phục
+{{#if authModule}}## Đăng nhập
+
+API ký access token bằng `JWT_SECRET` và không khởi động khi thiếu. Terraform sinh cho mỗi môi trường một giá trị vào secret `<name>/<env>/jwt-secret`; giá trị không nằm trong state và không ai phải gõ.
+
+Khi thêm đăng nhập vào dự án đang chạy, hãy `terraform apply` mọi môi trường **trước** bản phát hành đầu tiên có đăng nhập: `aws-deploy.sh` dừng trước khi đổi bất cứ gì khi task definition của api chưa có `JWT_SECRET`.
+
+- Xoay vòng: tăng `jwt_secret_version` trong `terraform.tfvars`, apply, rồi deploy. Người dùng vẫn giữ đăng nhập: web tự làm mới access token bằng refresh token, vốn không phụ thuộc secret. Muốn đăng xuất tất cả thì xoá thêm các dòng của bảng `refresh_tokens`.
+- `auth_registration = "closed"` trong `terraform.tfvars` chặn tạo tài khoản mới (apply rồi deploy). Để trống thì ai cũng đăng ký được.
+- Không có domain thì site chạy HTTP: mật khẩu và cookie đi qua mạng không mã hoá. Đặt domain trước khi có người dùng thật.
+- Đăng nhập bị giới hạn 10 lần / 15 phút cho mỗi địa chỉ IP và email, đếm trong bộ nhớ của một task api: chạy nhiều task thì giới hạn tính riêng theo từng task.
+
+{{/if}}## Backup và khôi phục
 
 - Mỗi lần deploy chụp snapshot database trước. RDS cũng giữ backup tự động (7 ngày).
 - Khôi phục **thay thế dữ liệu**: chỉ làm sau khi xác nhận với chủ sở hữu. Snapshot được khôi phục thành instance **mới** (`aws rds restore-db-instance-from-db-snapshot`), rồi trỏ môi trường sang đó; không khôi phục đè lên instance đang chạy. Thử với instance tạm trước khi cần, và ghi ngày vào `docs/infra.md`.
@@ -83,4 +94,4 @@ Deploy dừng trước khi service đổi, nên bản cũ vẫn chạy. Lỗi v�
 
 ## Biến và secret (chỉ ghi tên)
 
-Biến của GitHub Environment: `AWS_REGION`, `AWS_ROLE_ARN`, `ECS_CLUSTER`, `ECR_PREFIX`, `DB_INSTANCE_ID`, `APP_URL`, `DESIRED_COUNT`, `NAME_PREFIX`. Secrets Manager: `<name>/<env>/database-url` (Terraform tạo), `<name>/<env>/sentry-dsn`. Không lưu AWS key trong GitHub.
+Biến của GitHub Environment: `AWS_REGION`, `AWS_ROLE_ARN`, `ECS_CLUSTER`, `ECR_PREFIX`, `DB_INSTANCE_ID`, `APP_URL`, `DESIRED_COUNT`, `NAME_PREFIX`. Secrets Manager: `<name>/<env>/database-url` (Terraform tạo), `<name>/<env>/sentry-dsn`{{#if authModule}}, `<name>/<env>/jwt-secret` (Terraform tạo){{/if}}. Không lưu AWS key trong GitHub.

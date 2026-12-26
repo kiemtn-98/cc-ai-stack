@@ -100,7 +100,7 @@ describe('web forms', () => {
   });
 });
 
-type Row = { name: string; preset: string; web?: string; mobile?: string; observability?: string; plain?: boolean; noforms?: boolean; i18n?: string; locales?: string };
+type Row = { name: string; preset: string; web?: string; mobile?: string; observability?: string; plain?: boolean; noforms?: boolean; noauth?: boolean; i18n?: string; locales?: string };
 const workflow = parse(readFileSync(join(__dirname, '../../../.github/workflows/scaffold-e2e.yml'), 'utf8'));
 const scaffoldJob = workflow.jobs.scaffold;
 
@@ -119,6 +119,7 @@ const variant = (row: Row): Manifest => {
       MOBILE: row.mobile ?? '',
       PLAIN: row.plain ? 'true' : '',
       NOFORMS: row.noforms ? 'true' : '',
+      NOAUTH: row.noauth ? 'true' : '',
       I18N: row.i18n ?? '',
       LOCALES: row.locales ?? '',
     },
@@ -131,6 +132,7 @@ const variant = (row: Row): Manifest => {
 describe('scaffold-e2e matrix', () => {
   it.each(scaffoldJob.strategy.matrix.include as Row[])('$name builds the form pack of its web app', (row) => {
     const manifest = variant(row);
+    expect(manifest.auth).toBe(row.noauth ? 'none' : 'self-jwt');
     expect(manifest.frontend.forms).toBe(row.noforms ? 'none' : LIBRARY[manifest.frontend.framework]);
     expect(planFor(manifest).later.join()).not.toContain('frontend.forms');
   });

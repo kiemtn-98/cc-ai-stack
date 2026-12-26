@@ -2,7 +2,7 @@
 import { readAsset } from '../assets-dir';
 import type { Manifest } from '../manifest/schema';
 import type { Pack } from './overlay';
-import { BACKENDS, MOBILES, TARGETS, WEBS, type Generator, type MobilePack, type WebPack } from './stacks';
+import { BACKENDS, MOBILES, TARGETS, WEBS, type AuthPart, type Generator, type MobilePack, type WebPack } from './stacks';
 
 export type Step = { app: 'api' | 'web' | 'mobile'; command: string; args: string[] };
 
@@ -77,7 +77,7 @@ function i18nValues({ i18n }: Manifest, web: WebPack): Record<string, string> {
   const pack = defaultLocale === 'en' ? web.common : web.i18n.pack;
   const messages = `src/i18n/messages/${defaultLocale}.json`;
   // The texts a module merges into the messages.
-  const merged = web.auth ? (JSON.parse(readAsset(`stacks/${web.auth.pack}/pack.json`)) as Pack).json?.[messages] : undefined;
+  const merged = web.auth ? (JSON.parse(readAsset(`stacks/${web.auth.shared ?? web.auth.pack}/pack.json`)) as Pack).json?.[messages] : undefined;
   return {
     ...keyValues(JSON.parse(readAsset(`stacks/${pack}/overlay/${messages}`)) as object, 'T'),
     ...keyValues(merged ?? {}, 'T'),
@@ -120,10 +120,13 @@ function corsValues(enabled: boolean): { ENV_CORS: string; API_COMPOSE_ENV: stri
 /** A YAML flow list of quoted words as a Terraform list. A value a backend forgot stays empty: its own placeholder reports it. */
 const hclList = (yaml: string | undefined): string => (yaml ?? '').replaceAll("'", '"');
 
+const authPacks = ({ pack, shared }: AuthPart): string[] => (shared ? [shared, pack] : [pack]);
+
 /** Every part of the app a sign-in touches needs its pack: half a module would lock the clients out. */
 function hasAuthPacks({ backend, frontend, mobile, infra }: Manifest): boolean {
   const target = TARGETS[infra.target];
-  return Boolean(BACKENDS[backend.framework]?.auth && WEBS[frontend.framework]?.auth) && !MOBILES[mobile] && (!target || Boolean(target.auth));
+  const app = MOBILES[mobile];
+  return Boolean(BACKENDS[backend.framework]?.auth && WEBS[frontend.framework]?.auth) && (!app || Boolean(app.auth)) && (!target || Boolean(target.auth));
 }
 
 /** The modules "scaffold" builds for this manifest. */
@@ -166,6 +169,39 @@ function authValues(enabled: boolean): Record<string, string> {
       '}',
     ].join('\n'),
     CI_AUTH_ENV: '\n      JWT_SECRET: ci-only-secret-for-tests-0123456789',
+    // The same for AWS, where Terraform makes the secret. Lists and blocks stay as "terraform fmt" writes them.
+    DEPLOY_AWS_AUTH_CHECK: [
+      '', '',
+      '# Sign-in: a release would start without the key until "terraform apply" has put it into the task definition.',
+      'aws ecs describe-task-definition --task-definition "$NAME_PREFIX-api" --query taskDefinition --output json \\',
+      '  | jq -e \'[.containerDefinitions[].secrets // [] | .[].name] | index("JWT_SECRET")\' > /dev/null \\',
+      '  || die "the api task definition has no JWT_SECRET: run terraform apply for this environment first (docs/runbook-deploy.md, \\"Sign-in\\"); nothing was changed"',
+    ].join('\n'),
+    TF_AUTH_SECRET_ARNS: ', [aws_secretsmanager_secret.jwt.arn]',
+    TF_AUTH_API_SECRETS: '\n    [{ name = "JWT_SECRET", valueFrom = aws_secretsmanager_secret.jwt.arn }],',
+    TF_AUTH_ENVIRONMENT: ', { name = "AUTH_REGISTRATION", value = var.auth_registration }',
+    TF_AUTH_VARIABLES: ['variable "jwt_secret_version" {', '  type    = number', '  default = 1', '}', '', 'variable "auth_registration" {', '  type    = string', '  default = ""', '}', '', ''].join('\n'),
+    TF_AUTH_MODULE_ARGS: '\n  jwt_secret_version  = var.jwt_secret_version\n  auth_registration   = var.auth_registration',
+    TF_AUTH_TESTS: [
+      'run "the_signing_key_stays_out_of_the_state" {',
+      '  command = apply',
+      '',
+      '  assert {',
+      '    condition     = aws_secretsmanager_secret_version.jwt.secret_string == null && contains(local.secret_arns, aws_secretsmanager_secret.jwt.arn)',
+      '    error_message = "JWT_SECRET must reach Secrets Manager through a write-only attribute, and the tasks must be able to read it."',
+      '  }',
+      '  assert {',
+      '    condition     = contains([for secret in local.api_secrets : secret.name], "JWT_SECRET")',
+      '    error_message = "The api container needs JWT_SECRET: it does not start without it."',
+      '  }',
+      '  assert {',
+      '    condition     = contains([for entry in jsondecode(aws_ecs_task_definition.api.container_definitions)[0].environment : entry.name], "AUTH_REGISTRATION")',
+      '    error_message = "The api container needs AUTH_REGISTRATION, which closes new accounts."',
+      '  }',
+      '}',
+      '',
+      '',
+    ].join('\n'),
   };
   return enabled ? wiring : Object.fromEntries(Object.keys(wiring).map((key) => [key, '']));
 }
@@ -312,8 +348,10 @@ export function planScaffold(manifest: Manifest, { built }: { built: readonly st
       ...(languages ? [web.i18n.pack] : []),
       ...(languages && mobile ? [mobile.i18n.pack] : []),
       // After the language packs: it adds its texts to the messages of every language.
-      ...(auth ? [api.auth!.pack, web.auth!.pack] : []),
+      ...(auth ? [api.auth!.pack, ...authPacks(web.auth!), ...(mobile ? authPacks(mobile.auth!) : [])] : []),
       ...(target?.packs ?? []),
+      // After the packs of the target, into the folders they made.
+      ...(auth ? (target?.auth?.packs ?? []) : []),
       ...(github ? ['ci-github'] : []),
       ...(github ? (target?.githubPacks ?? []) : []),
       ...(release ? [release.pack] : []),
