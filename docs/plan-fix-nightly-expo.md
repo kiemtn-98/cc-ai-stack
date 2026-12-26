@@ -1,6 +1,6 @@
 # Plan: Sửa `scaffold-e2e` hằng đêm bị đỏ (issue #107)
 
-- **Trạng thái:** Đã duyệt 2026-12-26 (phương án B, 2 PR), đang triển khai
+- **Trạng thái:** Đã duyệt 2026-12-26 (phương án B, 2 PR); đã code xong ở local, chưa push, chưa chạy CI
 - **Ngày tạo:** 2026-12-26
 - **Nguồn:** issue #107, workflow `scaffold-e2e` từ 2026-12-15 đến 2026-12-25
 - **Liên quan:** [`remaining-work.md`](remaining-work.md) #15, [`plan-phase-3c.md`](plan-phase-3c.md) (Expo), commit `8b16fac` (lần trước cùng loại lỗi)
@@ -99,4 +99,25 @@ Chưa thử: `test:e2e`, `e2e`, container, các tổ hợp Expo khác. Các ph�
 
 ## 8. Kết quả triển khai
 
-Chưa có.
+### Đã làm (2026-12-26)
+
+- **PR 1** (`fix/expo-template-pin`): `expo-template-default` → `58.0.41`, sửa unit test (đã thấy fail trước), CHANGELOG. Không snapshot nào đổi.
+- **PR 2** (`ci/expo-version-drift`, tách từ nhánh PR 1, merge sau PR 1): `ci/retry.sh`; `ci/exercise-project.sh` bỏ so version trong `doctor` và thử lại phần phụ thuộc Maven, Playwright, build image; job `expo-versions` trong `scaffold-e2e.yml`; ghi chú ở `docs/releasing.md`; test mới `scripts/test/ci.test.mjs`.
+
+### Kiểm thử (local)
+
+- Round 1: `cli/` 1164/1164 (100%), coverage statements 96,96%, branches 92,45%, functions 98,46%, lines 98,38% (coverage chỉ đo `cli/`); hook 328/328; script 30/30 (gồm 5 test mới, fail trước khi sửa); `typecheck`, `lint`, `validate` đạt (`validate` bỏ qua gitleaks vì máy chưa cài).
+- `actionlint` 1.7.7: chỉ còn 2 cảnh báo mức info (SC2015) ở bước "Stop containers" có sẵn.
+- Round 2–3: không chạy theo plan (không đổi giao diện).
+
+| Case | Kết quả |
+|---|---|
+| C-NX-01 | Đạt |
+| C-NX-02 | **Chưa kiểm**, chờ CI của PR |
+| C-NX-03 | Đạt (pin cũ, có cờ bỏ so version: 19/19) |
+| C-NX-04 | Đạt (pin cũ: exit 1, nêu gói lệch; pin mới: exit 0) |
+| C-NX-05 | Đạt (`app.json` hỏng: `doctor` exit 1) |
+| C-NX-06 | Đạt |
+| C-NX-07 | Một phần: test và `actionlint` đạt; chưa xem run thật và `workflow_dispatch` |
+
+**Chưa kiểm:** `exercise-project.sh` bản mới chưa chạy trọn lượt, gồm bước `mvnw dependency:go-offline` và thử lại `docker compose build`; CI của PR sẽ chạy.
