@@ -1,6 +1,6 @@
 # Plan: Giai đoạn 6g — UI, form và skill giao diện cho web
 
-- **Trạng thái:** P0, P1 đã triển khai (PR #110); P2 đã triển khai và review 2026-12-26 (PR #111); P3 đã triển khai 2026-12-26 (nhánh `feat/ui-skill`, chưa commit, chưa review); phát hành chưa làm
+- **Trạng thái:** P0, P1 đã triển khai (PR #110); P2 đã triển khai và review 2026-12-26 (PR #111); P3 đã triển khai 2026-12-26 (nhánh `feat/ui-skill`, chưa review độc lập); phát hành chưa làm
 - **Ngày tạo:** 2026-12-15
 - **Plan tổng:** [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md) (giai đoạn 6)
 - **Liên quan:** [`plan-phase-6-auth.md`](plan-phase-6-auth.md) (màn đăng nhập sẽ dùng lại phần này), [`plan-pilot-a7.md`](plan-pilot-a7.md)
