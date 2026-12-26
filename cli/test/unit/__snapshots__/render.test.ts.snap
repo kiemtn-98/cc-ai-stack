@@ -21,6 +21,7 @@ frontend:
     - shadcn
   state:
     - tanstack-query
+  forms: react-hook-form
 mobile: none
 data:
   db: postgres
@@ -333,6 +334,7 @@ frontend:
     - shadcn
   state:
     - tanstack-query
+  forms: react-hook-form
 mobile: none
 data:
   db: postgres
@@ -645,6 +647,7 @@ frontend:
     - shadcn
   state:
     - tanstack-query
+  forms: react-hook-form
 mobile: none
 data:
   db: postgres
@@ -957,6 +960,7 @@ frontend:
     - shadcn
   state:
     - tanstack-query
+  forms: react-hook-form
 mobile: none
 data:
   db: postgres

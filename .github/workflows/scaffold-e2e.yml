@@ -40,6 +40,9 @@ jobs:
           - { name: nest-react-pg, preset: nest-react-pg }
           # Not a preset: without shadcn/ui, so the built-in components are linted and built too.
           - { name: nest-react-plain, preset: nest-react-pg, plain: true }
+          # The two other pairs of the UI and form choices: the built-in item form, with and without shadcn/ui.
+          - { name: nest-react-noforms, preset: nest-react-pg, noforms: true }
+          - { name: nest-react-bare, preset: nest-react-pg, plain: true, noforms: true }
           - { name: nest-vue-pg, preset: nest-vue-pg }
           - { name: nest-nuxt-pg, preset: nest-nuxt-pg }
           - { name: fastapi-next-pg, preset: fastapi-next-pg }
@@ -108,6 +111,7 @@ jobs:
           WEB: ${{ matrix.web }}
           MOBILE: ${{ matrix.mobile }}
           PLAIN: ${{ matrix.plain }}
+          NOFORMS: ${{ matrix.noforms }}
         run: |
           set -euo pipefail
           cli="$PWD/cli/dist/index.js"
@@ -133,6 +137,10 @@ jobs:
             if [ -n "$PLAIN" ]; then
               sed -i '/^    - shadcn$/d' "$manifest"
               if grep -q -- '- shadcn' "$manifest"; then exit 1; fi
+            fi
+            if [ -n "$NOFORMS" ]; then
+              sed -i 's/^  forms: .*/  forms: none/' "$manifest"
+              grep -q '^  forms: none$' "$manifest"
             fi
             node "$cli" scaffold
             bash "$GITHUB_WORKSPACE/ci/exercise-project.sh" "$PWD"

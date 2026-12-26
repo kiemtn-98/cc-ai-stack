@@ -247,6 +247,27 @@ export const QUESTIONS: Question[] = [
     ),
   },
   {
+    field: 'frontend.forms',
+    kind: 'select',
+    label: label('Form library (schema validation with zod)', 'Thư viện form (validate theo schema bằng zod)'),
+    requires: HAS_FRONTEND,
+    default: 'none',
+    defaults: [
+      { when: { 'frontend.framework': { in: ['nextjs', 'react-vite'] } }, value: 'react-hook-form' },
+      { when: { 'frontend.framework': { in: ['vue-vite', 'nuxt'] } }, value: 'tanstack-form' },
+    ],
+    hidden: 'none',
+    extra: ALL,
+    options: options(
+      IDS.forms,
+      {
+        'react-hook-form': ['React Hook Form', 'React Hook Form', { requires: { 'frontend.framework': { in: ['nextjs', 'react-vite', 'auto', 'other'] } } }],
+        'tanstack-form': ['TanStack Form', 'TanStack Form', { requires: { 'frontend.framework': { in: ['vue-vite', 'nuxt', 'auto', 'other'] } } }],
+      },
+      { t1: ['react-hook-form', 'tanstack-form'] },
+    ),
+  },
+  {
     field: 'mobile',
     kind: 'select',
     label: label('Mobile app', 'Ứng dụng mobile'),

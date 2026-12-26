@@ -23,7 +23,8 @@
       ],
       "state": [
         "none"
-      ]
+      ],
+      "forms": "none"
     },
     "mobile": "none",
     "data": {
@@ -127,6 +128,11 @@
       "evidence": []
     },
     "data.storage": {
+      "value": "none",
+      "confidence": "medium",
+      "evidence": []
+    },
+    "frontend.forms": {
       "value": "none",
       "confidence": "medium",
       "evidence": []

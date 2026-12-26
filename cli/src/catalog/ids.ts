@@ -14,6 +14,7 @@ export const IDS = {
   frontend: ['nextjs', 'react-vite', 'react-router', 'vue-vite', 'nuxt', 'angular', 'sveltekit', 'astro'],
   ui: ['tailwind', 'shadcn', 'mui', 'antd', 'chakra'],
   state: ['tanstack-query', 'tanstack-router', 'zustand'],
+  forms: ['react-hook-form', 'tanstack-form'],
   mobile: ['expo', 'flutter', 'native', 'kmp'],
   db: ['postgres', 'mysql', 'mongodb', 'sqlite', 'sqlserver', 'supabase', 'neon'],
   orm: [

@@ -31,9 +31,9 @@ describe.each([['nest-vue-pg', 'vue-vite'], ['nest-nuxt-pg', 'nuxt']])('preset %
   });
 
   // shadcn/ui is for React only, so the Vue presets list Tailwind alone.
-  it('differs from nest-react-pg only in the frontend framework and its UI library', () => {
+  it('differs from nest-react-pg only in the frontend framework, its UI and form libraries', () => {
     const base = loadPreset('nest-react-pg', { name: 'demo', lang: 'en' });
-    expect(loadPreset(name, { name: 'demo', lang: 'en' })).toEqual({ ...base, frontend: { ...base.frontend, framework, ui: ['tailwind'] } });
+    expect(loadPreset(name, { name: 'demo', lang: 'en' })).toEqual({ ...base, frontend: { ...base.frontend, framework, ui: ['tailwind'], forms: 'tanstack-form' } });
   });
 });
 

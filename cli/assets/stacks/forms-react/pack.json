@@ -1,0 +1,10 @@
+{
+  "target": "apps/web",
+  "package": {
+    "dependencies": {
+      "@hookform/resolvers": "7.0.29",
+      "react-hook-form": "7.94.0",
+      "zod": "4.6.7"
+    }
+  }
+}

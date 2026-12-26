@@ -1,0 +1,29 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+
+test('a blank title is explained next to the input, accessibly, and not sent', async ({ page }) => {
+  let posts = 0;
+  page.on('request', (request) => {
+    if (request.method() === 'POST') posts += 1;
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Add' }).click();
+  await expect(page.getByText('Enter a title.')).toBeVisible();
+  await expect(page.getByLabel('New item')).toBeFocused();
+  await expect(page.getByLabel('New item')).toHaveAttribute('aria-invalid', 'true');
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.filter(({ impact }) => impact === 'serious' || impact === 'critical')).toEqual([]);
+  expect(posts).toBe(0);
+});
+
+// The form must not let through what the API refuses, nor stop short of what it accepts.
+test('the API has the same limit of 200 characters as the form', async ({ page, request }) => {
+  await page.goto('/');
+  await expect(page.getByLabel('New item')).toHaveAttribute('maxlength', '200');
+  const create = (title: string) => request.post('/api/items', { data: { title } });
+  const stamp = `${Date.now()}`;
+  expect((await create(stamp.padEnd(200, 'x'))).status()).toBe(201);
+  const refused = (await create(stamp.padEnd(201, 'x'))).status();
+  expect(refused).toBeGreaterThanOrEqual(400);
+  expect(refused).toBeLessThan(500);
+});

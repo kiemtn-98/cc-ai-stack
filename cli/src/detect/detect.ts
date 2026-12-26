@@ -21,7 +21,7 @@ type Match = { field: string; id: string; dir: string; evidence: string; confide
 const FRAMEWORK_FIELDS = ['backend.framework', 'frontend.framework', 'mobile'];
 // Optional parts: the files were inspected, so finding nothing means there is none.
 const ABSENT_MEANS_NONE = [
-  'mobile', 'data.cache', 'data.queue', 'data.search', 'data.storage', 'aiFeatures', 'infra.iac',
+  'mobile', 'frontend.forms', 'data.cache', 'data.queue', 'data.search', 'data.storage', 'aiFeatures', 'infra.iac',
   'infra.observability', 'workflow.ci', 'workflow.unit', 'workflow.e2e', 'workflow.lint',
   'workflow.loadTest', 'workflow.commitHooks', 'workflow.dependencyBot', 'layout.tool',
 ];
