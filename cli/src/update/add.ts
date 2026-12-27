@@ -1,5 +1,5 @@
 // Decides what "add" would change. Only reads the project; apply.ts writes.
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseDocument } from 'yaml';
@@ -15,6 +15,7 @@ import { planScaffold } from '../scaffold/plan';
 import { BACKENDS } from '../scaffold/stacks';
 import { withCommands, type Generate } from '../scaffold/run';
 import { applyTemplates } from '../scaffold/templates';
+import { slotScript } from '../worktree/scripts';
 import type { Note } from './adopted';
 import { placeMigration } from './migrations';
 import type { Change } from './modules';
@@ -200,15 +201,43 @@ function planMerges(input: AddInput, managed: Managed): { items: Item[]; notes: 
   return { items, notes };
 }
 
+/** The dev scripts of these apps go through "scripts/slot.mjs". The API of the other backends reads its port itself. */
+function planSlotScripts(input: AddInput, managed: Managed): { items: Item[]; notes: Note[] } {
+  const items: Item[] = [];
+  const notes: Note[] = [];
+  if (!input.nextBuilt.includes('slots') || input.built.includes('slots')) return { items, notes };
+  const apps = ['web', ...(input.to.mobile === 'expo' ? ['mobile'] : []), ...(input.to.backend.framework === 'fastapi' ? ['api'] : [])];
+  for (const path of apps.map((app) => `apps/${app}/package.json`)) {
+    const text = readText(input.root, path);
+    if (text === undefined) continue;
+    let data: { scripts?: Record<string, string> };
+    try {
+      data = JSON.parse(text) as typeof data;
+    } catch (error) {
+      throw new Error(`${path}: ${(error as Error).message}`, { cause: error });
+    }
+    const dev = data.scripts?.dev;
+    if (dev === undefined) continue;
+    const next = slotScript(dev);
+    if (next === undefined) notes.push({ key: 'add.slotScript', values: { path, script: dev } });
+    if (next === undefined || next === dev) continue;
+    data.scripts!.dev = next;
+    const eol = text.includes('\r\n') ? '\r\n' : '\n';
+    items.push(rewrite(managed, path, text, `${JSON.stringify(data, null, 2)}\n`.replaceAll('\n', eol)));
+  }
+  return { items, notes };
+}
+
 export async function planAdd(input: AddInput): Promise<AddPlan> {
   const files = input.adopted ? await planAdopted(input) : { ...(await planFiles(input)), notes: [] };
   const managed = files.managed;
   const manifest = input.edit ? [manifestItem(input.root, managed, input.edit)] : [];
   const merges = planMerges(input, managed);
+  const scripts = planSlotScripts(input, managed);
   if (input.nextBuilt.length) managed.modules = input.nextBuilt;
   // The manifest goes last: a run that fails half way must not read as "already enabled" afterwards.
-  const items = [...files.items, ...merges.items, ...manifest];
-  return { items, managed, notes: [...files.notes, ...merges.notes], outdated: files.outdated };
+  const items = [...files.items, ...merges.items, ...scripts.items, ...manifest];
+  return { items, managed, notes: [...files.notes, ...merges.notes, ...scripts.notes], outdated: files.outdated };
 }
 
 /** Runs the mobile generator in a temporary directory and adds the new app to the plan. */
@@ -219,6 +248,13 @@ export async function planMobileApp(input: AddInput, plan: UpdatePlan, generate:
     mkdirSync(join(staging, 'apps'));
     for (const step of scaffold.steps.filter((s) => s.app === 'mobile')) await generate(step, join(staging, 'apps'));
     applyTemplates(staging, input.to, scaffold);
+    const manifest = join(staging, MOBILE_DIR, 'package.json');
+    if (input.nextBuilt.includes('slots') && existsSync(manifest)) {
+      const data = JSON.parse(readFileSync(manifest, 'utf8')) as { scripts?: Record<string, string> };
+      const dev = data.scripts?.dev;
+      if (dev !== undefined) data.scripts!.dev = slotScript(dev) ?? dev;
+      writeFileSync(manifest, `${JSON.stringify(data, null, 2)}\n`);
+    }
     const files = listFiles(staging)
       .map((path) => path.replaceAll('\\', '/'))
       .filter((path) => path.startsWith(MOBILE_DIR))

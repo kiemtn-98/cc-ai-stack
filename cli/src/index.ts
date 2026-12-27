@@ -13,6 +13,7 @@ import { remove } from './commands/remove';
 import { scaffold } from './commands/scaffold';
 import { statusline, statuslineState } from './commands/statusline';
 import { update } from './commands/update';
+import { worktree } from './commands/worktree';
 import { detectLang } from './i18n/i18n';
 import { loadManifest, MANIFEST_PATH } from './manifest/io';
 
@@ -41,7 +42,7 @@ Commands:
     --dry-run               Only show what would change
                             Exit code 2: some files have conflicts to resolve
   add [module] [id]       Add a part to an existing project; without a module, list them
-                            sentry | mobile expo | agent <id> | dependency-bot <renovate|dependabot> | deploy aws-ecs | auth self-jwt
+                            sentry | mobile expo | agent <id> | dependency-bot <renovate|dependabot> | deploy aws-ecs | auth self-jwt | slots
     --dir <path>            Project directory (default: the current one)
     --yes, --dry-run, --no-branch   As for update
   remove [dir]            Undo what init or adopt added
@@ -50,6 +51,12 @@ Commands:
   backlog sync [dir]      Create GitHub issues from docs/backlog.md (dry run unless --apply)
     --apply                 Create labels, milestones and issues for real
     --repo <owner/name>     Repository (default: from the backlog or the git remote)
+  worktree <new|adopt|list|remove> [name]
+                          Run several sessions at once: each worktree gets its own ports and databases
+    --from <ref>            new: where the branch starts (default: HEAD)
+    --branch <name>         new: the branch (default: feat/<name>)
+    --force                 remove: also with uncommitted changes, or when Docker fails
+    --yes                   remove: do not ask before deleting the databases of the worktree
   statusline <install|uninstall|status>
                           Show the current step and suggested model in the Claude Code status bar
     --project               Only for this project (.claude/settings.local.json), not for you everywhere
@@ -82,6 +89,8 @@ async function main(argv: string[]): Promise<number> {
       apply: { type: 'boolean' },
       repo: { type: 'string' },
       project: { type: 'boolean' },
+      from: { type: 'string' },
+      branch: { type: 'string' },
     },
   });
 
@@ -134,6 +143,18 @@ async function main(argv: string[]): Promise<number> {
   }
   if (positionals[0] === 'backlog' && positionals[1] === 'sync' && positionals.length <= 3) {
     return backlogSync({ dir: positionals[2] ?? values.dir, lang: values.lang, repo: values.repo, apply: values.apply });
+  }
+  if (positionals[0] === 'worktree' && positionals.length >= 2 && positionals.length <= 3) {
+    return worktree({
+      action: positionals[1],
+      name: positionals[2],
+      dir: values.dir,
+      lang: values.lang,
+      from: values.from,
+      branch: values.branch,
+      force: values.force,
+      yes: values.yes,
+    });
   }
   if (positionals[0] === 'statusline' && positionals.length === 2) {
     return statusline({

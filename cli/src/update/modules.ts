@@ -16,6 +16,7 @@ export const MODULES: Record<string, readonly string[]> = {
   agent: IDS.agent,
   'dependency-bot': IDS.dependencyBot,
   auth: ['self-jwt'],
+  slots: [],
 };
 
 export const usage = (): string[] =>
@@ -131,6 +132,12 @@ export function moduleChange(name: string, id: string, project: Project): Change
   const { workflow, infra, ai } = manifest;
 
   if (name === 'auth') return authChange(project);
+
+  // Ports and databases per worktree: files only, the manifest does not change.
+  if (name === 'slots') {
+    if (project.built.includes('slots')) return { kind: 'already' };
+    return codeChange(project, { kind: 'change', slug: 'slots', manifest, built: [...project.built, 'slots'] });
+  }
 
   if (name === 'sentry') {
     if (infra.observability === 'sentry') return { kind: 'already' };

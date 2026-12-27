@@ -1,6 +1,6 @@
 # Plan: Giai đoạn 6f — Chạy nhiều agent song song (worktree, tách cổng và DB)
 
-- **Trạng thái:** Đã duyệt 2026-12-14 (Q theo đề xuất, xem mục 7). Chưa triển khai
+- **Trạng thái:** Đã duyệt 2026-12-14 (Q theo đề xuất, xem mục 7). M1, M2 đã làm (mục 8); M3, M4 chưa
 - **Ngày tạo:** 2026-12-14
 - **Plan tổng:** [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md) (mục 7, giai đoạn 6)
 - **Cỡ task:** **L** — chạm mọi stack pack (compose, `.env.example`, Playwright, DB test), `update`, CI hằng đêm. Review độc lập ở mỗi mốc.
@@ -131,4 +131,36 @@ Còn mở: không.
 
 ## 8. Kết quả triển khai
 
-_Chưa triển khai._
+### M1–M2 (2026-12-27)
+
+**Đã làm:** lệnh `worktree new|adopt|list|remove`, sổ slot trong thư mục git chung, khối slot trong `.env`, module `add slots` (pack `slots`, `scripts/slot.mjs`, cổng e2e trong `playwright.config.ts`, script `dev`), CHANGELOG.
+
+**Khác với thiết kế ở mục 3:**
+
+- `slots` chỉ bật bằng `add slots`; `scaffold` không bật sẵn, nên dự án không chạy song song giữ nguyên script.
+- Plan cũ bỏ sót `pnpm dev`: web, Expo và API FastAPI không đọc cổng từ `.env` gốc, nên script `dev` của chúng đi qua `scripts/slot.mjs`. Ở slot 0 script chạy nguyên lệnh.
+- Tên compose project là `<tên thư mục>-<6 ký tự hash đường dẫn>-s<n>` và được lưu trong sổ: hai repo trùng tên không dùng chung volume.
+- Slot còn volume database của worktree cũ thì bị bỏ qua, kèm lệnh xoá.
+- Mỗi slot có `JWT_SECRET` riêng khi file đang dùng giá trị mặc định: cookie của `localhost` dùng chung giữa các cổng, nên slot này từng chấp nhận phiên của slot kia.
+- `.env.example` và `turbo.json` không đổi.
+
+**Kiểm thử:**
+
+| Loại | Kết quả |
+|---|---|
+| CLI | 1.679 test đạt (100%), coverage lines 98,2%, branches 91,9% |
+| Script | 36/36; `pnpm validate` đạt |
+| Project thật (NestJS, Next, Expo), 2 worktree cùng lúc | `test:e2e` 14/14 và `e2e` 22/22 mỗi bên; `pnpm dev` chạy đủ web, API, Metro trên cổng riêng |
+| Trình duyệt (Chrome, Playwright) | Database tách biệt; slot 2 không nhận phiên của slot 1; bấm đúp chỉ tạo một item |
+| Vite, Nuxt | `dev` ở slot 1 trả 200 trên cổng 3010 |
+| Review độc lập | 9 phát hiện, đã sửa cả 9, có test tái hiện |
+
+| Case | Trạng thái |
+|---|---|
+| C-WT-01 đến 09, 11 | Đạt |
+| C-WT-10 | Kiểm tay: Turbo dùng chung cache giữa worktree, `e2e` vẫn đúng cổng; không có test trong repo |
+| C-WT-12 | Chưa làm (M4) |
+
+**Chưa kiểm:** FastAPI chạy thật (máy không có `uv`, để CI ở M3), Windows.
+
+**Vận hành:** không có migration. Dự án muốn chạy song song: `add slots`, commit, rồi `worktree new` (worktree tách từ commit). Đăng nhập ở slot này làm slot kia trong cùng profile trình duyệt bị đăng xuất. Máy chỉ nên chạy 2–3 slot.
