@@ -36,7 +36,6 @@ Plan đã triển khai xong được xoá khỏi repo ngày 2026-12-27, vẫn c�
 
 | Việc | Ưu tiên | Ghi chú |
 |---|---|---|
-| Spring + Nuxt: `/api/docs` mở ra trang trắng | P2 | Lỗi có từ trước, thấy khi làm 6h: proxy của Nitro đi theo redirect sang `/api/swagger-ui/index.html` nên trình duyệt tải asset sai đường dẫn |
 | Pilot: đổi `data.storage: local` thành `local-volume` trong manifest | P2 | Làm ở repo pilot khi lên `0.15.0`; giá trị `local` làm `update` dừng |
 | Workflow sinh ra có `pipelineEnvs` chưa chạy trên GitHub Actions thật | P2 | Kiểm ở pilot khi lên `0.15.0` |
 | Sentry chưa gửi tới tài khoản thật; source map của mobile chưa được upload | P3 | |

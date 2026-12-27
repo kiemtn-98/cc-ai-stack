@@ -51,6 +51,8 @@ jobs:
           - { name: nest-nuxt-pg, preset: nest-nuxt-pg }
           - { name: fastapi-next-pg, preset: fastapi-next-pg }
           - { name: spring-next-pg, preset: spring-next-pg }
+          # Spring answers /api/docs with a redirect, which the proxy of Nuxt has to hand to the browser.
+          - { name: spring-nuxt-pg, preset: spring-next-pg, web: nuxt }
           # Not presets: Sentry in the Java api and the Vite web app, then CORS, Expo and Sentry next to Vue.
           - { name: spring-vite-sentry, preset: spring-next-pg, observability: sentry, web: react-vite }
           - { name: spring-vue-expo-sentry, preset: spring-next-pg, observability: sentry, web: vue-vite, mobile: expo }
