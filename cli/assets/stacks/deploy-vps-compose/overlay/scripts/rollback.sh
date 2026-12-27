@@ -13,7 +13,7 @@ current=$(cat .deploy/current 2>/dev/null || true)
 require_api_db_password__DEPLOY_AUTH_CHECK__
 
 exec 9> .deploy/lock
-flock -n 9 || die "a deploy is running"
+flock -n 9 || die "a deploy is running, or the daily backup (see .deploy/backup.log)"
 
 echo "==> rolling back ${current:-?} -> $previous (data untouched)"
 export IMAGE_TAG="$previous"

@@ -72,6 +72,8 @@ has_item made-before-the-upgrade
 add_item made-after-the-upgrade
 has_item made-after-the-upgrade
 [ "$(api_accounts)" = app_api ] || fail "the api does not connect as app_api only"
+# Dumps of the last release were readable by every user of the server.
+[ -z "$(ssh_vps "find $DEPLOY_PATH/backups -name '*.dump' ! -perm 600")" ] || fail "a dump is still readable by others"
 
 say "rollback to the last release"
 ssh_vps "cd $DEPLOY_PATH && bash scripts/rollback.sh"

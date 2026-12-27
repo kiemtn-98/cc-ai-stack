@@ -1,6 +1,7 @@
 # A stand-in for a small VPS: sshd + Docker, so the generated deploy scripts run exactly as they would on a server.
 FROM docker:dind
-RUN apk add --no-cache openssh-server bash curl rsync \
+# age and rclone for the backups; busybox-suid so that the deploy user has a crontab.
+RUN apk add --no-cache openssh-server bash curl rsync age rclone busybox-suid \
  && ssh-keygen -A \
  && adduser -D -s /bin/bash deploy \
  && addgroup deploy docker \

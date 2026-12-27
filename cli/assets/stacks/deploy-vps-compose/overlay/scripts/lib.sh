@@ -9,6 +9,27 @@ die() { echo "error: $*" >&2; exit 1; }
 
 # Reads KEY from .env without sourcing it (values may contain shell characters).
 env_get() { sed -n "s/^$1=//p" .env | tail -n 1; }
+# The same for a value that holds no spaces and no quotes of its own.
+env_value() { env_get "$1" | tr -d "\"' \t\r"; }
+
+# Whole hours since the last "backup.sh daily" that worked; nothing when there never was one.
+daily_backup_age() {
+  local last
+  last=$(cat .deploy/last-daily 2> /dev/null || true)
+  [[ $last =~ ^[0-9]+$ ]] || return 0
+  echo "$(( ($(date +%s) - last) / 3600 ))"
+}
+
+# Says so when the daily backup stopped, or was never turned on on a server that matters. Never fails a deploy.
+warn_daily_backup() {
+  local hours
+  hours=$(daily_backup_age)
+  if [ -n "$hours" ]; then
+    [ "$hours" -le 26 ] || echo "warning: the last daily backup finished $hours hours ago; see bash scripts/backup-cron.sh status" >&2
+  elif [ "$1" != dev ]; then
+    echo "warning: no daily backup has ever finished on this server; turn it on with bash scripts/backup-cron.sh install" >&2
+  fi
+}
 
 # The password of app_api, the database account of the API. It is put into a URL and an SQL string, hence the narrow
 # alphabet. The message never shows a value.

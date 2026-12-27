@@ -1,6 +1,6 @@
 # Pipeline for `vps-compose`
 
-`scaffold` generates the files (`docker-compose.prod.yml`, `Caddyfile`, `.env.prod.example`, `scripts/{deploy,backup,rollback,db-role,ci-deploy}.sh`, `.github/workflows/deploy.yml`) and `docs/runbook-deploy.md` with the commands and the one-time setup. `infra.md` records the project's own values and links to that runbook instead of copying it.
+`scaffold` generates the files (`docker-compose.prod.yml`, `Caddyfile`, `.env.prod.example`, `scripts/{deploy,backup,backup-cron,rollback,db-role,ci-deploy}.sh`, `.github/workflows/deploy.yml`) and `docs/runbook-deploy.md` with the commands and the one-time setup. `infra.md` records the project's own values and links to that runbook instead of copying it.
 
 One deploy path: `scripts/deploy.sh <env> <image-tag>` runs **on the server**; GitHub Actions calls it over ssh, and `dev-deploy` uses the same command. The agent never holds a production key.
 
@@ -11,6 +11,7 @@ One deploy path: `scripts/deploy.sh <env> <image-tag>` runs **on the server**; G
 5. Rollback changes the image only. Restoring data is a separate runbook step that needs the user's confirmation.
 6. Two database accounts: `app` owns the data and runs migrations, backups and restores; the API connects as `app_api`, which only reads and writes rows (`scripts/db-role.sh`). A restore goes through `db-role.sh restore`, not a plain `pg_restore`.
 7. Never `docker compose down -v`. The database port is never published; only the proxy listens on 80/443.
+8. Backups: every deploy dumps the database, and `scripts/backup-cron.sh install`, run once by the operator, adds a daily one. The copy off the server (`rsync` or `rclone`) is encrypted with an `age` public key; the operator keeps the secret key off the server. In `infra.md` write where the copies go, who holds the key, how a stopped backup is noticed (`BACKUP_PING_URL`), and that none of it is on until those steps are done.
 
 The web container is a Node server on port 3000 for Next.js and Nuxt, and nginx with static files on port 80 for React + Vite and Vue + Vite. Nuxt fixes `API_URL` when the image is built.
 

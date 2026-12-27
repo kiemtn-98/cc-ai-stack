@@ -21,7 +21,7 @@ server_environment=$(env_get DEPLOY_ENV | tr -d "\"' \t\r")
 require_api_db_password__DEPLOY_AUTH_CHECK__
 
 exec 9> .deploy/lock
-flock -n 9 || die "another deploy is running"
+flock -n 9 || die "another deploy is running, or the daily backup (see .deploy/backup.log)"
 
 stage=before
 on_error() {
@@ -67,3 +67,4 @@ health_check
 printf 'IMAGE_PREFIX=%s\nIMAGE_TAG=%s\n' "$IMAGE_PREFIX" "$tag" > .deploy/env
 echo "$tag" > .deploy/current
 echo "==> done: $tag"
+warn_daily_backup "$environment"

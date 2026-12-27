@@ -9,7 +9,15 @@ DEPLOY_ENV=
 DOMAIN=
 # Empty disables error reporting.
 SENTRY_DSN=__ENV_PROD_AUTH__
-# How many database dumps to keep in backups/.
+# How many database dumps of deploys and manual runs to keep in backups/.
 BACKUP_KEEP=7
-# Optional: copy each dump off the server with rsync, e.g. user@backup-host:/srv/backups/app/
+# How many daily dumps to keep, counted apart. Turn the daily backup on with: bash scripts/backup-cron.sh install
+BACKUP_KEEP_DAILY=14
+# Optional: copy each dump off the server. user@backup-host:/srv/backups/app/ (rsync),
+# or rclone:<remote>:<path> for S3, R2, B2 and others (set the remote up with rclone config).
 BACKUP_REMOTE=
+# The public key (age1...) that the copy off the server is encrypted with. Make the pair with age-keygen on your own
+# computer; the secret key never goes to the server. See "Backups" in docs/runbook-deploy.md.
+BACKUP_AGE_RECIPIENT=
+# Optional: a URL called after a daily backup that fully worked, e.g. of a healthchecks.io check.
+BACKUP_PING_URL=
