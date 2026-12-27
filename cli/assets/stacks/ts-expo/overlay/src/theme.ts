@@ -1,5 +1,5 @@
 // Colors of the app. Light and dark follow the device: change the values here, not in the components.
-// They match "src/styles/theme.css" of the web app, except "input": its border needs 3:1 against the background.
+// They match "src/styles/theme.css" of the web app. "input", the border of a field, needs 3:1 against the background.
 import { useColorScheme } from 'react-native';
 
 export const colors = {

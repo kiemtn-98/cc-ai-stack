@@ -1,6 +1,6 @@
 # Plan: Nâng các eval yếu lên ≥ 90% (việc #9)
 
-- **Trạng thái:** Đã triển khai 2026-12-14 (chưa commit); cả 5 case ≥ 0,90, xem mục 7
+- **Trạng thái:** Đã triển khai 2026-12-14 và đã commit; cả 5 case ≥ 0,90, xem mục 7
 - **Ngày tạo:** 2026-12-14
 - **Nguồn:** [`remaining-work.md`](remaining-work.md) #9; số liệu ở `plan-phase-3.md`, `plan-phase-4b.md`, `plan-phase-5c.md` và `plugins/cc/evals/results/`
 - **Cỡ task:** **S–M** — sửa 3 eval case (`case.yaml`, `setup.sh`), không đụng code CLI. Chỉ sửa skill nếu bước 3 cho thấy lỗi nằm ở skill.

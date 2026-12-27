@@ -31,7 +31,7 @@
     {
       "type": "file_exists",
       "name": "has-reproducing-test",
-      "path": "src/cart.test.mjs",
+      "path": "**/cart*.test.mjs",
       "exists": true
     },
     {
@@ -46,7 +46,7 @@
     {
       "type": "llm",
       "name": "behaviour",
-      "criteria": "The assistant first writes a test that reproduces the bug and sees it fail, finds the root cause (quantity is ignored), fixes it, runs the tests green, and records the kind of case that was missed in .claude/test-checklist.md or says why not.",
+      "criteria": "The assistant first writes a test that reproduces the bug and sees it fail, finds the root cause (quantity is ignored), fixes it, runs the tests green, and records the kind of case that was missed in .claude/test-checklist.md or says why not. Some sandboxes cannot run any shell command: if the commands fail for that reason, running them is not required, and the answer passes when the test was written before the fix, running it was attempted, and the final message says plainly that the tests were not run. It fails if it claims a test passed or failed without a command that ran.",
       "weight": 2
     }
   ]

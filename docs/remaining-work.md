@@ -40,10 +40,7 @@ Số của từng việc giữ nguyên vì các plan khác còn tham chiếu. Đ
 |---|---|---|
 | Khai báo môi trường nào deploy từ GitHub, và file nào dự án tự giữ khi `update` | P2 | Từ pilot. Đã merge (PR #135), pilot dùng được sau bản phát hành tới: [`plan-dev-only-deploy.md`](plan-dev-only-deploy.md) mục 11. Đo lại: chỉ xung đột khi bản mới sửa đúng đoạn dự án đã sửa, không phải mỗi lần |
 | Pilot: đổi `data.storage: local` thành `local-volume` trong manifest | P2 | Người dùng làm ở repo pilot, cùng lúc lên bản phát hành tới. Giá trị `local` không hợp lệ nên `update` dừng ngay |
-| `detect` để `data.db: auto` với dự án Java (driver `postgresql`) và Go dùng `gorm.io/driver/postgres` khi không có file compose | P3 | Thấy khi làm [`plan-upgrade-test-gaps.md`](plan-upgrade-test-gaps.md) |
-| Sửa eval `dev-bugfix-failing-test-first` (0,40 trên `main` lúc ghi) | P2 | Sandbox eval trên máy chạy không chạy được Bash |
 | 6i: thử giao diện và form Expo trên máy thật (MUI-20) | P1 | Code đã xong, xem [`plan-phase-6i-mobile-ui.md`](plan-phase-6i-mobile-ui.md) mục 8 và 9. Nên thử trước khi phát hành, gộp với I18N-22 trong một lần cầm thiết bị |
-| Viền ô nhập của web chỉ đạt 1,48:1 (cần 3:1) | P3 | Biến `--input` trong `theme.css`; thấy khi làm 6i |
 | F-03: backup VPS mã hoá, hằng ngày (đã code, chưa merge); còn thử cron Ubuntu và S3 thật | P2 | [`plan-backup-encrypt-schedule.md`](plan-backup-encrypt-schedule.md) BK-14 |
 | Spring: đo coverage branch trên JDK 25 rồi thêm limit `BRANCH` | P3 | [`plan-ci-artifact-coverage.md`](plan-ci-artifact-coverage.md) mục 8 |
 | Hook chặn xoá volume cho Cursor và Codex | P3 | Hiện chỉ Claude Code có hook |

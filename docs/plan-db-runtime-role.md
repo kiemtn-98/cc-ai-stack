@@ -1,6 +1,6 @@
 # Plan: API production không dùng tài khoản superuser của database (F-02)
 
-- **Trạng thái:** Đã triển khai 2026-12-26 trên branch `feat/db-runtime-role` (tách từ `fix/ci-artifact-coverage`), đã review độc lập
+- **Trạng thái:** Đã triển khai 2026-12-26 trên branch `feat/db-runtime-role` (tách từ `fix/ci-artifact-coverage`), đã review độc lập. Đã merge (PR #121), chưa phát hành
 - **Ngày tạo:** 2026-12-26
 - **Nguồn:** phát hiện F-02 ở [`plan-pilot-a7.md`](plan-pilot-a7.md) mục 8
 - **Cỡ task:** **M**, một PR, có review độc lập (đụng quyền database và đường deploy)

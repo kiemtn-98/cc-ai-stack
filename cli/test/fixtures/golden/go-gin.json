@@ -28,7 +28,7 @@
     },
     "mobile": "none",
     "data": {
-      "db": "auto",
+      "db": "postgres",
       "orm": "gorm",
       "cache": "none",
       "queue": "none",
@@ -104,9 +104,11 @@
       "evidence": []
     },
     "data.db": {
-      "value": "auto",
-      "confidence": "low",
-      "evidence": []
+      "value": "postgres",
+      "confidence": "medium",
+      "evidence": [
+        "go.mod: gorm.io/driver/postgres"
+      ]
     },
     "data.orm": {
       "value": "gorm",

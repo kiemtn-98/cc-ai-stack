@@ -3,6 +3,9 @@
 ## Unreleased
 
 ### Fixed
+- `cc` plugin and agent rules: after a bug fix the answer says whether the reproducing test was seen failing before the fix, or that it could not be run.
+- Web app of a new project: the border of an input field was hardly visible (1.48:1). It now has 3:1, in light and dark. `theme.css` belongs to the app, so `update` does not change it: in an existing project set `--input` to `oklch(0.63 0 0)` and, for dark, `oklch(1 0 0 / 36%)`.
+- `detect` and `adopt` find the database of Java and Go projects without a compose file.
 - VPS: database dumps in `backups/` could be read by every user of the server. They are now readable by the deploy user only, also those made before; a tool that reads them as another user needs another way.
 - VPS: enough deploys in one day removed the backups of the days before. Daily backups are now counted apart.
 - `scaffold` with Nuxt runs its generator up to three times, as the template download from GitHub fails now and then.

@@ -1,6 +1,6 @@
 # Plan: tách tài khoản database của API trên AWS
 
-- **Trạng thái:** Đã duyệt và triển khai 2026-12-27 (theo hai đề xuất ở mục 8), đã review độc lập; chưa chạy trên AWS thật
+- **Trạng thái:** Đã duyệt và triển khai 2026-12-27 (theo hai đề xuất ở mục 8), đã review độc lập; chưa chạy trên AWS thật. Đã merge (PR #137), chưa phát hành
 - **Ngày tạo:** 2026-12-27
 - **Nguồn:** [`plan-db-runtime-role.md`](plan-db-runtime-role.md) mục 1 (phần AWS để ngoài phạm vi), [`remaining-work.md`](remaining-work.md) mục 3
 - **Cỡ task:** **M**, một PR, bắt buộc review độc lập (đụng quyền database, IAM và đường deploy)

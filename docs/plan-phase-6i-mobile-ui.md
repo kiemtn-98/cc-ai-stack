@@ -1,6 +1,6 @@
 # Plan: Giai đoạn 6i — Giao diện và form cho mobile (Expo)
 
-- **Trạng thái:** Đã duyệt theo đề xuất (2026-12-27). P1 và P2 đã làm xong (mục 8, 9), chờ merge; MUI-20 chưa thử
+- **Trạng thái:** Đã duyệt theo đề xuất (2026-12-27). P1 và P2 đã làm xong (mục 8, 9), đã merge (PR #130, #131); MUI-20 chưa thử
 - **Ngày tạo:** 2026-12-27
 - **Plan tổng:** [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md) (giai đoạn 6)
 - **Liên quan:** [`plan-phase-6g-web-ui.md`](plan-phase-6g-web-ui.md) (bản web), [`plan-phase-6k-i18n.md`](plan-phase-6k-i18n.md), [`plan-phase-6-auth.md`](plan-phase-6-auth.md)

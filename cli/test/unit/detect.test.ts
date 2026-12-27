@@ -70,6 +70,40 @@ describe('detect', () => {
     expect(run(files).manifest.auth).toBe('auto');
   });
 
+  const dependency = (group: string, artifact: string) =>
+    `<dependency><groupId>${group}</groupId><artifactId>${artifact}</artifactId></dependency>`;
+
+  it.each([
+    [{ 'pom.xml': dependency('org.postgresql', 'postgresql') }, 'postgres'],
+    [{ 'build.gradle': "runtimeOnly 'org.postgresql:postgresql'" }, 'postgres'],
+    [{ 'build.gradle.kts': 'runtimeOnly("org.postgresql:r2dbc-postgresql")' }, 'postgres'],
+    [{ 'pom.xml': dependency('com.mysql', 'mysql-connector-j') }, 'mysql'],
+    [{ 'pom.xml': dependency('mysql', 'mysql-connector-java') }, 'mysql'],
+    [{ 'pom.xml': dependency('org.mariadb.jdbc', 'mariadb-java-client') }, 'mysql'],
+    [{ 'pom.xml': dependency('com.microsoft.sqlserver', 'mssql-jdbc') }, 'sqlserver'],
+    [{ 'pom.xml': dependency('org.xerial', 'sqlite-jdbc') }, 'sqlite'],
+    [{ 'pom.xml': dependency('org.springframework.boot', 'spring-boot-starter-data-mongodb') }, 'mongodb'],
+    [{ 'go.mod': 'module x\nrequire gorm.io/driver/postgres v1.6.0\n' }, 'postgres'],
+    [{ 'go.mod': 'module x\nrequire github.com/lib/pq v1.10.9\n' }, 'postgres'],
+    [{ 'go.mod': 'module x\nrequire gorm.io/driver/mysql v1.6.0\n' }, 'mysql'],
+    [{ 'go.mod': 'module x\nrequire github.com/go-sql-driver/mysql v1.9.0\n' }, 'mysql'],
+    [{ 'go.mod': 'module x\nrequire gorm.io/driver/sqlite v1.6.0\n' }, 'sqlite'],
+    [{ 'go.mod': 'module x\nrequire gorm.io/driver/sqlserver v1.6.0\n' }, 'sqlserver'],
+  ] as const)('[SF-02][SF-04] %j uses %s', (files, database) => {
+    const finding = run(files).fields['data.db']!;
+    expect(finding.value).toBe(database);
+    expect(finding.evidence.length).toBeGreaterThan(0);
+  });
+
+  it.each([
+    // The container for tests says nothing about the database of the app.
+    [{ 'pom.xml': dependency('org.testcontainers', 'postgresql') }],
+    // gin pulls the MongoDB driver in for its own use.
+    [{ 'go.mod': 'module x\nrequire (\n\tgithub.com/gin-gonic/gin v1.11.0\n\tgo.mongodb.org/mongo-driver/v2 v2.3.0 // indirect\n)\n' }],
+  ] as const)('[SF-03][SF-04] %j claims no database', (files) => {
+    expect(run(files).manifest.data.db).toBe('auto');
+  });
+
   it('[D-03] collects list fields', () => {
     const { manifest } = run({ 'package.json': deps('express', 'graphql', 'socket.io', 'react', 'vite', '@mui/material', 'zustand') });
     expect(manifest.backend.api).toEqual(['rest', 'graphql', 'realtime']);

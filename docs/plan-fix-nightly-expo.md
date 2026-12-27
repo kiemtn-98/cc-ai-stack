@@ -1,6 +1,6 @@
 # Plan: Sửa `scaffold-e2e` hằng đêm bị đỏ (issue #107)
 
-- **Trạng thái:** Đã duyệt 2026-12-26 (phương án B, 2 PR); đã code xong ở local, chưa push, chưa chạy CI
+- **Trạng thái:** Đã duyệt 2026-12-26 (phương án B, 2 PR); đã code và merge (PR #108, #109)
 - **Ngày tạo:** 2026-12-26
 - **Nguồn:** issue #107, workflow `scaffold-e2e` từ 2026-12-15 đến 2026-12-25
 - **Liên quan:** [`remaining-work.md`](remaining-work.md) #15, [`plan-phase-3c.md`](plan-phase-3c.md) (Expo), commit `8b16fac` (lần trước cùng loại lỗi)

@@ -1,6 +1,6 @@
 # Plan: Khai báo môi trường nào được deploy từ GitHub, và file nào dự án tự giữ
 
-- **Trạng thái:** Đã triển khai trên nhánh `feat/pipeline-envs` (2026-12-27), chờ merge PR. Kết quả ở mục 11
+- **Trạng thái:** Đã triển khai trên nhánh `feat/pipeline-envs` (2026-12-27), đã merge (PR #135), chưa phát hành. Kết quả ở mục 11
 - **Ngày tạo:** 2026-12-27
 - **Nguồn:** pilot A7 ([`plan-pilot-a7.md`](plan-pilot-a7.md)); [`remaining-work.md`](remaining-work.md) mục 3; phương án D bị hoãn trong [`plan-deploy-prod-guard.md`](plan-deploy-prod-guard.md)
 - **Cỡ task:** **M**, chạm pipeline deploy nên bắt buộc review độc lập
