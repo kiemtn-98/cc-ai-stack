@@ -10,6 +10,7 @@
 ### Added
 - `cc-ai-stack worktree new|adopt|list|remove`: several sessions work on one repository at once. Each worktree gets one of 9 slots, with its own ports, databases, compose project and local signing key; `remove` deletes its containers and database volumes after asking.
 - `cc-ai-stack add slots`: the dev servers (web, Expo, FastAPI) and the browser tests use the ports of the slot. Without a slot they behave as before. Signing in on one slot signs you out of another in the same browser profile, because `localhost` shares cookies between ports.
+- `cc` plugin: `dev-workflow` explains when to work in parallel and how to use the worktrees.
 - The Expo app has a small set of components (`src/components/ui`) with light and dark colors in `src/theme.ts`, an error screen, a 404 screen, and one way to call the API (`src/lib/api.ts`, with a 15 second limit). The list has a retry button and pull to refresh. Not run on a device. `add auth self-jwt` now needs these files: it refuses a mobile app generated before them.
 - Forms of the Expo app use React Hook Form and zod when `frontend.forms` is not `none`, with the schema of the web app; errors show next to the fields, on the sign-in screen too. About 0.9 MB more in the uncompressed Android bundle. New projects and `add mobile expo` only.
 - `cc` plugin and agent rules: `ui` covers Expo screens too.

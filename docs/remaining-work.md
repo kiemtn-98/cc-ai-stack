@@ -15,7 +15,8 @@ Số của từng việc giữ nguyên vì các plan khác còn tham chiếu. Đ
 | Đã merge vào `main`, chưa phát hành | 6g (UI, form), 6h (nền tảng backend), 6j (lưu file), 6k (P0–P3) |
 | Đang làm | Kiểm thử nâng cấp, `adopt`, `add` ([`plan-upgrade-test-gaps.md`](plan-upgrade-test-gaps.md)) |
 | 6a auth | Đã merge (PR #122–#127), chưa phát hành |
-| 6e metrics, 6f chạy song song | Plan đã duyệt, chưa viết code |
+| 6f chạy song song | Code đã xong, chờ merge và phát hành |
+| 6e metrics | Plan đã duyệt, chưa viết code |
 | Pilot A7 | Bản `dev` đã deploy lên server thật (2026-12-16); chưa đóng, xem [`plan-pilot-a7.md`](plan-pilot-a7.md) |
 | Chưa từng kiểm trên môi trường thật | AWS, EAS, Windows |
 
@@ -30,7 +31,6 @@ Số của từng việc giữ nguyên vì các plan khác còn tham chiếu. Đ
 | 4 | Đóng pilot A7 | **P1** | 0,5–1 | Có (server, dữ liệu) | Còn: rollback trên server, diễn tập khôi phục, chuyển phát hiện thành test hoặc việc theo dõi |
 | 7 | Chạy thật trên AWS sandbox theo `docs/aws-sandbox-checklist.md` | **P2** | 1–1,5 | Có (tài khoản AWS, ≈ 20 USD) | Chưa kiểm: quyền IAM `CreateDBSnapshot`, `id` của `aws_ecs_service`, `ecs wait`, RAM JVM trên Fargate |
 | 8 | Build thử trên EAS cho Expo | **P2** | 0,5 | Có (`EXPO_TOKEN`, thiết bị) | Cần bundle id và `EXPO_PUBLIC_API_URL` thật |
-| 11 | 6f — chạy song song (`cc-ai-stack worktree`) | **P3** | 4,5 | Không | Sau 6a vì cùng đụng compose/env |
 | 12 | 6e — `cc-ai-stack metrics` | **P3** | 2,5 | Không | Sau A7 để có dữ liệu thật |
 | 13 | Tag `v1.0` | **P3** | 0,1 | Có | Điều kiện: #4 đạt đủ tiêu chí |
 | 14 | Windows: `core.autocrlf=true`, `.gitattributes`, regex `\/` ở `documentFiles` của `session-start` | **P3** | 1 | Có (máy Windows) | README ghi "chưa hỗ trợ" |

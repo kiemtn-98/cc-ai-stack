@@ -11,6 +11,8 @@ on:
       - 'cli/src/scaffold/**'
       - 'cli/src/commands/scaffold.ts'
       - 'cli/src/commands/add.ts'
+      - 'cli/src/commands/worktree.ts'
+      - 'cli/src/worktree/**'
       - 'cli/src/commands/update.ts'
       - 'cli/src/commands/session.ts'
       - 'cli/src/update/**'
@@ -204,6 +206,101 @@ jobs:
           path: |
             ${{ runner.temp }}/scaffold.log
             ${{ runner.temp }}/app/apps/web/test-results
+          if-no-files-found: ignore
+
+  # C-WT-09, C-WT-10: two worktrees of one project run their tests and dev servers at the same time.
+  parallel:
+    name: parallel (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Expo too: Metro has a port of its own per slot.
+          - { name: nest-next-expo, preset: nest-next-expo-pg }
+          # The api whose dev script names its port, and the web app that does not read PORT.
+          - { name: fastapi-vite, preset: fastapi-next-pg, web: react-vite }
+          - { name: spring-nuxt, preset: spring-next-pg, web: nuxt }
+          - { name: gin-next, preset: gin-next-pg }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      # Keep in step with "uv" in cli/assets/stacks/versions.json.
+      - if: startsWith(matrix.preset, 'fastapi')
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.13.13'
+      # Keep in step with "java" in cli/assets/stacks/versions.json.
+      - if: startsWith(matrix.preset, 'spring')
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+      # The Maven wrapper downloads Maven from Maven Central on every run, and that download fails now and then.
+      # Cache the distribution; it changes only when the wrapper pins another Maven version.
+      - if: startsWith(matrix.preset, 'spring')
+        uses: actions/cache@v6
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('cli/assets/stacks/java-spring/overlay/_mvn/wrapper/maven-wrapper.properties') }}
+      # The parent POM and the dependencies also come from Maven Central, which answers 429 now and then.
+      # Cache the repository; the key follows the pom template, so another Spring Boot or dependency starts a new cache.
+      # A cache is saved only by a green run, so a partial download is never kept.
+      - if: startsWith(matrix.preset, 'spring')
+        uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository
+          key: maven-repository-${{ hashFiles('cli/assets/stacks/java-spring/overlay/pom.xml', 'cli/assets/stacks/java-spring/pack.json', 'cli/assets/stacks/sentry-spring/**') }}
+          restore-keys: maven-repository-
+      # Keep in step with "go" in cli/assets/stacks/versions.json. No cache: the project is generated in a temporary directory.
+      - if: startsWith(matrix.preset, 'gin')
+        uses: actions/setup-go@v6
+        with:
+          go-version: '1.27.5'
+      - name: Build the CLI
+        run: pnpm install --frozen-lockfile && pnpm build
+      - name: Generate two slots and run them together
+        env:
+          PRESET: ${{ matrix.preset }}
+          WEB: ${{ matrix.web }}
+        run: |
+          set -euo pipefail
+          cli="$PWD/cli/dist/index.js"
+          git config --global user.name ci
+          git config --global user.email ci@example.invalid
+          cd "$RUNNER_TEMP"
+          {
+            node "$cli" init app --preset "$PRESET" --yes --lang en
+            cd app
+            manifest=.claude-stack/project.yaml
+            if [ -n "$WEB" ]; then
+              sed -i "s/framework: nextjs/framework: $WEB/" "$manifest"
+              grep -q "framework: $WEB" "$manifest"
+              if [ "$WEB" = nuxt ]; then
+                sed -i 's/^  forms: react-hook-form$/  forms: tanstack-form/' "$manifest"
+                grep -q '^  forms: tanstack-form$' "$manifest"
+              fi
+            fi
+            node "$cli" scaffold
+            git add -A
+            git commit -qm scaffold
+            bash "$GITHUB_WORKSPACE/ci/parallel-slots.sh" "$PWD" "$cli"
+          } 2>&1 | tee "$RUNNER_TEMP/scaffold.log"
+      - name: Stop containers
+        if: always()
+        run: |
+          for w in "$RUNNER_TEMP"/app.wt/*; do
+            (cd "$w" 2>/dev/null && docker compose --profile test down -v) || true
+          done
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: parallel-${{ matrix.name }}
+          path: ${{ runner.temp }}/scaffold.log
           if-no-files-found: ignore
 
   # C-TF-01..07: the Terraform of an AWS project is checked with Terraform and OpenTofu, without an AWS account.

@@ -118,6 +118,7 @@ App có bộ component riêng (`src/components/ui`, viết bằng `StyleSheet`),
 | `doctor` | Kiểm tra công cụ và đăng nhập cần thiết |
 | `add [module] [id]` | Thêm Sentry, app Expo, agent khác hoặc dependency bot vào dự án đã có; không có module thì liệt kê. Cờ: `--dir`, `--dry-run`, `--yes`, `--no-branch` |
 | `update [dir]` | Đưa file do tool quản lý lên version này, giữ chỗ bạn đã sửa. Cờ: `--dry-run`, `--yes`, `--no-branch` |
+| `worktree <new\|adopt\|list\|remove> [tên]` | Chạy nhiều phiên cùng lúc, mỗi phiên một git worktree có cổng và database riêng (xem [Chạy song song](#chạy-song-song)). Cờ: `--from`, `--branch`, `--force`, `--yes` |
 | `statusline <install\|uninstall\|status>` | Hiện bước hiện tại và model gợi ý trên thanh trạng thái Claude Code (xem [Statusline](#statusline)). Cờ: `--project`, `--force`, `--dry-run`, `--yes` |
 | `remove` | Gỡ mọi thứ cc-ai-stack đã thêm (hỏi với file bạn đã sửa) |
 
@@ -229,6 +230,25 @@ cc · plan-phase-6-auth (Đã duyệt) → triển khai · sonnet ⚠ đang opus
 ```
 
 Hiện tài liệu mới nhất trong `docs/` kèm trạng thái, bước tiếp theo, model phù hợp, cảnh báo khi bạn đang dùng model khác, và nhánh git. Đây chỉ là gợi ý nhanh đọc từ header tài liệu; `/cc:next` vẫn là câu trả lời đầy đủ. Ngoài dự án cc-ai-stack chỉ hiện `model · nhánh`. `install` từ chối đè statusline bạn đang có (`--force` thì đè, sau khi sao lưu), `--project` chỉ áp dụng cho một dự án (`.claude/settings.local.json`), `statusline status` kiểm tra nó chạy được. Đây là cấu hình cá nhân nên `update` không đụng tới: sau khi nâng CLI hãy chạy lại `install` để cập nhật script. Trên Windows cần `node` trong PATH của Claude Code.
+
+## Chạy song song
+
+Với dự án do `scaffold` tạo, nhiều phiên (hoặc bạn và một agent) làm các task khác nhau cùng lúc được.
+
+```bash
+npx cc-ai-stack@latest add slots                 # một lần cho mỗi dự án, rồi commit
+npx cc-ai-stack@latest worktree new 12-login     # ../my-app.wt/12-login, nhánh feat/12-login, slot 1
+cd ../my-app.wt/12-login && pnpm install && pnpm db:up && claude
+npx cc-ai-stack@latest worktree list             # slot, cổng, nhánh, container
+npx cc-ai-stack@latest worktree remove 12-login  # hỏi lại, rồi xoá container, volume database và thư mục
+```
+
+Thư mục gốc là slot 0, giữ nguyên cổng. Slot `n` (1 đến 9) cộng `n × 10` vào mỗi cổng: web 3000, API 3001, database 5432 và 5433, test trình duyệt 3100 và 3101, Metro 8081. Slot được ghi vào `.env` của worktree, kèm compose project và khoá ký token riêng. `worktree adopt` cấp slot cho worktree do công cụ khác tạo, ví dụ của Claude Code.
+
+- Chỉ làm song song các task độc lập, và mỗi lúc chỉ một task tạo migration.
+- Trình duyệt dùng chung cookie của `localhost` giữa các cổng: đăng nhập ở slot này thì slot kia bị đăng xuất. Cần cả hai thì dùng profile trình duyệt thứ hai.
+- Một máy chỉ nên chạy 2–3 slot.
+- Chưa thử trên Windows.
 
 ## Stack hỗ trợ
 

@@ -31,6 +31,7 @@ The goal is the same quality with less input. Never skip a check to save.
 **Subagents.**
 - Use for a clean context or long read-only work, not small jobs, since each starts cold.
 - Give the file paths to read and require a structured report with a line cap (e.g. 30 to 40).
+- Sessions in parallel worktrees spend tokens side by side: each loads its own context. Worth it for independent tasks, not to split one task.
 
 ## Between steps and sessions
 

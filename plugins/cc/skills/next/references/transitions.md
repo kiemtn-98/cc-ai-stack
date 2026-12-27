@@ -50,6 +50,7 @@ The optional status line (`plugins/cc/statusline/steps.json`) repeats the comman
 | Implementation green, size M/L or risky | Independent review | sonnet (subagent runs opus) | No | `/cc:dev-review` |
 | Review done, or size S green | Exploratory browser test, then PR | sonnet | No | `/cc:dev-implement` |
 | PR open | Review and merge the PR (user) | — | — | — |
+| PR merged from a `cc-ai-stack worktree` | Remove the worktree and its databases (user, or with their agreement) | — | — | `cc-ai-stack worktree remove <task>` |
 | PR merged | Deploy | sonnet | Yes | `/cc:dev-deploy dev` |
 | Deploy done | Next task | opus | Yes | `/cc:next` or `/cc:dev-workflow #<issue>` |
 | Bug fixed and green | Back to the interrupted step, or PR | sonnet | No | — |

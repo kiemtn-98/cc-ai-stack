@@ -1,6 +1,6 @@
 ---
 name: dev-workflow
-description: General development flow from receiving a task to deploying it, adapting to each project's stack. Use when the user hands over a task, feature, change request or customer feedback that needs analysis, planning, implementation, testing or a PR, even if they only say "plan this feature", "implement", "lên plan", "làm REQ này", "bắt đầu triển khai". It sizes the task and routes to the matching dev-* skills. Not for plain questions or work that does not change system behaviour.
+description: General development flow from receiving a task to deploying it, adapting to each project's stack. Use when the user hands over a task, feature, change request or customer feedback that needs analysis, planning, implementation, testing or a PR, or asks to do several tasks in parallel, even if they only say "plan this feature", "implement", "lên plan", "làm REQ này", "bắt đầu triển khai". It sizes the task and routes to the matching dev-* skills. Not for plain questions or work that does not change system behaviour.
 ---
 
 # Development flow
@@ -77,7 +77,9 @@ Use them for a clean context, parallel work or restricted permissions. Each one 
 | Generating cases from several angles for size L | Business, security, data, regression |
 | Long exploratory browser testing | Keeps logs and snapshots out of the main context |
 
-Think hard before implementing in parallel, even with worktrees: only when parts are truly independent, since worktrees can still share ports, databases, build directories and caches.
+## Parallel work
+
+When asked to work on several tasks at once, or to set up sessions side by side, read `references/parallel.md` first.
 
 ## Opening the PR
 

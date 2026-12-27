@@ -118,6 +118,7 @@ The app has a few components of its own (`src/components/ui`, plain `StyleSheet`
 | `doctor` | Check required tools and logins |
 | `add [module] [id]` | Add Sentry, an Expo app, another agent or a dependency bot to an existing project; without a module, list them. Flags: `--dir`, `--dry-run`, `--yes`, `--no-branch` |
 | `update [dir]` | Bring the files this tool manages up to this version, keeping your edits. Flags: `--dry-run`, `--yes`, `--no-branch` |
+| `worktree <new\|adopt\|list\|remove> [name]` | Run several sessions at once, each in a git worktree with its own ports and databases (see [Parallel sessions](#parallel-sessions)). Flags: `--from`, `--branch`, `--force`, `--yes` |
 | `statusline <install\|uninstall\|status>` | Show the current step and suggested model in the Claude Code status bar (see [Status line](#status-line)). Flags: `--project`, `--force`, `--dry-run`, `--yes` |
 | `remove` | Remove everything cc-ai-stack added (asks about files you changed) |
 
@@ -229,6 +230,25 @@ cc · plan-phase-6-auth (Approved) → implement · sonnet ⚠ now opus · feat/
 ```
 
 It shows the newest document in `docs/` with its status, the next step, the model that suits it, a warning when you use another model, and the branch. It is a quick hint read from document headers; `/cc:next` stays the full answer. Outside a cc-ai-stack project it shows `model · branch`. `install` refuses to replace a status line you already have (`--force` does, after a backup), `--project` limits it to one project (`.claude/settings.local.json`), and `statusline status` checks that it runs. It is a personal setting, so `update` leaves it alone: run `install` again after upgrading to refresh the scripts. On Windows it needs `node` on the PATH of Claude Code.
+
+## Parallel sessions
+
+For a project made by `scaffold`, several sessions (or you and an agent) can work on different tasks at once.
+
+```bash
+npx cc-ai-stack@latest add slots                 # once per project, then commit
+npx cc-ai-stack@latest worktree new 12-login     # ../my-app.wt/12-login, branch feat/12-login, slot 1
+cd ../my-app.wt/12-login && pnpm install && pnpm db:up && claude
+npx cc-ai-stack@latest worktree list             # slots, ports, branches, containers
+npx cc-ai-stack@latest worktree remove 12-login  # asks, then deletes its containers, database volumes and directory
+```
+
+The main directory is slot 0 and keeps its ports. Slot `n` (1 to 9) adds `n × 10` to each: web 3000, API 3001, database 5432 and 5433, browser tests 3100 and 3101, Metro 8081. The slot is written to the `.env` of the worktree, with its own compose project and local signing key. `worktree adopt` gives a slot to a worktree another tool made, such as those of Claude Code.
+
+- Work in parallel only on independent tasks, and let one of them at a time create a migration.
+- Browsers share the cookies of `localhost` between ports: signing in on one slot signs you out of another. Use a second browser profile if that matters.
+- Two or three slots are enough for one machine.
+- Not tested on Windows.
 
 ## Supported stacks
 
