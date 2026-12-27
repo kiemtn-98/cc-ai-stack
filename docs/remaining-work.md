@@ -52,6 +52,7 @@ Số của từng việc giữ nguyên vì các plan khác còn tham chiếu. Đ
 | Đánh giá `.devin/rules/` (Windsurf đổi tên) và Antigravity CLI | P3 | [`plan-phase-6d-other-agents.md`](plan-phase-6d-other-agents.md) |
 | Kiểm `rm -sf db-test` trên Compose mới hơn | P3 | Trên v2.3.3 lần đầu chỉ dừng container |
 | Status line: lệnh tự viết bọc script của tool bị coi là của tool; repo reftable hiện nhánh `.invalid` | P3 | |
+| `[C-WEB-01]` thỉnh thoảng lỗi ở lượt e2e trên compose (xem `docs/plan-e2e-failure-trace.md`): chưa rõ nguyên nhân, chờ trace của lần lỗi tiếp theo | P2 | |
 
 ## 4. Thứ tự đề xuất
 

@@ -43,3 +43,31 @@ test('[C-NX-07] the nightly run checks the Expo versions in its own job and repo
   assert.match(job, /expo install --check/);
   assert.match(workflow, /needs: \[scaffold, deploy, upgrade, deploy-upgrade, expo-versions\]/);
 });
+
+// Runs "browser_tests" from the script with a fake pnpm that exits with `status`, after writing a page snapshot
+// the way Playwright does on a failure.
+function browserTests(status) {
+  const source = read('ci/exercise-project.sh').match(/^browser_tests\(\) \{\n[\s\S]*?\n\}$/m)?.[0] ?? '';
+  const dir = mkdtempSync(join(tmpdir(), 'e2e-'));
+  const script = `set -euo pipefail
+    ${source}
+    pnpm() { echo "pnpm $* $E2E_BASE_URL"; mkdir -p apps/web/test-results/case; echo "page snapshot" > apps/web/test-results/case/error-context.md; return ${status}; }
+    E2E_BASE_URL=http://stack browser_tests
+    echo went-on`;
+  const result = spawnSync('bash', ['-c', script], { cwd: dir, encoding: 'utf8' });
+  return { status: result.status, output: result.stdout };
+}
+
+test('[C-E2E-01] a failing browser test keeps its trace, prints the page and stops the run', () => {
+  assert.deepEqual(browserTests(1), { status: 1, output: 'pnpm e2e --trace=retain-on-failure http://stack\npage snapshot\n' });
+});
+
+test('[C-E2E-02] a passing browser test prints nothing more and the run goes on', () => {
+  assert.deepEqual(browserTests(0), { status: 0, output: 'pnpm e2e --trace=retain-on-failure http://stack\nwent-on\n' });
+});
+
+test('[C-E2E-03] the workflow uploads the traces of a failed run', () => {
+  const uploads = read('.github/workflows/scaffold-e2e.yml').match(/name: (scaffold|upgrade)-\$\{\{ matrix\.name \}\}\n +path: \|\n(?: +.*\n){2}/g) ?? [];
+  assert.equal(uploads.length, 2);
+  for (const upload of uploads) assert.match(upload, /\/app\/apps\/web\/test-results$/m);
+});

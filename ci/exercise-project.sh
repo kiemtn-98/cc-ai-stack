@@ -4,6 +4,13 @@
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/retry.sh"
 cd "$1"
+# A browser test that fails only now and then cannot be reproduced afterwards, so a failing run keeps the trace
+# (network, console, DOM) and prints what the page showed.
+browser_tests() {
+  pnpm e2e --trace=retain-on-failure && return
+  find apps/web/test-results -name error-context.md -exec cat {} + || true
+  return 1
+}
 # The secret scan of its CI must accept the record of the tool, which holds a hash next to names such as "auth".
 record=$(mktemp -d)
 mkdir "$record/.claude-stack"
@@ -45,9 +52,9 @@ fi
 pnpm db:up
 pnpm test:e2e
 retry 3 pnpm --filter web exec playwright install --with-deps chromium
-pnpm e2e
+browser_tests
 # Only the image build is retried: it downloads from outside, while a failing start is a real failure.
 retry 3 docker compose build
 docker compose up -d --build --wait
 curl --fail --retry 20 --retry-all-errors --retry-delay 2 http://localhost:3000/api/health
-E2E_BASE_URL=http://localhost:3000 pnpm e2e
+E2E_BASE_URL=http://localhost:3000 browser_tests
