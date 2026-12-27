@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.15.0
 
 ### Fixed
 - `cc` plugin and agent rules: after a bug fix the answer says whether the reproducing test was seen failing before the fix, or that it could not be run.

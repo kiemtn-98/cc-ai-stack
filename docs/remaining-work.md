@@ -12,8 +12,8 @@ Số của từng việc giữ nguyên vì các plan khác còn tham chiếu. Đ
 | Hạng mục | Trạng thái |
 |---|---|
 | Bản trên npm | `0.14.2` (CLI và plugin `cc`, phát hành 2026-12-15) |
-| Đã merge vào `main`, chưa phát hành | 6a (auth, PR #122–#127), 6f (chạy song song, PR #132, #133), 6g (UI, form), 6h (nền tảng backend), 6i (UI và form mobile, PR #130, #131), 6j (lưu file), 6k (P0–P3), kiểm thử nâng cấp (PR #128), khai báo môi trường deploy từ GitHub và `update.keep` (PR #135) |
-| Phát hành | **Đang hoãn** theo quyết định ngày 2026-12-26: gom thêm tính năng rồi ra một bản đầy đủ |
+| Vào bản `0.15.0` (đang chuẩn bị) | 6a (auth, PR #122–#127), 6f (chạy song song, PR #132, #133), 6g (UI, form), 6h (nền tảng backend), 6i (UI và form mobile, PR #130, #131), 6j (lưu file), 6k (P0–P3), kiểm thử nâng cấp (PR #128), khai báo môi trường deploy từ GitHub và `update.keep` (PR #135) |
+| Phát hành | `0.15.0` đang chuẩn bị (2026-12-27); chạy workflow `release` sau khi merge |
 | CI hằng đêm | Lần chạy theo lịch gần nhất (2026-12-26) fail ở `nest-nuxt-i18n`, một test đăng nhập trên trình duyệt. Sau đó đã merge PR #129 (sửa test chập chờn); cần xem lần chạy theo lịch kế tiếp |
 | 6e metrics | Plan đã duyệt, chưa viết code |
 | Pilot A7 | Bản `dev` đã deploy lên server thật (2026-12-16); chưa đóng, xem [`plan-pilot-a7.md`](plan-pilot-a7.md) |
@@ -26,7 +26,7 @@ Số của từng việc giữ nguyên vì các plan khác còn tham chiếu. Đ
 | # | Việc | Ưu tiên | Ngày | Cần người | Ghi chú |
 |---|---|---|---|---|---|
 | — | 6k: thử trên thiết bị | **P1** | chưa ước lượng lại | Có (thử số nhiều trên thiết bị, I18N-22) | Eval đã đạt 3/3 (2026-12-27), [`plan-phase-6k-i18n.md`](plan-phase-6k-i18n.md) mục 10.10 |
-| — | Phát hành bản tiếp theo | **Hoãn** | 0,25–0,5 | Có (duyệt environment `npm`, 2FA) | Một bản chung cho mọi phần đã merge, khi bạn thấy đủ tính năng. Số `0.15.0`–`0.17.0` trong các plan chỉ còn là dự kiến cũ |
+| — | Phát hành `0.15.0` | **P1** | 0,25–0,5 | Có (duyệt environment `npm`) | Theo [`releasing.md`](releasing.md). Số `0.15.0`–`0.17.0` trong các plan cũ chỉ là dự kiến |
 | 4 | Đóng pilot A7 | **P1** | 0,5–1 | Có (server, dữ liệu) | Còn: rollback trên server, diễn tập khôi phục, chuyển phát hiện thành test hoặc việc theo dõi |
 | 7 | Chạy thật trên AWS sandbox theo `docs/aws-sandbox-checklist.md` | **P2** | 1–1,5 | Có (tài khoản AWS, ≈ 20 USD) | Chưa kiểm: quyền IAM `CreateDBSnapshot`, `id` của `aws_ecs_service`, `ecs wait`, RAM JVM trên Fargate, tài khoản `app_api` trên RDS thật ([`plan-db-runtime-role-aws.md`](plan-db-runtime-role-aws.md), DA-18) |
 | 8 | Build thử trên EAS cho Expo | **P2** | 0,5 | Có (`EXPO_TOKEN`, thiết bị) | Cần bundle id và `EXPO_PUBLIC_API_URL` thật |
@@ -55,7 +55,7 @@ Số của từng việc giữ nguyên vì các plan khác còn tham chiếu. Đ
 1. Khi có server: đóng pilot A7 (#4), rồi quyết định `v1.0` (#13).
 2. Khi có điện thoại: thử MUI-20 và I18N-22 cùng lúc.
 3. #7, #8 khi có tài khoản.
-4. Phát hành một bản chung khi bạn thấy đủ tính năng.
+4. Chạy workflow `release` cho `0.15.0`.
 
 ## 5. Việc cần bạn quyết định
 
