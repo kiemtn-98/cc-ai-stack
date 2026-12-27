@@ -1,6 +1,6 @@
 # Plan: Giai đoạn 6k — Đa ngôn ngữ cho app web và mobile
 
-- **Trạng thái:** Đã duyệt 2026-12-15 theo đề xuất (Q1–Q6, mục 8); P0 và P1 đã triển khai 2026-12-26 (branch `feat/i18n-seam`, PR #117, đã review độc lập); P2 đã triển khai 2026-12-26 (branch `feat/i18n-web`, PR #118, đã review độc lập); P3 đã triển khai 2026-12-26 (branch `feat/i18n-mobile`, đã review độc lập, eval chưa chạy)
+- **Trạng thái:** Đã duyệt 2026-12-15 theo đề xuất (Q1–Q6, mục 8); P0 và P1 đã triển khai 2026-12-26 (branch `feat/i18n-seam`, PR #117, đã review độc lập); P2 đã triển khai 2026-12-26 (branch `feat/i18n-web`, PR #118, đã review độc lập); P3 đã triển khai 2026-12-26 (branch `feat/i18n-mobile`, đã review độc lập; eval đạt 2026-12-27, mục 10.10)
 - **Ngày tạo:** 2026-12-15
 - **Plan tổng:** [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md) (giai đoạn 6)
 - **Liên quan:** [`plan-phase-6g-web-ui.md`](plan-phase-6g-web-ui.md) (phải xong trước), [`plan-phase-6h-backend-foundation.md`](plan-phase-6h-backend-foundation.md) (định dạng lỗi), [`plan-phase-6-auth.md`](plan-phase-6-auth.md) (màn đăng nhập), 6i (giao diện mobile, chưa có plan)
@@ -420,3 +420,16 @@ Sau khi sửa: 5 dự án sinh mới (Next.js `vi` và chỉ `vi`, React `en`, V
 
 Sau khi sửa: CLI 1428/1428 đạt, coverage lines 98,46%; typecheck, lint, build, `validate.py` đạt. Bốn dự án web và một dự án Expo sinh mới đạt lint, typecheck, test; để trống một câu trong `vi.json` thì test fail ở cả năm. Ba eval chưa chạy.
 
+### 10.10 Eval (2026-12-27)
+
+Chạy bằng `claude plugin eval plugins/cc --ablation none --scaffold --allow-tools Write Edit --no-publish --case <case>`, một lượt mỗi case, tổng khoảng 1,00 USD (gồm một lượt chạy lại).
+
+| Mã | Case | Kết quả |
+|---|---|---|
+| I18N-40 | `architecture-languages-missing` | Lần đầu 80%: skill làm đúng, nhưng grader `manifest-unchanged` hỏng. Sửa grader, chạy lại: 100% |
+| I18N-41 | `ui-screen-translates` | 100% |
+| I18N-42 | `ui-screen-single-language` | 100% |
+
+- **Grader hỏng:** regex dùng `(?s)`, hợp lệ trong Python nhưng JavaScript báo lỗi. `scripts/validate.py` kiểm bằng Python nên không bắt được; nay đã chặn cờ đặt ở đầu regex, có test.
+- **Giới hạn:** một lượt mỗi case chưa cho biết độ ổn định. Eval không cấp `Bash`, nên code mà skill viết ra chưa được chạy.
+- **Còn mở ở 6k:** thử trên thiết bị (I18N-22).

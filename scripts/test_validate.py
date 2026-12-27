@@ -148,6 +148,10 @@ class EvalStructureTest(ValidateBase):
         self.edit_case(lambda d: d["graders"].append({"type": "regex", "name": "bad", "target": {"source": "file", "path": "x"}, "pattern": "("}))
         self.assert_fails("grader 'bad' pattern is not a valid regex")
 
+    def test_regex_with_a_python_only_inline_flag(self):
+        self.edit_case(lambda d: d["graders"].append({"type": "regex", "name": "bad", "target": {"source": "file", "path": "x"}, "pattern": "(?s)^a.*b"}))
+        self.assert_fails("grader 'bad' pattern starts with an inline flag")
+
     def test_invalid_tool_match_regex(self):
         self.edit_case(lambda d: d["graders"].append({"type": "tool_used", "name": "bad", "tool": "Bash", "min": 0, "input_match": "["}))
         self.assert_fails("grader 'bad' input_match is not a valid regex")
