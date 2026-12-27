@@ -4,7 +4,8 @@
  * An official generator, run with npx at the version pinned in assets/stacks/versions.json.
  * An argument ending in "@" is pinned from that file too, e.g. a template package.
  */
-export type Generator = { name: string; args: string[] };
+/** `retries`: how often to run it again when it fails, for a generator that downloads its template. */
+export type Generator = { name: string; args: string[]; retries?: number };
 
 /** The part of one app in the auth module (self-jwt). */
 export type AuthPart = {
@@ -418,6 +419,8 @@ export const WEBS: Record<string, WebPack> = {
     // No extra modules: the pack adds what the tests and the lint need.
     generator: {
       name: 'create-nuxt',
+      // Its template comes from raw.githubusercontent.com, which answers 503 now and then.
+      retries: 2,
       args: ['web', '--template', 'minimal', '--packageManager', 'pnpm', '--no-install', '--no-gitInit', '--no-shell', '-M', ''],
     },
     pack: 'ts-nuxt',

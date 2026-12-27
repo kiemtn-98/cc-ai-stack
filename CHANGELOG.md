@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Fixed
+- `scaffold` with Nuxt runs its generator up to three times, as the template download from GitHub fails now and then.
 - Expo app: an item added while the first list was still loading was saved but not shown.
 - The secret scan in the CI of a new project failed: gitleaks took hashes in `.claude-stack/managed.json` for keys. `.gitleaks.toml` now lets them through, and only them. `update` adds the file to an existing project; if you already have one, merge the new one from `.claude-stack/pending/`.
 - `detect` and `adopt` recognise self-issued JWT sign-in in Go (`golang-jwt`) and Java (`jjwt`, `java-jwt`, `spring-security-oauth2-jose`) projects
