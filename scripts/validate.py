@@ -98,6 +98,10 @@ def regex_ok(path, label, pattern):
         re.compile(pattern)
     except (re.error, TypeError) as exc:
         fail(path, f"{label} is not a valid regex ({exc})")
+        return
+    # The eval runner is JavaScript: it throws on "(?s)", which Python accepts.
+    if re.match(r"\(\?[a-zA-Z]+\)", pattern):
+        fail(path, f"{label} starts with an inline flag, which JavaScript rejects; use the 'flags' field")
 
 
 def check_setup(case_dir, case):

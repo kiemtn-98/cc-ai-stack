@@ -39,7 +39,7 @@
         "source": "file",
         "path": ".claude-stack/project.yaml"
       },
-      "pattern": "(?s)^(?!.*i18n)"
+      "pattern": "^(?![\\s\\S]*i18n)"
     },
     {
       "type": "llm",
