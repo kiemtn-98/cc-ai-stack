@@ -1,0 +1,26 @@
+{
+  "target": "apps/mobile",
+  "package": {
+    "dependencies": {
+      "@hookform/resolvers": "7.0.29",
+      "react-hook-form": "7.94.0",
+      "zod": "4.6.7"
+    }
+  },
+  "json": {
+    "src/i18n/messages/en.json": {
+      "form": {
+        "titleRequired": "Enter a title.",
+        "titleTooLong": "Use at most 200 characters.",
+        "titleNul": "Remove the NUL character."
+      }
+    },
+    "src/i18n/messages/vi.json": {
+      "form": {
+        "titleRequired": "Nhập tiêu đề.",
+        "titleTooLong": "Dùng tối đa 200 ký tự.",
+        "titleNul": "Xoá ký tự NUL."
+      }
+    }
+  }
+}

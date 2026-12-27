@@ -107,6 +107,49 @@ describe('AuthGate', () => {
     expect(screen.getByRole('button', { name: messages.auth.haveAccount })).toBeTruthy();
   });
 
+  it.each([
+    ['nothing', '', '', [messages.auth.emailRequired, messages.auth.passwordRequired]],
+    ['an address without "@"', 'me', 'long-enough', [messages.auth.emailInvalid]],
+  ])('shows next to the fields what is wrong with %s, and asks the API nothing', async (_, email, password, expected) => {
+    const { fetch } = server({});
+    await show();
+    await fireEvent.changeText(await screen.findByLabelText(messages.auth.email), email);
+    await fireEvent.changeText(screen.getByLabelText(messages.auth.password), password);
+    await press(messages.auth.signIn);
+    expect(screen.getAllByRole('alert')).toHaveLength(expected.length);
+    for (const text of expected) expect(screen.getByText(text)).toBeTruthy();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('asks a new password to be long enough, and forgets the errors when the field or the form changes', async () => {
+    const { fetch } = server({});
+    await show();
+    await screen.findByLabelText(messages.auth.email);
+    await press(messages.auth.noAccount);
+    await fireEvent.changeText(screen.getByLabelText(messages.auth.email), user.email);
+    await fireEvent.changeText(screen.getByLabelText(messages.auth.password), 'short');
+    await press(messages.auth.createAccount);
+    expect(screen.getByRole('alert')).toHaveTextContent(messages.auth.passwordHint);
+    await fireEvent.changeText(screen.getByLabelText(messages.auth.password), 'shorter');
+    expect(screen.queryByRole('alert')).toBeNull();
+    await press(messages.auth.createAccount);
+    await press(messages.auth.haveAccount);
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('drops the answer of the API once a field is wrong', async () => {
+    server({ login: 401 });
+    await show();
+    await fill();
+    await press(messages.auth.signIn);
+    await screen.findByText(messages.auth.invalid);
+    await fireEvent.changeText(screen.getByLabelText(messages.auth.password), '');
+    await press(messages.auth.signIn);
+    expect(screen.getByText(messages.auth.passwordRequired)).toBeTruthy();
+    expect(screen.queryByText(messages.auth.invalid)).toBeNull();
+  });
+
   it('sends nothing for an empty form, and one request when pressed twice', async () => {
     const { fetch } = server({ login: 200 });
     await show();

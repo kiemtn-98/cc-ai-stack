@@ -9,6 +9,7 @@ Expo (React Native) app. Run the commands from the repository root.
 
 - Colors are in `src/theme.ts`, light and dark, following the device. Write no color anywhere else.
 - Build screens from `src/components/ui` (`Screen`, `Text`, `Field`, `Button`, `Alert`, `Spinner`); add a component there when two screens need it.
+- With a form library (`frontend.forms`) a form uses React Hook Form and a zod schema, as `src/items/item-form.tsx` does.
 - Requests go through `api()` of `src/lib/api.ts`: 15 seconds at most, `ApiError` with the status, and the sign-in of the user when the app has it.
 - A screen that throws while it renders shows `src/components/error-screen.tsx`, which reports through `src/report-error.ts`. `src/app/+not-found.tsx` answers unknown addresses.
 

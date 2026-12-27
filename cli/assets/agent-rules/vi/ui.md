@@ -1,6 +1,6 @@
-# Màn hình của web app
+# Màn hình của app
 
-Dùng cho mọi task thêm hoặc sửa màn hình web. Giao diện giản dị, quen thuộc; màn sau phải giống màn trước.
+Dùng cho mọi task thêm hoặc sửa màn hình của web hoặc app Expo. Giao diện giản dị, quen thuộc; màn sau phải giống màn trước.
 
 Nếu task cần plan mà plan chưa được duyệt thì viết plan (`plan.md`) và không sửa code.
 
@@ -22,5 +22,14 @@ Nếu task cần plan mà plan chưa được duyệt thì viết plan (`plan.md
 - Đủ trạng thái đang tải, rỗng, lỗi và không có quyền.
 - Ô nhập có nhãn, thấy được focus, dùng được bằng bàn phím, đủ tương phản ở cả sáng và tối.
 - Không cuộn ngang ở 320 px.
+
+## App Expo
+
+- Dựng từ `src/components/ui` (`Screen`, `Text`, `Field`, `Button`, `Alert`, `Spinner`), màu lấy từ `useTheme()` của `src/theme.ts`; không viết màu trực tiếp, không thêm thư viện component hay styling.
+- File route trong `src/app` chỉ hiện một màn của `src/<tính năng>`.
+- Gọi API qua `api()` của `src/lib/api.ts`.
+- Danh sách dùng `FlatList`, có kéo để tải lại và nút thử lại khi lỗi.
+- Vùng bấm cao tối thiểu 44 pt, theo cỡ chữ của máy, có nhãn hoặc role; kết quả chỉ thấy trên màn hình thì cũng đọc cho screen reader (`AccessibilityInfo`).
+- Xem trên máy thật hoặc máy ảo ở cả sáng và tối khi có thể; không xem được thì nói rõ.
 
 Màn mới có ít nhất một test cho các trạng thái. Xem màn ở hai cỡ, cả sáng và tối. Ghi quyết định lâu dài về màu và bố cục vào `docs/ui.md`.

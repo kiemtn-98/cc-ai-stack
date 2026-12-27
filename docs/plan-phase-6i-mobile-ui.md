@@ -1,6 +1,6 @@
 # Plan: Giai đoạn 6i — Giao diện và form cho mobile (Expo)
 
-- **Trạng thái:** Đã duyệt theo đề xuất (2026-12-27). P1 đã làm xong (mục 8); P2 đang làm
+- **Trạng thái:** Đã duyệt theo đề xuất (2026-12-27). P1 và P2 đã làm xong (mục 8, 9), chờ merge; MUI-20 chưa thử
 - **Ngày tạo:** 2026-12-27
 - **Plan tổng:** [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md) (giai đoạn 6)
 - **Liên quan:** [`plan-phase-6g-web-ui.md`](plan-phase-6g-web-ui.md) (bản web), [`plan-phase-6k-i18n.md`](plan-phase-6k-i18n.md), [`plan-phase-6-auth.md`](plan-phase-6-auth.md)
@@ -189,4 +189,43 @@ Màn đăng nhập không dùng pack form, giống web: chỉ thêm lỗi cạnh
 - MUI-16: CI không có dòng `update` cho dự án có mobile; mới kiểm bằng test CLI (không file "tracked" nào nằm trong `apps/mobile/src`).
 
 **Vận hành:** không thêm biến môi trường, gói hay migration. App mobile sinh trước bản này không chạy được `add auth self-jwt`.
+
+## 9. Kết quả P2 (2026-12-27)
+
+**Đã làm:** pack `forms-expo` (React Hook Form + zod, `schema.ts` giống web), lỗi cạnh ô nhập ở form đăng nhập, skill `ui` thêm phần Expo và `references/screens-expo.md`, quy tắc agent `ui.md` và `workflow.md` (en, vi), eval `ui-screen-expo`, README hai bản, CHANGELOG, dòng CI `nest-next-expo-noforms`.
+
+**Khác với thiết kế:**
+
+- `forms: auto` (chưa quyết định) không sinh form, giống `none`.
+- Chữ của form nằm trong `pack.json` của `forms-expo`, nên app không có form thì không có khoá thừa.
+- Mô tả skill `ui` viết lại: bản sửa đầu làm skill được gọi ít hơn (hụt 5/12 lượt, `main` hụt 2/12); bản đang dùng đạt 12/12.
+- Sửa grader `regex` của `ui-screen-translates` và `ui-screen-single-language`: cú pháp `(?i)`, `(?s)` làm grader báo lỗi nên trước giờ không kiểm gì.
+
+**Kiểm thử:**
+
+| Loại | Kết quả |
+|---|---|
+| CLI | 1.618 test đạt (100%), coverage lines 98,5%, branches 92,9% |
+| Plugin và script | 364 test đạt |
+| Project có form, auth, Sentry, tiếng Việt | 117/117, lines 100%, branches 98,5%; lint, typecheck, `expo export`, `expo-doctor` 19/19 |
+| Project `forms: none` | 97/97, lines 100%, branches 96,9%; không có gói form nào |
+| Bundle Android (chưa nén) | Có Sentry: 4.768 kB không form, 5.660 kB có form (thêm khoảng 0,9 MB) |
+| Trình duyệt (Expo web, API thật) | Chrome và Playwright ở 320 px: lỗi từng ô khi tạo tài khoản, ô trống, bấm đúp một request, phím Enter, không cuộn ngang |
+| Review độc lập | 7 phát hiện, đã sửa cả 7 |
+
+**Eval** (`claude plugin eval`, model mặc định, judge haiku):
+
+| Case | Kết quả (3 lượt) |
+|---|---|
+| MSK-01 `ui-screen-expo` | 1,00 |
+| `ui-screen-translates`, `ui-screen-single-language` | 1,00 và 1,00 ở lượt đo thứ hai với mô tả mới; lượt đầu 1,00 và 0,87 |
+| `ui-waits-for-plan-approval` | 1,00 |
+| `ui-screen-uses-components` | 0,89 (judge fail 1 lượt) |
+| `ui-not-for-backend` | 0,83, bằng `main` |
+
+Judge chỉ đọc câu trả lời cuối, nên tiêu chí về code của `ui-screen-expo` được chuyển sang grader tất định.
+
+**Chưa kiểm:** MUI-20 (chưa thử trên máy Android hay iOS, gồm bàn phím, chuyển focus tới ô lỗi và việc máy cắt chuỗi dán dài hơn 200 ký tự).
+
+**Vận hành:** không thêm biến môi trường hay migration. App mới có thêm `react-hook-form`, `@hookform/resolvers`, `zod` khi `frontend.forms` khác `none`.
 
