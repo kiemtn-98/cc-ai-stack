@@ -56,6 +56,27 @@ resource "aws_secretsmanager_secret_version" "database_url" {
   secret_string_wo_version = var.db_password_version
 }
 
+# The account of the api, app_api, which reads and writes rows and nothing else (db-role.sh creates it). The key "url"
+# is the connection string of the api; "password" is what the db-role task sets. Neither is stored in the state.
+ephemeral "random_password" "api_db" {
+  length  = 32
+  special = false
+}
+
+resource "aws_secretsmanager_secret" "api_database_url" {
+  name                    = "${var.name}/${var.environment}/api-database-url"
+  recovery_window_in_days = local.protected ? 7 : 0
+}
+
+resource "aws_secretsmanager_secret_version" "api_database_url" {
+  secret_id = aws_secretsmanager_secret.api_database_url.id
+  secret_string_wo = jsonencode({
+    url      = "postgresql://app_api:${ephemeral.random_password.api_db.result}@${aws_db_instance.main.address}:${aws_db_instance.main.port}/${aws_db_instance.main.db_name}?sslmode=require"
+    password = ephemeral.random_password.api_db.result
+  })
+  secret_string_wo_version = var.api_db_password_version
+}
+
 # Filled by hand before the first deployment: "ignore_changes" keeps the value written in the console or the CLI.
 resource "aws_secretsmanager_secret" "sentry_dsn" {
   count                   = var.sentry ? 1 : 0
@@ -74,5 +95,5 @@ resource "aws_secretsmanager_secret_version" "sentry_dsn" {
 }
 
 locals {
-  secret_arns = concat([aws_secretsmanager_secret.database_url.arn], aws_secretsmanager_secret.sentry_dsn[*].arn__TF_AUTH_SECRET_ARNS__)
+  secret_arns = concat([aws_secretsmanager_secret.database_url.arn, aws_secretsmanager_secret.api_database_url.arn], aws_secretsmanager_secret.sentry_dsn[*].arn__TF_AUTH_SECRET_ARNS__)
 }

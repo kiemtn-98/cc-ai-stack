@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Deploys one release to one environment: snapshot of the database, new task definitions, migrations, services, health check.
+# Deploys one release to one environment: snapshot of the database, new task definitions, account of the api, migrations,
+# services, health check.
 # Used by .github/workflows/deploy.yml; also usable by hand with credentials for the environment.
 # Usage: bash scripts/aws-deploy.sh <environment> <image-tag>
 # The images <ECR_PREFIX>-api:<tag> and <ECR_PREFIX>-web:<tag> must already be in ECR (the workflow pushes them).
@@ -17,6 +18,12 @@ SNAPSHOT_KEEP=${SNAPSHOT_KEEP:-5}
 
 say "checking the images of $tag"
 require_images "$tag"__DEPLOY_AWS_AUTH_CHECK__
+
+# The api has its own database account, which "terraform apply" sets up. Without it the api would keep the owner account.
+if [ "$(database_secret_of "$NAME_PREFIX-api")" = "$(database_secret_of "$NAME_PREFIX-migrate")" ] \
+  || ! db_role_td=$(aws ecs describe-task-definition --task-definition "$NAME_PREFIX-db-role" --query taskDefinition.taskDefinitionArn --output text); then
+  die "the api still connects with the account that owns the database: run terraform apply for this environment first (docs/runbook-deploy.md, \"Database accounts\"); nothing was changed"
+fi
 
 say "recording the release that runs now"
 api_before=$(service_task_definition api); web_before=$(service_task_definition web)
@@ -40,24 +47,30 @@ api_td=$(register_with_image "$NAME_PREFIX-api" api "$(image_uri api "$tag")") |
 web_td=$(register_with_image "$NAME_PREFIX-web" web "$(image_uri web "$tag")") || die "could not register the web task definition; nothing changed"
 migrate_td=$(register_with_image "$NAME_PREFIX-migrate" migrate "$(image_uri api "$tag")") || die "could not register the migrate task definition; nothing changed"
 
-# 3. Migrations, in a one-off task on the network of the api service. The services still run the old release.
-say "running the migrations"
+# 3. The database: the account of the api, then the migrations, in one-off tasks on the network of the api service.
+# The services still run the old release.
 network=$(aws ecs describe-services --cluster "$ECS_CLUSTER" --services api --query 'services[0].networkConfiguration' --output json)
-run=$(aws ecs run-task --cluster "$ECS_CLUSTER" --task-definition "$migrate_td" --launch-type FARGATE --count 1 --network-configuration "$network" --output json)
-[ "$(echo "$run" | jq '.failures | length')" = 0 ] || die "could not start the migration task: $(echo "$run" | jq -c .failures); the services were not changed"
-task=$(echo "$run" | jq -r '.tasks[0].taskArn')
-task_id=${task##*/}
-# The waiter gives up after about 10 minutes; a migration can take longer, and it must never run twice at once.
-until aws ecs wait tasks-stopped --cluster "$ECS_CLUSTER" --tasks "$task"; do
-  [ "$(aws ecs describe-tasks --cluster "$ECS_CLUSTER" --tasks "$task" --query 'tasks[0].lastStatus' --output text)" != STOPPED ] || break
-  waited=$((${waited:-0} + 1))
-  [ "$waited" -lt "${MIGRATION_MAX_WAITS:-6}" ] || die "the migration task $task is still running after $((waited * 10)) minutes. It was NOT stopped: do not deploy again until it ends (aws ecs describe-tasks --cluster $ECS_CLUSTER --tasks $task). The services were not changed."
-  echo "the migration is still running; waiting"
-done
-exit_code=$(aws ecs describe-tasks --cluster "$ECS_CLUSTER" --tasks "$task" --query 'tasks[0].containers[0].exitCode' --output text)
+
+db_role() { # <prepare|enable> <what already happened>
+  local status=0
+  run_one_off "$db_role_td" db-role "$network" "{\"containerOverrides\":[{\"name\":\"db-role\",\"environment\":[{\"name\":\"ACTION\",\"value\":\"$1\"}]}]}" || status=$?
+  [ "$status" != 1 ] || die "could not start the db-role $1 task: $task_failures; $2 The services were not changed."
+  [ "$status" != 2 ] || die "the db-role $1 task $task is still running. It was NOT stopped: do not deploy again until it ends. $2 The services were not changed."
+  [ "$exit_code" = 0 ] && return
+  task_log db-role
+  die "the db-role $1 task failed (exit code $exit_code); $2 The services were not changed: the old release still runs. Full log: aws logs tail /ecs/$NAME_PREFIX/db-role --region $AWS_REGION"
+}
+
+say "preparing the database account of the api"
+db_role prepare "No migration ran."
+
+say "running the migrations"
+status=0
+run_one_off "$migrate_td" migrate "$network" || status=$?
+[ "$status" != 1 ] || die "could not start the migration task: $task_failures; the services were not changed"
+[ "$status" != 2 ] || die "the migration task $task is still running after $((${MIGRATION_MAX_WAITS:-6} * 10)) minutes. It was NOT stopped: do not deploy again until it ends (aws ecs describe-tasks --cluster $ECS_CLUSTER --tasks $task). The services were not changed."
 if [ "$exit_code" != 0 ]; then # a task that never ran its container has no exit code (None)
-  aws logs get-log-events --log-group-name "/ecs/$NAME_PREFIX/migrate" --log-stream-name "migrate/migrate/$task_id" --limit 50 \
-    --query 'events[].message' --output text 2>&1 | tail -n 50 || true
+  task_log migrate
   cat >&2 <<MSG
 error: the migration failed DURING the database migration (exit code $exit_code). The services were not changed: the old release still runs.
   Full log:  aws logs tail /ecs/$NAME_PREFIX/migrate --region $AWS_REGION
@@ -65,6 +78,9 @@ error: the migration failed DURING the database migration (exit code $exit_code)
 MSG
   exit 1
 fi
+
+say "enabling the database account of the api"
+db_role enable "The database was migrated."
 
 # 4. The services: api first, then web.
 say "updating the services"

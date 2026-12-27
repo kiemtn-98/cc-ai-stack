@@ -33,7 +33,10 @@
 ### Security (action needed on existing `vps-compose` projects)
 - The API of a deployed project no longer connects to PostgreSQL as `app`, which the image makes a superuser. It connects as `app_api`, which reads and writes rows and nothing else; migrations, backups and restores keep using `app`. The new `scripts/db-role.sh` creates and maintains the account during `deploy.sh` and `rollback.sh`. **Before the next deploy** add `API_DB_PASSWORD` to `.env` on each server (`openssl rand -hex 24`), after `cc-ai-stack update`; without it the deploy stops and changes nothing. Merge `docker-compose.prod.yml`, `scripts/` and `.env.prod.example` together. An API that creates or truncates tables, or refreshes a materialized view, is now refused: move that into a migration.
 - Restore with `bash scripts/db-role.sh restore backups/<file>.dump`. A plain `pg_restore` gives `app_api` back rights a migration revoked.
-- AWS is unchanged: there the API still shares the account of the migrations.
+
+### Security (action needed on existing `aws-ecs` projects)
+- The API no longer connects to RDS as the master user `app`. It connects as `app_api`, which reads and writes rows and nothing else; Terraform generates its password into a new secret, and each deploy runs a one-off `db-role` task before and after the migrations. After `update`, merge `infra/terraform/modules` and `scripts/` together, then `terraform apply` each environment: until then `aws-deploy.sh` stops before changing anything. Do not apply the new module with the old scripts. To rotate the new password later, also pass `api_db_password_version` in `envs/<env>/main.tf`, which `update` does not write (see "Database accounts" in the runbook). Not yet tried on a real AWS account.
+- A project whose API creates, alters or truncates tables, or refreshes materialized views, has to move that into a migration.
 
 Operation notes: apart from the `API_DB_PASSWORD` above, no action needed. `update` reports a conflict in `ci.yml` when the project changed or removed the upload step. A CLI of 0.14.x rejects `local-volume` and `seaweedfs`; use the version that comes with this release.
 

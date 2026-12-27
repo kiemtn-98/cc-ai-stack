@@ -249,8 +249,12 @@ describe('[M2] deploy pipeline of the AWS target', () => {
     const at = (text: string) => script.indexOf(text);
     expect(at('aws rds create-db-snapshot')).toBeGreaterThan(0);
     expect(at('aws rds create-db-snapshot')).toBeLessThan(at('register_with_image'));
-    expect(at('register_with_image')).toBeLessThan(at('aws ecs run-task'));
-    expect(at('aws ecs run-task')).toBeLessThan(at('update_service api'));
+    // The account of the api is prepared before the migration and enabled after it, before the services change.
+    expect(at('register_with_image')).toBeLessThan(at('db_role prepare'));
+    expect(at('db_role prepare')).toBeLessThan(at('run_one_off "$migrate_td"'));
+    expect(at('run_one_off "$migrate_td"')).toBeLessThan(at('db_role enable'));
+    expect(at('db_role enable')).toBeLessThan(at('update_service api'));
+    expect(at('run_one_off "$migrate_td"')).toBeGreaterThan(0);
     expect(at('update_service api')).toBeLessThan(at('update_service web'));
     expect(at('update_service web')).toBeLessThan(at('health_check'));
   });

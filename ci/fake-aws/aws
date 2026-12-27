@@ -2,7 +2,8 @@
 # A stand-in for the aws CLI (A5c): keeps a small state in $FAKE_AWS_DIR and logs every call to $FAKE_AWS_DIR/calls.log.
 # It understands only the calls scripts/aws-deploy.sh and scripts/aws-rollback.sh make, with the --query forms they use.
 # Failures to inject, as environment variables: FAKE_AWS_SNAPSHOT_FAIL, FAKE_AWS_SNAPSHOT_WAIT_FAIL, FAKE_AWS_RUNTASK_FAIL,
-# FAKE_AWS_STABLE_FAIL, FAKE_AWS_REGISTER_FAIL_FAMILY, FAKE_AWS_TASK_RUNNING (the migration never stops), FAKE_AWS_BREAKER (the service stays on the old task definition, as after a circuit-breaker rollback).
+# FAKE_AWS_PREPARE_FAIL, FAKE_AWS_ENABLE_FAIL (the db-role task exits with 1 in that step), FAKE_AWS_RUNTASK_FAIL_STEP and
+# FAKE_AWS_RUNNING_STEP (prepare or enable: that task cannot start, or never stops), FAKE_AWS_STABLE_FAIL, FAKE_AWS_REGISTER_FAIL_FAMILY, FAKE_AWS_TASK_RUNNING (the migration never stops), FAKE_AWS_BREAKER (the service stays on the old task definition, as after a circuit-breaker rollback).
 set -euo pipefail
 dir=${FAKE_AWS_DIR:?FAKE_AWS_DIR is not set}
 echo "$*" >> "$dir/calls.log"
@@ -26,9 +27,17 @@ not_found() { echo "An error occurred (NotFound) when calling the $operation ope
 td_file() {
   local ref=${1##*task-definition/} family revision
   family=${ref%%:*}
+  [ -d "$dir/td/$family" ] || not_found
   if [[ $ref == *:* ]]; then revision=${ref##*:}; else revision=$(ls "$dir/td/$family" | sort -n | tail -n 1); fi
   [ -f "$dir/td/$family/$revision" ] || not_found
   echo "$dir/td/$family/$revision"
+}
+
+# Whether the task started last is one that never stops.
+running() {
+  local kind
+  kind=$(cat "$dir/run-task.kind")
+  if [ "$kind" = migrate ]; then [ -n "${FAKE_AWS_TASK_RUNNING:-}" ]; else [ "${FAKE_AWS_RUNNING_STEP:-}" = "$kind" ]; fi
 }
 
 case "$service $operation" in
@@ -47,6 +56,9 @@ case "$service $operation" in
     case $query in
       taskDefinition.containerDefinitions\[0\].image) jq -r '.containerDefinitions[0].image' "$file" ;;
       taskDefinition) jq -c . "$file" ;;
+      taskDefinition.taskDefinitionArn) jq -r .taskDefinitionArn "$file" ;;
+      "taskDefinition.containerDefinitions[0].secrets[?name=='DATABASE_URL'].valueFrom")
+        jq -r '[.containerDefinitions[0].secrets[]? | select(.name == "DATABASE_URL") | .valueFrom][0] // "None"' "$file" ;;
       *) echo "fake aws: unsupported query $query" >&2; exit 2 ;;
     esac ;;
   "ecs register-task-definition")
@@ -58,12 +70,21 @@ case "$service $operation" in
     jq --arg arn "$(arn "$family" "$revision")" --argjson revision "$revision" '. + {taskDefinitionArn: $arn, revision: $revision}' "$input" > "$dir/td/$family/$revision"
     arn "$family" "$revision" ;;
   "ecs run-task")
-    if [ -n "${FAKE_AWS_RUNTASK_FAIL:-}" ]; then echo '{"tasks":[],"failures":[{"reason":"RESOURCE:FARGATE"}]}'; exit 0; fi
+    kind=migrate
+    [ -z "${flag[overrides]:-}" ] || kind=$(jq -r '.containerOverrides[0].environment[] | select(.name == "ACTION") | .value' <<< "${flag[overrides]}")
+    if { [ -n "${FAKE_AWS_RUNTASK_FAIL:-}" ] && [ "$kind" = migrate ]; } || [ "${FAKE_AWS_RUNTASK_FAIL_STEP:-}" = "$kind" ]; then echo '{"tasks":[],"failures":[{"reason":"RESOURCE:FARGATE"}]}'; exit 0; fi
     echo "${flag[network-configuration]}" > "$dir/run-task.network"
-    echo "${flag[task-definition]}" > "$dir/run-task.definition"
+    echo "$kind" > "$dir/run-task.kind"
+    echo "${flag[task-definition]}" > "$dir/run-task.$kind.definition"
     echo "{\"tasks\":[{\"taskArn\":\"arn:aws:ecs:us-east-1:$account:task/${flag[cluster]}/0123456789abcdef\"}],\"failures\":[]}" ;;
   "ecs describe-tasks")
-    if [ "$query" = 'tasks[0].lastStatus' ]; then if [ -n "${FAKE_AWS_TASK_RUNNING:-}" ]; then echo RUNNING; else echo STOPPED; fi; else cat "$dir/migrate_exit"; fi ;;
+    if [ "$query" = 'tasks[0].lastStatus' ]; then if running; then echo RUNNING; else echo STOPPED; fi; else
+      case $(cat "$dir/run-task.kind") in
+        prepare) echo "${FAKE_AWS_PREPARE_FAIL:-0}" ;;
+        enable) echo "${FAKE_AWS_ENABLE_FAIL:-0}" ;;
+        *) cat "$dir/migrate_exit" ;;
+      esac
+    fi ;;
   "ecs update-service")
     name=${flag[service]}
     if [ -z "${FAKE_AWS_BREAKER:-}" ]; then
@@ -73,7 +94,7 @@ case "$service $operation" in
   "ecs wait")
     case $waiter in
       services-stable) [ -z "${FAKE_AWS_STABLE_FAIL:-}" ] || { echo "Waiter ServicesStable failed: Max attempts exceeded" >&2; exit 255; } ;;
-      tasks-stopped) [ -z "${FAKE_AWS_TASK_RUNNING:-}" ] || { echo "Waiter TasksStopped failed: Max attempts exceeded" >&2; exit 255; } ;;
+      tasks-stopped) ! running || { echo "Waiter TasksStopped failed: Max attempts exceeded" >&2; exit 255; } ;;
       *) echo "fake aws: unsupported waiter $waiter" >&2; exit 2 ;;
     esac ;;
   "logs get-log-events") echo "Error: relation \"items\" already exists" ;;

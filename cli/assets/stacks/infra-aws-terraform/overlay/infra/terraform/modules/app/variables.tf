@@ -111,6 +111,12 @@ variable "db_password_version" {
   default     = 1
 }
 
+variable "api_db_password_version" {
+  description = "Raise it to rotate the password of app_api, the database account of the api, then deploy at once."
+  type        = number
+  default     = 1
+}
+
 variable "allow_plain_http" {
   description = "Allow a staging or prod environment without a domain, which serves plain HTTP. Meant for a first trial only."
   type        = bool

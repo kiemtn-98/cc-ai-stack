@@ -418,6 +418,11 @@ jobs:
       - name: Deploy scripts against a fake aws CLI
         if: (matrix.name == 'nest-next-aws' || matrix.name == 'spring-vite-aws' || matrix.name == 'gin-vite-aws') && matrix.tool == 'terraform'
         run: bash ci/aws-deploy-e2e.sh "$RUNNER_TEMP/app"
+      # The script of the db-role task against a real PostgreSQL, with an owner like the master user of RDS. Once is
+      # enough: the script is the same for every backend.
+      - name: Database account of the API on PostgreSQL
+        if: matrix.name == 'nest-next-aws' && matrix.tool == 'terraform'
+        run: bash ci/aws-db-role-e2e.sh "$RUNNER_TEMP/app"
 
   # C-E2E-UPD and C-E2E-ADD: a project changed in place has to keep working like a fresh one.
   # The steps are in ci/upgrade-project.sh, so that they can be run outside CI too.

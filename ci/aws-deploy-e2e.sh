@@ -40,13 +40,19 @@ seed() {
   rm -rf "$FAKE_AWS_DIR"; mkdir -p "$FAKE_AWS_DIR/svc"
   : > "$FAKE_AWS_DIR/calls.log"; : > "$FAKE_AWS_DIR/snapshots"; echo 0 > "$FAKE_AWS_DIR/migrate_exit"
   printf '%s\n' app-dev-api:bootstrap app-dev-web:bootstrap app-dev-api:t1 app-dev-web:t1 app-dev-api:t2 app-dev-web:t2 app-dev-api:t3 app-dev-web:t3 > "$FAKE_AWS_DIR/images"
-  local family container image
-  for family in api web migrate; do
+  local family container image secrets
+  local owner="arn:aws:secretsmanager:us-east-1:$account:secret:database-url"
+  for family in api web migrate db-role; do
     container=$family; image=$family
     [ "$family" = migrate ] && image=api
+    case $family in
+      api) secrets='[{"name":"JWT_SECRET"},{"name":"DATABASE_URL","valueFrom":"arn:aws:secretsmanager:us-east-1:'$account':secret:api-database-url:url::"}]' ;;
+      migrate) secrets='[{"name":"DATABASE_URL","valueFrom":"'$owner'"}]' ;;
+      *) secrets='[]' ;;
+    esac
     mkdir -p "$FAKE_AWS_DIR/td/app-dev-$family"
-    jq -n --arg family "app-dev-$family" --arg name "$container" --arg image "$ECR_PREFIX-$image:bootstrap" --arg arn "arn:aws:ecs:us-east-1:$account:task-definition/app-dev-$family:1" \
-      '{family: $family, taskDefinitionArn: $arn, revision: 1, status: "ACTIVE", cpu: "256", memory: "512", containerDefinitions: [{name: $name, image: $image, command: ["x"], secrets: [{name: "JWT_SECRET"}]}]}' \
+    jq -n --argjson secrets "$secrets" --arg family "app-dev-$family" --arg name "$container" --arg image "$ECR_PREFIX-$image:bootstrap" --arg arn "arn:aws:ecs:us-east-1:$account:task-definition/app-dev-$family:1" \
+      '{family: $family, taskDefinitionArn: $arn, revision: 1, status: "ACTIVE", cpu: "256", memory: "512", containerDefinitions: [{name: $name, image: $image, command: ["x"], secrets: $secrets}]}' \
       > "$FAKE_AWS_DIR/td/app-dev-$family/1"
   done
   for family in api web; do
@@ -76,7 +82,7 @@ say "C-DEP-01 first deploy: snapshot, wait, register, migrate, api, web, stable,
 seed
 deploy dev t1 > "$work/out.log" 2>&1 || { cat "$work/out.log"; fail "the first deploy failed"; }
 snapshot=$(line_of 'rds create-db-snapshot'); wait_snapshot=$(line_of 'rds wait db-snapshot-available'); register=$(line_of 'ecs register-task-definition')
-run_task=$(line_of 'ecs run-task'); api=$(line_of 'ecs update-service .*--service api'); web=$(line_of 'ecs update-service .*--service web')
+run_task=$(line_of 'ecs run-task .*task-definition/app-dev-migrate:'); prepare=$(line_of 'ecs run-task .*"prepare"'); enable=$(line_of 'ecs run-task .*"enable"'); api=$(line_of 'ecs update-service .*--service api'); web=$(line_of 'ecs update-service .*--service web')
 stable=$(line_of 'ecs wait services-stable' "$web")
 [ "$snapshot" -gt 0 ] && [ "$snapshot" -lt "$wait_snapshot" ] && [ "$wait_snapshot" -lt "$register" ] && [ "$register" -lt "$run_task" ] \
   && [ "$run_task" -lt "$api" ] && [ "$api" -lt "$web" ] && [ "$web" -lt "$stable" ] || { calls; fail "the calls are out of order"; }
@@ -85,9 +91,12 @@ stable=$(line_of 'ecs wait services-stable' "$web")
 [ "$(service_image web)" = "$ECR_PREFIX-web:t1" ] || fail "web does not run t1"
 [ "$(jq -r .desiredCount "$FAKE_AWS_DIR/svc/api.json")" = 2 ] || fail "the first deploy did not start DESIRED_COUNT tasks"
 jq -e '.awsvpcConfiguration.subnets == ["subnet-1"]' "$FAKE_AWS_DIR/run-task.network" > /dev/null || fail "the migration did not use the network of the api service"
-migrate_ref=$(sed 's/.*task-definition\///' "$FAKE_AWS_DIR/run-task.definition")
+migrate_ref=$(sed 's/.*task-definition\///' "$FAKE_AWS_DIR/run-task.migrate.definition")
 [ "$(jq -r '.containerDefinitions[0].image' "$FAKE_AWS_DIR/td/${migrate_ref%%:*}/${migrate_ref##*:}")" = "$ECR_PREFIX-api:t1" ] || fail "the migration does not run the api image of t1"
 snapshot_ids | grep -qx 'app-dev-predeploy-t1' || fail "no predeploy snapshot of t1"
+
+say "[DA-04] the account of the api is prepared before the migration and enabled before the services"
+[ "$register" -lt "$prepare" ] && [ "$prepare" -lt "$run_task" ] && [ "$run_task" -lt "$enable" ] && [ "$enable" -lt "$api" ] || { calls; fail "prepare, migration and enable are out of order"; }
 
 say "deploy t2, then C-DEP-05 rollback to the revision recorded before"
 deploy dev t2 > "$work/out.log" 2>&1 || { cat "$work/out.log"; fail "deploy t2 failed"; }
@@ -97,6 +106,8 @@ start=$(mark)
 rollback dev > "$work/out.log" 2>&1 || { cat "$work/out.log"; fail "the rollback failed"; }
 [ "$(service_image api)" = "$ECR_PREFIX-api:t1" ] && [ "$(service_image web)" = "$ECR_PREFIX-web:t1" ] || fail "the rollback did not go back to t1"
 ! calls | tail -n +"$((start + 1))" | grep -qE 'rds |ecs run-task' || fail "the rollback touched the database or ran a migration"
+[ "$(jq -r '[.containerDefinitions[0].secrets[] | select(.name == "DATABASE_URL")][0].valueFrom' "$FAKE_AWS_DIR/td/app-dev-api/$(jq -r '.taskDefinition | split(":") | last' "$FAKE_AWS_DIR/svc/api.json")")" = "arn:aws:secretsmanager:us-east-1:$account:secret:api-database-url:url::" ] \
+  || fail "[DA-09] the rollback lost the account of the api"
 rollback dev t2 > /dev/null 2>&1 || fail "rollback to a named tag failed"
 [ "$(service_image api)" = "$ECR_PREFIX-api:t2" ] || fail "rollback to t2 did not apply"
 rollback dev bootstrap > /dev/null 2>&1 && fail "rollback to the bootstrap placeholder was accepted"
@@ -110,6 +121,40 @@ grep -q 'DURING the database migration' "$work/out.log" || fail "the failure doe
 grep -q 'already exists' "$work/out.log" || fail "the migration log was not printed"
 ! calls | tail -n +"$((start + 1))" | grep -q 'ecs update-service' || fail "update-service was called after a failed migration"
 [ "$(service_image api)" = "$ECR_PREFIX-api:t1" ] || fail "the old release is no longer running"
+[ "$(calls | tail -n +"$((start + 1))" | grep -c '"enable"')" = 0 ] || fail "[DA-07] the account was enabled after a failed migration"
+
+say "[DA-05] before terraform apply has split the accounts, nothing changes"
+for missing in secret task; do
+  seed
+  if [ "$missing" = secret ]; then
+    jq --slurpfile m "$FAKE_AWS_DIR/td/app-dev-migrate/1" '(.containerDefinitions[0].secrets[] | select(.name == "DATABASE_URL")).valueFrom = $m[0].containerDefinitions[0].secrets[0].valueFrom' \
+      "$FAKE_AWS_DIR/td/app-dev-api/1" > "$work/td" && cp "$work/td" "$FAKE_AWS_DIR/td/app-dev-api/1"
+  else rm -rf "$FAKE_AWS_DIR/td/app-dev-db-role"; fi
+  if deploy dev t1 > "$work/out.log" 2>&1; then fail "a deploy without the split accounts was not refused ($missing)"; fi
+  grep -q 'terraform apply' "$work/out.log" || { cat "$work/out.log"; fail "$missing: the refusal does not say what to do"; }
+  ! calls | grep -qE 'create-db-snapshot|register-task-definition|run-task|update-service' || fail "$missing: something changed before the refusal"
+done
+
+say "[DA-06] [DA-08] the db-role task fails: the services are not changed"
+for step in PREPARE ENABLE; do
+  seed; deploy dev t1 > /dev/null 2>&1; start=$(mark)
+  if env "FAKE_AWS_${step}_FAIL=1" bash "$project/scripts/aws-deploy.sh" dev t2 > "$work/out.log" 2>&1; then fail "the deploy succeeded with a failing $step"; fi
+  grep -qi "db-role $step" "$work/out.log" || { cat "$work/out.log"; fail "$step: the failing step is not named"; }
+  ! calls | tail -n +"$((start + 1))" | grep -q 'ecs update-service' || fail "$step: the services were changed"
+  [ "$(service_image api)" = "$ECR_PREFIX-api:t1" ] || fail "$step: the old release is no longer running"
+  if [ "$step" = PREPARE ] && calls | tail -n +"$((start + 1))" | grep -q 'ecs run-task .*task-definition/app-dev-migrate:'; then fail "[DA-06] the migration ran after a failed prepare"; fi
+done
+
+say "[DA-06] [DA-08] the db-role task cannot start or never stops: the services are not changed"
+for step in prepare enable; do
+  for injected in FAKE_AWS_RUNTASK_FAIL_STEP FAKE_AWS_RUNNING_STEP; do
+    seed
+    if env "$injected=$step" MIGRATION_MAX_WAITS=2 bash "$project/scripts/aws-deploy.sh" dev t1 > "$work/out.log" 2>&1; then fail "the deploy succeeded with $injected=$step"; fi
+    case $injected in FAKE_AWS_RUNTASK_FAIL_STEP) expected="could not start the db-role $step task" ;; *) expected="the db-role $step task .* is still running" ;; esac
+    grep -q "$expected" "$work/out.log" || { cat "$work/out.log"; fail "$injected=$step: the failure is not reported"; }
+    ! calls | grep -q 'ecs update-service' || fail "$injected=$step: the services were changed"
+  done
+done
 
 say "a task definition cannot be registered: nothing changes, not even the services (one of three failing in the middle)"
 for family in app-dev-web app-dev-migrate; do
@@ -124,7 +169,8 @@ seed
 if FAKE_AWS_TASK_RUNNING=1 MIGRATION_MAX_WAITS=2 deploy dev t1 > "$work/out.log" 2>&1; then fail "the deploy succeeded while the migration still ran"; fi
 grep -q 'still running' "$work/out.log" || { cat "$work/out.log"; fail "a running migration is not reported as such"; }
 ! grep -q 'DURING the database migration' "$work/out.log" || fail "a running migration was reported as failed"
-[ "$(calls | grep -c 'ecs run-task')" = 1 ] || fail "the migration was started more than once"
+[ "$(calls | grep -c 'ecs run-task .*task-definition/app-dev-migrate:')" = 1 ] || fail "the migration was started more than once"
+! calls | grep -q '"enable"' || fail "the account was enabled while the migration ran"
 ! calls | grep -q 'ecs update-service' || fail "the services changed while the migration ran"
 
 say "the migration task cannot start"

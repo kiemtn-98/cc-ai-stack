@@ -80,6 +80,39 @@ register_with_image() {
   echo "$arn"
 }
 
+# The secret of DATABASE_URL in the latest task definition of a family.
+database_secret_of() {
+  aws ecs describe-task-definition --task-definition "$1" --query "taskDefinition.containerDefinitions[0].secrets[?name=='DATABASE_URL'].valueFrom" --output text
+}
+
+# Runs a one-off task of task definition $1 (container $2) on the network $3, with the container overrides $4 when given,
+# and waits for it. Sets task, task_id and exit_code (None when the container never ran). Returns 1 when it could not
+# start (the reasons are in task_failures) and 2 when it is still running after MIGRATION_MAX_WAITS waits of 10 minutes.
+# shellcheck disable=SC2034  # the callers read these variables
+run_one_off() {
+  local run waited=0 overrides=()
+  [ -z "${4:-}" ] || overrides=(--overrides "$4")
+  run=$(aws ecs run-task --cluster "$ECS_CLUSTER" --task-definition "$1" --launch-type FARGATE --count 1 --network-configuration "$3" "${overrides[@]}" --output json)
+  task_failures=$(echo "$run" | jq -c .failures)
+  [ "$task_failures" = '[]' ] || return 1
+  task=$(echo "$run" | jq -r '.tasks[0].taskArn')
+  task_id=${task##*/}
+  # The waiter gives up after about 10 minutes; a migration can take longer, and it must never run twice at once.
+  until aws ecs wait tasks-stopped --cluster "$ECS_CLUSTER" --tasks "$task"; do
+    [ "$(aws ecs describe-tasks --cluster "$ECS_CLUSTER" --tasks "$task" --query 'tasks[0].lastStatus' --output text)" != STOPPED ] || break
+    waited=$((waited + 1))
+    [ "$waited" -lt "${MIGRATION_MAX_WAITS:-6}" ] || return 2
+    echo "the task of $2 is still running; waiting"
+  done
+  exit_code=$(aws ecs describe-tasks --cluster "$ECS_CLUSTER" --tasks "$task" --query 'tasks[0].containers[0].exitCode' --output text)
+}
+
+# The last lines of the log of the one-off task of container $1.
+task_log() {
+  aws logs get-log-events --log-group-name "/ecs/$NAME_PREFIX/$1" --log-stream-name "$1/$1/$task_id" --limit 50 \
+    --query 'events[].message' --output text 2>&1 | tail -n 50 || true
+}
+
 # Points a service at a task definition. A service Terraform created has zero tasks: the first deploy starts DESIRED_COUNT.
 update_service() {
   local count

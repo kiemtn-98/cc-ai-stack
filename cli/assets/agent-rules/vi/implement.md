@@ -25,7 +25,7 @@ Chỉ làm khi người dùng đã yêu cầu triển khai. Đọc plan, ma tr�
 
 - Dùng database và port riêng cho test. Không bao giờ ghi vào database có dữ liệu thật.
 - Dùng dữ liệu giả có tiền tố dễ nhận ra và dọn sau khi xong.
-- API đã deploy bằng `vps-compose` kết nối bằng `app_api`, chỉ đọc và ghi dòng dữ liệu: đổi cấu trúc thì làm trong migration, và migration nhắc tới `app_api` phải kiểm role đó tồn tại (local và CI không có).
+- API đã deploy (`vps-compose` hoặc `aws-ecs`) kết nối bằng `app_api`, chỉ đọc và ghi dòng dữ liệu: đổi cấu trúc thì làm trong migration, và migration nhắc tới `app_api` phải kiểm role đó tồn tại (local và CI không có).
 - Không xoá volume Docker hay reset database khi người dùng chưa đồng ý cho đúng lệnh đó. Dọn sau test thì chỉ gỡ container test (xem `workflow.md`).
 - Không in secret, không dùng tài khoản thật.
 

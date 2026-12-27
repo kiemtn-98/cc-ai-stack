@@ -1,4 +1,6 @@
 // "update" and "add" for the AWS target (phase 5a, M3): C-UPD-01 and C-ADD-01.
+import { rmSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { add } from '../../src/commands/add';
 import { adopt } from '../../src/commands/adopt';
@@ -35,6 +37,7 @@ const addDeploy = (root: string) => add({ dir: root, lang: 'en', yes: true, modu
 describe('ownership of the Terraform files', () => {
   it.each([
     ['infra/terraform/modules/app/ecs.tf', 'tracked'],
+    ['infra/terraform/modules/app/db-role.sh', 'tracked'],
     ['infra/terraform/bootstrap/main.tf', 'tracked'],
     ['infra/terraform/.tflint.hcl', 'tracked'],
     ['scripts/aws-deploy.sh', 'tracked'],
@@ -66,6 +69,24 @@ describe('[C-UPD-01] update of an AWS project', () => {
     expect(text()).toContain('terraform plan');
     // The environments are recorded once and never again as the tool's own.
     expect(managedOf(root).generator.version).not.toBe('0.9.0');
+  });
+
+  it('[DA-17] brings the database account of the api to a project made before it, without touching the environments', async () => {
+    const root = await project({ manifest: aws() });
+    const latest = { script: read(root, 'infra/terraform/modules/app/db-role.sh'), deploy: read(root, 'scripts/aws-deploy.sh') };
+    // A project of an earlier version: no db-role script, and a deploy script without the two steps.
+    asOlder(root, 'scripts/aws-deploy.sh', (c) => c.replace(/^db_role (prepare|enable) .*$/gm, ''));
+    const record = managedOf(root);
+    delete record.files['infra/terraform/modules/app/db-role.sh'];
+    write(root, '.claude-stack/managed.json', JSON.stringify(record, null, 2));
+    rmSync(join(root, 'infra/terraform/modules/app/db-role.sh'));
+    const env = read(root, 'infra/terraform/envs/dev/main.tf');
+    commit(root);
+
+    expect(await update({ dir: root, lang: 'en', yes: true })).toBe(0);
+    expect(read(root, 'infra/terraform/modules/app/db-role.sh')).toBe(latest.script);
+    expect(read(root, 'scripts/aws-deploy.sh')).toBe(latest.deploy);
+    expect(read(root, 'infra/terraform/envs/dev/main.tf')).toBe(env);
   });
 
   it('says nothing about Terraform when no Terraform file changes', async () => {

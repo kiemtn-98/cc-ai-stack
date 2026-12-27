@@ -49,7 +49,35 @@ On a plan without environments there is one set of repository variables, so GitH
 {{/if}}- Manual run: Actions, `deploy`, "Run workflow", choose the environment.
 - By hand: with credentials for the environment and its variables exported, `bash scripts/aws-deploy.sh <env> <image-tag>`. The images must already be in ECR. Every environment has its own repositories, so {{#if prodByHand}}for `prod` by hand {{/if}}log in (`aws ecr get-login-password | docker login --username AWS --password-stdin <registry>`), then `docker build --platform linux/amd64 --provenance=false -f apps/api/Dockerfile -t <ECR_PREFIX>-api:<image-tag> .` and `docker push`, and the same with `apps/web/Dockerfile` for `-web` (add the `--build-arg` values that `deploy.yml` passes).
 
-The script: checks the images, **takes an RDS snapshot** (`<name>-<env>-predeploy-<tag>`) and waits for it, registers new task definitions (only the image changes), **runs the migrations in a one-off task** and stops if they fail, updates `api` then `web`, waits until they are stable, and checks `/api/health` and the home page. It keeps the 5 newest `predeploy` snapshots and never deletes automatic snapshots or yours.
+The script: checks the images, **takes an RDS snapshot** (`<name>-<env>-predeploy-<tag>`) and waits for it, registers new task definitions (only the image changes), **prepares the database account of the API**, **runs the migrations in a one-off task** and stops if they fail, **enables the account**, updates `api` then `web`, waits until they are stable, and checks `/api/health` and the home page. It keeps the 5 newest `predeploy` snapshots and never deletes automatic snapshots or yours.
+
+## Database accounts
+
+| Account | Used by | May |
+|---|---|---|
+| `app` | the migrations and the `db-role` task | everything in the database; it owns the tables |
+| `app_api` | the API | read, add, change and delete rows; nothing else |
+
+Terraform generates both passwords into Secrets Manager (`database-url` and `api-database-url`); nobody types them. The database is only reachable from the tasks, so each deploy runs the one-off `db-role` task (`infra/terraform/modules/app/db-role.sh`) before the migrations (create the account, grant it the data) and after them (set the password, let it log in, sign in once to check). If either fails, the services are not changed. Log: `aws logs tail /ecs/<NAME_PREFIX>/db-role`.
+
+- Schema changes go in a migration: the API cannot create, alter, drop or truncate a table, or refresh a materialized view.
+- A table the API may only add to: `REVOKE UPDATE, DELETE ON <table> FROM app_api` in its migration. The account does not exist on a developer machine or in CI, so guard it: `DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'app_api') THEN REVOKE UPDATE, DELETE ON <table> FROM app_api; END IF; END $$;`
+- A snapshot holds the accounts and their rights, but the two secrets hold the address of the database: see "Backup and restore" below.
+
+**An environment made before `app_api`** (after `cc-ai-stack update`):
+
+1. Merge the Terraform module and `scripts/` together. The next deploy stops with a message and the old release keeps running.
+2. `terraform plan`, check that the database is not replaced, then `terraform apply`.
+3. Deploy again. It creates `app_api`, grants it the existing data and moves the API to it. Do `dev` first.
+4. `update` never writes to `envs/`, so to be able to rotate the password of `app_api` later, add this to `envs/<env>/main.tf`, `api_db_password_version = var.api_db_password_version` to its `module "app"` block, and the value to `terraform.tfvars`. Without these lines the value in `terraform.tfvars` is ignored (Terraform only warns):
+   ```hcl
+   variable "api_db_password_version" {
+     type    = number
+     default = 1
+   }
+   ```
+
+Do not apply the new module while `scripts/aws-deploy.sh` is the old one: the old script would start an API whose account does not exist yet. To go back to one account, revert the module, apply, and deploy with the old script; `app_api` stays in the database until you drop it. The apply removes the secret the running API reads, so **deploy at once**: until then a task that starts fails. Outside `dev` the removed secret keeps its name for 7 days; to apply the new module again within that time, first `aws secretsmanager restore-secret --secret-id <name>/<env>/api-database-url` and `terraform import module.app.aws_secretsmanager_secret.api_database_url <its ARN>`.
 
 ## Check after deploying
 
@@ -84,15 +112,15 @@ When sign-in is added to a project that already runs, `terraform apply` every en
 {{/if}}## Backup and restore
 
 - Each deploy snapshots the database first. RDS also keeps automatic backups (7 days).
-- Restore **replaces the data**: do it only after confirming with the owner. A snapshot restores into a **new** instance (`aws rds restore-db-instance-from-db-snapshot`), then you point the environment at it; do not restore over the live one. Try it with a scratch instance before you need it, and write the date in `docs/infra.md`.
+- Restore **replaces the data**: do it only after confirming with the owner. A snapshot restores into a **new** instance (`aws rds restore-db-instance-from-db-snapshot`), then you point the environment at it; do not restore over the live one. The new instance has another address: change it in **both** secrets, `database-url` and `api-database-url` (the `db-role` task refuses two different databases), then deploy, which also sets the current password of `app_api` in the restored data. A snapshot taken before `app_api` existed gets the account at that deploy. Try it with a scratch instance before you need it, and write the date in `docs/infra.md`.
 - Never run `terraform destroy` on `staging` or `prod`: the database has `deletion_protection` and `prevent_destroy` on purpose. For `dev`, turn `deletion_protection` off in `terraform.tfvars`, apply, then destroy.
 
 ## Changing the infrastructure
 
 - Always read `terraform plan`. A change to the module can **replace** resources (the database, the load balancer): look for `-/+` and `must be replaced`.
-- The password of the database is not in the Terraform state (write-only attributes). To rotate it, raise `db_password_version` in `terraform.tfvars` and apply; the services read the new `DATABASE_URL` at their next start.
+- The passwords of the database are not in the Terraform state (write-only attributes). To rotate the one of `app`, raise `db_password_version` in `terraform.tfvars` and apply. To rotate the one of `app_api`, raise `api_db_password_version`, apply, and **deploy at once**: until the deploy has set the new password, an API task that starts cannot sign in, and from then until the new tasks run, the old ones cannot open new connections. Do it when few people use the app.
 - `cc-ai-stack update` rewrites `infra/terraform/modules` and `bootstrap`, never `envs/`. Run `terraform plan` after it.
 
 ## Variables and secrets (names only)
 
-GitHub Environment variables: `AWS_REGION`, `AWS_ROLE_ARN`, `ECS_CLUSTER`, `ECR_PREFIX`, `DB_INSTANCE_ID`, `APP_URL`, `DESIRED_COUNT`, `NAME_PREFIX`. Secrets Manager: `<name>/<env>/database-url` (made by Terraform), `<name>/<env>/sentry-dsn`{{#if authModule}}, `<name>/<env>/jwt-secret` (made by Terraform){{/if}}. No AWS key is stored in GitHub.
+GitHub Environment variables: `AWS_REGION`, `AWS_ROLE_ARN`, `ECS_CLUSTER`, `ECR_PREFIX`, `DB_INSTANCE_ID`, `APP_URL`, `DESIRED_COUNT`, `NAME_PREFIX`. Secrets Manager: `<name>/<env>/database-url` and `<name>/<env>/api-database-url` (made by Terraform), `<name>/<env>/sentry-dsn`{{#if authModule}}, `<name>/<env>/jwt-secret` (made by Terraform){{/if}}. No AWS key is stored in GitHub.

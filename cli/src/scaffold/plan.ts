@@ -181,7 +181,7 @@ function authValues(enabled: boolean): Record<string, string> {
     TF_AUTH_API_SECRETS: '\n    [{ name = "JWT_SECRET", valueFrom = aws_secretsmanager_secret.jwt.arn }],',
     TF_AUTH_ENVIRONMENT: ', { name = "AUTH_REGISTRATION", value = var.auth_registration }',
     TF_AUTH_VARIABLES: ['variable "jwt_secret_version" {', '  type    = number', '  default = 1', '}', '', 'variable "auth_registration" {', '  type    = string', '  default = ""', '}', '', ''].join('\n'),
-    TF_AUTH_MODULE_ARGS: '\n  jwt_secret_version  = var.jwt_secret_version\n  auth_registration   = var.auth_registration',
+    TF_AUTH_MODULE_ARGS: '\n  jwt_secret_version      = var.jwt_secret_version\n  auth_registration       = var.auth_registration',
     TF_AUTH_TESTS: [
       'run "the_signing_key_stays_out_of_the_state" {',
       '  command = apply',

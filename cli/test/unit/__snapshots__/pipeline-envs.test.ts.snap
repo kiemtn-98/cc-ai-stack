@@ -3,28 +3,28 @@
 exports[`[DO-01] a project that does not declare pipelineEnvs > aws-ecs, dev+prod, en: same deploy.yml and runbook 1`] = `
 {
   ".github/workflows/deploy.yml": "a5c0514d0938a3f27b3fd9ff7b70475644e3cb7213ad949c9c382ce3258434e4",
-  "docs/runbook-deploy.md": "4c8c6005f8cbdf4e4f360d6a4e92252e91c9eb9df0f62863b0e06dd576579386",
+  "docs/runbook-deploy.md": "266545daaf08787820e6d998f1be7db9f03f9732b9827337d416c026182bdd39",
 }
 `;
 
 exports[`[DO-01] a project that does not declare pipelineEnvs > aws-ecs, dev+prod, vi: same deploy.yml and runbook 1`] = `
 {
   ".github/workflows/deploy.yml": "a5c0514d0938a3f27b3fd9ff7b70475644e3cb7213ad949c9c382ce3258434e4",
-  "docs/runbook-deploy.md": "c558305bddd00929290f22592c1852609f733862e749e3553f46ad16695e9279",
+  "docs/runbook-deploy.md": "b55ac2250f0a6be63a0a59b813b89d7ebe680dd456ba371e8b4aa493f32bf0ec",
 }
 `;
 
 exports[`[DO-01] a project that does not declare pipelineEnvs > aws-ecs, dev+staging+prod, en: same deploy.yml and runbook 1`] = `
 {
   ".github/workflows/deploy.yml": "f1e3bb2f341c41d8dc6804ba4bcd4726521be772bcea96c7d30fd7a9d64ec0b9",
-  "docs/runbook-deploy.md": "4c8c6005f8cbdf4e4f360d6a4e92252e91c9eb9df0f62863b0e06dd576579386",
+  "docs/runbook-deploy.md": "266545daaf08787820e6d998f1be7db9f03f9732b9827337d416c026182bdd39",
 }
 `;
 
 exports[`[DO-01] a project that does not declare pipelineEnvs > aws-ecs, dev+staging+prod, vi: same deploy.yml and runbook 1`] = `
 {
   ".github/workflows/deploy.yml": "f1e3bb2f341c41d8dc6804ba4bcd4726521be772bcea96c7d30fd7a9d64ec0b9",
-  "docs/runbook-deploy.md": "c558305bddd00929290f22592c1852609f733862e749e3553f46ad16695e9279",
+  "docs/runbook-deploy.md": "b55ac2250f0a6be63a0a59b813b89d7ebe680dd456ba371e8b4aa493f32bf0ec",
 }
 `;
 
