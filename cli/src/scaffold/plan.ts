@@ -4,7 +4,7 @@ import type { Manifest } from '../manifest/schema';
 import type { Pack } from './overlay';
 import { BACKENDS, MOBILES, TARGETS, WEBS, type AuthPart, type Generator, type MobilePack, type WebPack } from './stacks';
 
-export type Step = { app: 'api' | 'web' | 'mobile'; command: string; args: string[] };
+export type Step = { app: 'api' | 'web' | 'mobile'; command: string; args: string[]; retries?: number };
 
 export type Plan = {
   /** Fields whose value has no tested pack; scaffolding refuses when this is not empty. */
@@ -281,8 +281,9 @@ export function planScaffold(manifest: Manifest, { built }: { built: readonly st
   const versionNumbers = versionValues(pinned);
   const sentryWiring = sentryValues(sentry, web.sentry.dsnVariable);
   const cors = corsValues(Boolean(mobile));
-  const npx = (app: Step['app'], { name, args }: Generator): Step => ({
+  const npx = (app: Step['app'], { name, args, retries }: Generator): Step => ({
     app,
+    ...(retries ? { retries } : {}),
     command: 'npx',
     args: ['-y', `${name}@${pinned[name]}`, ...args.map((arg) => (arg.endsWith('@') ? `${arg}${pinned[arg.slice(0, -1)]}` : arg))],
   });

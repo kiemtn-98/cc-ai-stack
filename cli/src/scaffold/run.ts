@@ -12,10 +12,26 @@ import { applyTemplates } from './templates';
 
 export type Generate = (step: Step, cwd: string) => Promise<void>;
 
-export const execGenerate: Generate = async (step, cwd) => {
-  // CI=1 and a closed stdin keep generators from prompting.
-  await execa(step.command, step.args, { cwd, env: { CI: '1' }, stdin: 'ignore', stdout: 'inherit', stderr: 'inherit' });
-};
+/** Runs a step; `waitMs` is how long the first retry waits, each next one as much longer. */
+export const generateWith =
+  (waitMs: number): Generate =>
+  async (step, cwd) => {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        // CI=1 and a closed stdin keep generators from prompting.
+        await execa(step.command, step.args, { cwd, env: { CI: '1' }, stdin: 'ignore', stdout: 'inherit', stderr: 'inherit' });
+        return;
+      } catch (error) {
+        if (attempt > (step.retries ?? 0)) throw error;
+        console.error(`The ${step.app} generator failed; trying again in ${(waitMs * attempt) / 1000} s.`);
+        // Only a generator is retried: the directory of the app is its own, and it refuses one that is not empty.
+        rmSync(join(cwd, step.app), { recursive: true, force: true });
+        await new Promise((resolve) => setTimeout(resolve, waitMs * attempt));
+      }
+    }
+  };
+
+export const execGenerate: Generate = generateWith(5000);
 
 const EXISTING_CODE = ['apps', 'package.json', 'pnpm-workspace.yaml'];
 
