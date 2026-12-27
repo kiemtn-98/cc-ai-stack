@@ -49,7 +49,35 @@ Gói không có environment thì chỉ có một bộ repository variable, nên 
 {{/if}}- Chạy tay: Actions, `deploy`, "Run workflow", chọn môi trường.
 - Làm tay: có credential của môi trường và đã export các biến của nó, chạy `bash scripts/aws-deploy.sh <env> <image-tag>`. Image phải có sẵn trong ECR. Mỗi môi trường có repository riêng, nên {{#if prodByHand}}deploy tay `prod` thì {{/if}}đăng nhập trước (`aws ecr get-login-password | docker login --username AWS --password-stdin <registry>`), rồi `docker build --platform linux/amd64 --provenance=false -f apps/api/Dockerfile -t <ECR_PREFIX>-api:<image-tag> .` và `docker push`, làm tương tự với `apps/web/Dockerfile` cho `-web` (thêm các `--build-arg` mà `deploy.yml` truyền).
 
-Script: kiểm tra image, **chụp snapshot RDS** (`<name>-<env>-predeploy-<tag>`) và chờ xong, đăng ký task definition mới (chỉ đổi image), **chạy migration trong một task riêng** và dừng nếu lỗi, cập nhật `api` rồi `web`, chờ ổn định, kiểm tra `/api/health` và trang chủ. Giữ 5 snapshot `predeploy` mới nhất, không bao giờ xoá snapshot tự động hay snapshot của bạn.
+Script: kiểm tra image, **chụp snapshot RDS** (`<name>-<env>-predeploy-<tag>`) và chờ xong, đăng ký task definition mới (chỉ đổi image), **chuẩn bị tài khoản database của API**, **chạy migration trong một task riêng** và dừng nếu lỗi, **bật tài khoản**, cập nhật `api` rồi `web`, chờ ổn định, kiểm tra `/api/health` và trang chủ. Giữ 5 snapshot `predeploy` mới nhất, không bao giờ xoá snapshot tự động hay snapshot của bạn.
+
+## Tài khoản database
+
+| Tài khoản | Dùng cho | Quyền |
+|---|---|---|
+| `app` | migration và task `db-role` | mọi thứ trong database; sở hữu các bảng |
+| `app_api` | API | đọc, thêm, sửa, xoá dòng dữ liệu; không gì khác |
+
+Terraform sinh cả hai mật khẩu vào Secrets Manager (`database-url` và `api-database-url`), không ai phải gõ. Database chỉ vào được từ các task, nên mỗi lần deploy chạy task một lần `db-role` (`infra/terraform/modules/app/db-role.sh`) trước migration (tạo tài khoản, cấp quyền dữ liệu) và sau migration (đặt mật khẩu, cho đăng nhập, đăng nhập thử để kiểm). Bước nào lỗi thì service không đổi. Log: `aws logs tail /ecs/<NAME_PREFIX>/db-role`.
+
+- Đổi cấu trúc thì làm trong migration: API không tạo, sửa, xoá, truncate được bảng, cũng không refresh được materialized view.
+- Bảng mà API chỉ được thêm: `REVOKE UPDATE, DELETE ON <bảng> FROM app_api` trong migration của nó. Máy dev và CI không có tài khoản này nên phải kiểm: `DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'app_api') THEN REVOKE UPDATE, DELETE ON <bảng> FROM app_api; END IF; END $$;`
+- Snapshot chứa cả tài khoản và quyền, nhưng hai secret chứa địa chỉ database: xem "Backup và khôi phục" bên dưới.
+
+**Môi trường dựng trước khi có `app_api`** (sau `cc-ai-stack update`):
+
+1. Merge module Terraform và `scripts/` cùng nhau. Lần deploy kế tiếp dừng kèm thông báo, bản cũ vẫn chạy.
+2. `terraform plan`, kiểm database không bị thay thế, rồi `terraform apply`.
+3. Deploy lại. Lần này tạo `app_api`, cấp quyền trên dữ liệu đang có và chuyển API sang đó. Làm `dev` trước.
+4. `update` không bao giờ ghi vào `envs/`, nên để sau này đổi được mật khẩu `app_api`, thêm đoạn dưới vào `envs/<env>/main.tf`, thêm `api_db_password_version = var.api_db_password_version` vào khối `module "app"`, và đặt giá trị trong `terraform.tfvars`. Thiếu các dòng này thì giá trị trong `terraform.tfvars` bị bỏ qua (Terraform chỉ cảnh báo):
+   ```hcl
+   variable "api_db_password_version" {
+     type    = number
+     default = 1
+   }
+   ```
+
+Không apply module mới khi `scripts/aws-deploy.sh` còn là bản cũ: script cũ sẽ khởi động API với tài khoản chưa tồn tại. Muốn quay lại một tài khoản: revert module, apply, rồi deploy bằng script cũ; `app_api` còn trong database cho tới khi bạn xoá. Apply sẽ xoá secret mà API đang chạy còn đọc, nên **deploy ngay**: trước đó task khởi động sẽ lỗi. Ngoài `dev`, secret đã xoá giữ tên 7 ngày; muốn apply lại module mới trong thời gian đó thì chạy trước `aws secretsmanager restore-secret --secret-id <name>/<env>/api-database-url` và `terraform import module.app.aws_secretsmanager_secret.api_database_url <ARN của nó>`.
 
 ## Kiểm tra sau deploy
 
@@ -84,15 +112,15 @@ Khi thêm đăng nhập vào dự án đang chạy, hãy `terraform apply` mọi
 {{/if}}## Backup và khôi phục
 
 - Mỗi lần deploy chụp snapshot database trước. RDS cũng giữ backup tự động (7 ngày).
-- Khôi phục **thay thế dữ liệu**: chỉ làm sau khi xác nhận với chủ sở hữu. Snapshot được khôi phục thành instance **mới** (`aws rds restore-db-instance-from-db-snapshot`), rồi trỏ môi trường sang đó; không khôi phục đè lên instance đang chạy. Thử với instance tạm trước khi cần, và ghi ngày vào `docs/infra.md`.
+- Khôi phục **thay thế dữ liệu**: chỉ làm sau khi xác nhận với chủ sở hữu. Snapshot được khôi phục thành instance **mới** (`aws rds restore-db-instance-from-db-snapshot`), rồi trỏ môi trường sang đó; không khôi phục đè lên instance đang chạy. Instance mới có địa chỉ khác: đổi địa chỉ trong **cả hai** secret `database-url` và `api-database-url` (task `db-role` từ chối hai database khác nhau), rồi deploy, việc này cũng đặt mật khẩu `app_api` hiện hành vào dữ liệu vừa khôi phục. Snapshot chụp trước khi có `app_api` sẽ được tạo tài khoản ở lần deploy đó. Thử với instance tạm trước khi cần, và ghi ngày vào `docs/infra.md`.
 - Không chạy `terraform destroy` trên `staging` hay `prod`: database có `deletion_protection` và `prevent_destroy` có chủ ý. Với `dev`, tắt `deletion_protection` trong `terraform.tfvars`, apply, rồi mới destroy.
 
 ## Thay đổi hạ tầng
 
 - Luôn đọc `terraform plan`. Đổi module có thể **thay thế** tài nguyên (database, load balancer): tìm `-/+` và `must be replaced`.
-- Mật khẩu database không nằm trong state của Terraform (thuộc tính write-only). Muốn đổi, tăng `db_password_version` trong `terraform.tfvars` rồi apply; service đọc `DATABASE_URL` mới ở lần khởi động tiếp theo.
+- Mật khẩu database không nằm trong state của Terraform (thuộc tính write-only). Đổi mật khẩu `app`: tăng `db_password_version` trong `terraform.tfvars` rồi apply. Đổi mật khẩu `app_api`: tăng `api_db_password_version`, apply, rồi **deploy ngay**: cho tới khi deploy đặt mật khẩu mới, task API khởi động không đăng nhập được, và từ lúc đó tới khi task mới chạy, task cũ không mở được kết nối mới. Nên làm lúc ít người dùng.
 - `cc-ai-stack update` ghi lại `infra/terraform/modules` và `bootstrap`, không bao giờ ghi `envs/`. Chạy `terraform plan` sau đó.
 
 ## Biến và secret (chỉ ghi tên)
 
-Biến của GitHub Environment: `AWS_REGION`, `AWS_ROLE_ARN`, `ECS_CLUSTER`, `ECR_PREFIX`, `DB_INSTANCE_ID`, `APP_URL`, `DESIRED_COUNT`, `NAME_PREFIX`. Secrets Manager: `<name>/<env>/database-url` (Terraform tạo), `<name>/<env>/sentry-dsn`{{#if authModule}}, `<name>/<env>/jwt-secret` (Terraform tạo){{/if}}. Không lưu AWS key trong GitHub.
+Biến của GitHub Environment: `AWS_REGION`, `AWS_ROLE_ARN`, `ECS_CLUSTER`, `ECR_PREFIX`, `DB_INSTANCE_ID`, `APP_URL`, `DESIRED_COUNT`, `NAME_PREFIX`. Secrets Manager: `<name>/<env>/database-url` và `<name>/<env>/api-database-url` (Terraform tạo), `<name>/<env>/sentry-dsn`{{#if authModule}}, `<name>/<env>/jwt-secret` (Terraform tạo){{/if}}. Không lưu AWS key trong GitHub.

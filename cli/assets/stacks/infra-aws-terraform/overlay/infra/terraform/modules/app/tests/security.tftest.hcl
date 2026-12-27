@@ -66,6 +66,16 @@ mock_provider "aws" {
 
 mock_provider "random" {}
 
+# The mock gives every secret the same ARN: the two database secrets need their own to be told apart.
+override_resource {
+  target = aws_secretsmanager_secret.database_url
+  values = { arn = "arn:aws:secretsmanager:us-east-1:123456789012:secret:owner-AbCdEf" }
+}
+override_resource {
+  target = aws_secretsmanager_secret.api_database_url
+  values = { arn = "arn:aws:secretsmanager:us-east-1:123456789012:secret:api-AbCdEf" }
+}
+
 variables {
   name              = "demo"
   environment       = "dev"
@@ -94,6 +104,61 @@ run "database_is_private_encrypted_and_without_a_stored_password" {
   assert {
     condition     = toset(aws_db_subnet_group.main.subnet_ids) == toset(aws_subnet.private[*].id)
     error_message = "The database belongs in the private subnets."
+  }
+}
+
+run "the_api_never_receives_the_owner_account_da_01" {
+  command = apply
+
+  assert {
+    condition     = one([for secret in jsondecode(aws_ecs_task_definition.api.container_definitions)[0].secrets : secret.valueFrom if secret.name == "DATABASE_URL"]) == "${aws_secretsmanager_secret.api_database_url.arn}:url::"
+    error_message = "The api must connect with the URL of app_api."
+  }
+  assert {
+    condition     = !anytrue([for secret in jsondecode(aws_ecs_task_definition.api.container_definitions)[0].secrets : startswith(secret.valueFrom, aws_secretsmanager_secret.database_url.arn)])
+    error_message = "The api must not receive the account that owns the tables."
+  }
+  assert {
+    condition     = one(jsondecode(aws_ecs_task_definition.migrate.container_definitions)[0].secrets).valueFrom == aws_secretsmanager_secret.database_url.arn
+    error_message = "The migrations keep the account that owns the tables."
+  }
+  assert {
+    condition     = contains(local.secret_arns, aws_secretsmanager_secret.api_database_url.arn)
+    error_message = "The tasks must be able to read the secret of app_api."
+  }
+}
+
+run "the_password_of_app_api_stays_out_of_the_state_da_02" {
+  command = apply
+
+  assert {
+    condition     = aws_secretsmanager_secret_version.api_database_url.secret_string == null
+    error_message = "The password must reach the secret through a write-only attribute."
+  }
+}
+
+run "the_deploy_role_may_run_the_db_role_task_da_03" {
+  command = apply
+
+  assert {
+    condition     = anytrue([for resource in one([for s in jsondecode(aws_iam_role_policy.deploy.policy).Statement : s.Resource if s.Sid == "RunMigration"]) : endswith(resource, ":task-definition/demo-dev-db-role:*")])
+    error_message = "The deploy script runs the db-role task before and after the migrations."
+  }
+  assert {
+    condition     = jsondecode(aws_ecs_task_definition.db_role.container_definitions)[0].command[2] == file("${path.module}/db-role.sh")
+    error_message = "The db-role task runs the script of the module."
+  }
+  assert {
+    condition     = jsondecode(aws_ecs_task_definition.db_role.container_definitions)[0].name == "db-role"
+    error_message = "The deploy script overrides the container named db-role."
+  }
+  assert {
+    condition = { for secret in jsondecode(aws_ecs_task_definition.db_role.container_definitions)[0].secrets : secret.name => secret.valueFrom } == {
+      DATABASE_URL     = aws_secretsmanager_secret.database_url.arn
+      API_DATABASE_URL = "${aws_secretsmanager_secret.api_database_url.arn}:url::"
+      API_DB_PASSWORD  = "${aws_secretsmanager_secret.api_database_url.arn}:password::"
+    }
+    error_message = "db-role.sh reads these three variables."
   }
 }
 

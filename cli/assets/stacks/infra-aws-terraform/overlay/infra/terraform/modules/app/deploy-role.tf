@@ -59,10 +59,13 @@ resource "aws_iam_role_policy" "deploy" {
         Resource = [aws_ecs_service.api.id, aws_ecs_service.web.id]
       },
       {
-        Sid      = "RunMigration"
-        Effect   = "Allow"
-        Action   = ["ecs:RunTask"]
-        Resource = ["${format(local.arn_base, "ecs")}:task-definition/${aws_ecs_task_definition.migrate.family}:*"]
+        Sid    = "RunMigration"
+        Effect = "Allow"
+        Action = ["ecs:RunTask"]
+        Resource = [
+          for family in [aws_ecs_task_definition.migrate.family, aws_ecs_task_definition.db_role.family] :
+          "${format(local.arn_base, "ecs")}:task-definition/${family}:*"
+        ]
         Condition = {
           ArnEquals = { "ecs:cluster" = aws_ecs_cluster.main.arn }
         }

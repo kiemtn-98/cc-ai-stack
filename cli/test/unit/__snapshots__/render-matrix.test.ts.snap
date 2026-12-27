@@ -2642,7 +2642,7 @@ exports[`[C-RND-02] init and scaffold output > nest-next-pg with renovate and co
   "docs/adr/0000-template.md 5597fdcd218082f6af81762cd2c164058c565449b8386f970a9c697dc015c5ea",
   "docs/ai-rules/bugfix.md 294e1227c1a14fb577a45070c7221f1e3d7fdb035ce71f63bfbe808a66dceea0",
   "docs/ai-rules/deploy.md 44162068b2522e5159f5101d7b968cf7e3fb3ddd179383f59e3bcd66aea8a190",
-  "docs/ai-rules/implement.md 298e9d24cff5d3637a7a626c91d2e270563cf29ad6807c54b34b4da83d1d9625",
+  "docs/ai-rules/implement.md 640496e70f11ae75b343deb84dccce080e21ebd4313e5507b387b97716fe9f5b",
   "docs/ai-rules/next-step.md 156bbc9351e0c0966d2612ac97c4cabf2821175274c9e0800380e1c87842b201",
   "docs/ai-rules/plan.md 7fb37fdfe5ccc7d361fef66fedac633a687b4bdbb0396c9b3624e76502e7a7d9",
   "docs/ai-rules/review.md 5afbfbd17eeb1203d2abe10816edf3ae98cf9a0cff8a1f054a5fb59723248204",

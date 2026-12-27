@@ -25,6 +25,8 @@ multi_az          = false
 
 # Raise it to rotate the database password (see docs/runbook-deploy.md).
 db_password_version = 1
+# Raise it to rotate the password of app_api, the database account of the API, then deploy at once.
+api_db_password_version = 1
 
 # Creates the SENTRY_DSN secret; put its value in Secrets Manager before the first deployment.
 sentry = __ENV_SENTRY__

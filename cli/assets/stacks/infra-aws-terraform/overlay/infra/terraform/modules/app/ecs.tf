@@ -14,7 +14,7 @@ resource "aws_service_discovery_http_namespace" "main" {
 }
 
 resource "aws_cloudwatch_log_group" "app" {
-  for_each          = toset(["api", "web", "migrate"])
+  for_each          = toset(["api", "web", "migrate", "db-role"])
   name              = "/ecs/${local.prefix}/${each.key}"
   retention_in_days = 30
 }
@@ -65,7 +65,7 @@ locals {
   bootstrap_tag = "bootstrap"
 
   api_secrets = concat(
-    [{ name = "DATABASE_URL", valueFrom = aws_secretsmanager_secret.database_url.arn }],
+    [{ name = "DATABASE_URL", valueFrom = "${aws_secretsmanager_secret.api_database_url.arn}:url::" }],
     [for arn in aws_secretsmanager_secret.sentry_dsn[*].arn : { name = "SENTRY_DSN", valueFrom = arn }],__TF_AUTH_API_SECRETS__
   )
   web_secrets = [for arn in aws_secretsmanager_secret.sentry_dsn[*].arn : { name = "SENTRY_DSN", valueFrom = arn }]
@@ -125,6 +125,36 @@ resource "aws_ecs_task_definition" "migrate" {
     command          = __MIGRATE_COMMAND_HCL__
     secrets          = [{ name = "DATABASE_URL", valueFrom = aws_secretsmanager_secret.database_url.arn }]
     logConfiguration = { logDriver = "awslogs", options = local.log_options["migrate"] }
+  }])
+}
+
+# One-off task of the deployment, before and after the migrations: keeps the database account of the api (db-role.sh).
+# The deployment sets ACTION; it needs "psql", hence the postgres image instead of the image of the application.
+resource "aws_ecs_task_definition" "db_role" {
+  family                   = "${local.prefix}-db-role"
+  requires_compatibilities = ["FARGATE"]
+  network_mode             = "awsvpc"
+  cpu                      = 256
+  memory                   = 512
+  execution_role_arn       = aws_iam_role.execution.arn
+  task_role_arn            = aws_iam_role.task.arn
+
+  runtime_platform {
+    operating_system_family = "LINUX"
+    cpu_architecture        = "X86_64"
+  }
+
+  container_definitions = jsonencode([{
+    name      = "db-role"
+    image     = "public.ecr.aws/docker/library/postgres:17-alpine"
+    essential = true
+    command   = ["sh", "-c", file("${path.module}/db-role.sh")]
+    secrets = [
+      { name = "DATABASE_URL", valueFrom = aws_secretsmanager_secret.database_url.arn },
+      { name = "API_DATABASE_URL", valueFrom = "${aws_secretsmanager_secret.api_database_url.arn}:url::" },
+      { name = "API_DB_PASSWORD", valueFrom = "${aws_secretsmanager_secret.api_database_url.arn}:password::" },
+    ]
+    logConfiguration = { logDriver = "awslogs", options = local.log_options["db-role"] }
   }])
 }
 

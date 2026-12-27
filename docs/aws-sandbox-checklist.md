@@ -20,6 +20,8 @@ Liên quan: `docs/plan-phase-5a.md` mục 5 (C-AWS-01, C-AWS-02). Người chạ
 4. [ ] `terraform output -json github_variables | jq -r 'to_entries[] | "\(.key)=\(.value)"' | gh variable set --env dev -f -`.
 5. [ ] Deploy lần 1: push `main` hoặc `gh workflow run deploy.yml -f environment=dev`. Kiểm tra theo thứ tự: build/push ECR → snapshot RDS (**xác minh `CreateDBSnapshot` không bị `AccessDenied` do copy tags; nếu có, thêm `rds:AddTagsToResource` đúng resource**) → run-task migrate → services stable → health.
 6. [ ] `curl APP_URL/api/health`; mở trang chủ; round 2–3: thêm item, dữ liệu sai → 400, reload, `/api/docs`, màn 360px.
+6b. [ ] Tài khoản database (DA-18): log `/ecs/<prefix>/db-role` có `db-role prepare: done` và `db-role enable: done`; task `api` chỉ tham chiếu secret `api-database-url`; thêm và đọc item được. Ghi lại nếu RDS từ chối lệnh nào (mô phỏng local: chủ database không phải superuser, có `CREATEROLE`).
+6c. [ ] Chuyển môi trường cũ: dựng `dev` bằng bản trước khi có `app_api`, thêm dữ liệu, `update`, deploy (phải dừng), `apply`, deploy lại: dữ liệu còn, API chạy. Rồi thêm `api_db_password_version` vào `main.tf` theo runbook, tăng nó, apply (secret phải đổi trong plan), deploy.
 7. [ ] Deploy lần 2 (commit nhỏ): image tag mới, snapshot mới, không downtime (`deployment_minimum_healthy_percent = 100`).
 8. [ ] Rollback: `bash scripts/aws-rollback.sh dev` → image về bản trước, DB không đổi.
 9. [ ] Migrate lỗi: commit một migration cố ý hỏng → deploy dừng, service cũ vẫn chạy, log migrate in ra, exit ≠ 0. Dọn migration hỏng (Prisma: `migrate resolve`, kiểm lệnh trong runbook có chạy được qua `run-task --overrides`).

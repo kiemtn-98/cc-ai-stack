@@ -54,6 +54,11 @@ variable "db_password_version" {
   default = 1
 }
 
+variable "api_db_password_version" {
+  type    = number
+  default = 1
+}
+
 variable "hosted_zone_id" {
   type    = string
   default = ""
@@ -107,22 +112,23 @@ variable "sentry" {
 __TF_AUTH_VARIABLES__module "app" {
   source = "../../modules/app"
 
-  name                = var.name
-  environment         = "__ENV_NAME__"
-  github_repository   = var.github_repository
-  domain              = var.domain
-  hosted_zone_id      = var.hosted_zone_id
-  allow_plain_http    = var.allow_plain_http
-  db_password_version = var.db_password_version
-  nat_gateway         = var.nat_gateway
-  api_cpu             = var.api_cpu
-  api_memory          = var.api_memory
-  web_cpu             = var.web_cpu
-  web_memory          = var.web_memory
-  desired_count       = var.desired_count
-  db_instance_class   = var.db_instance_class
-  multi_az            = var.multi_az
-  sentry              = var.sentry__TF_AUTH_MODULE_ARGS__
+  name                    = var.name
+  environment             = "__ENV_NAME__"
+  github_repository       = var.github_repository
+  domain                  = var.domain
+  hosted_zone_id          = var.hosted_zone_id
+  allow_plain_http        = var.allow_plain_http
+  db_password_version     = var.db_password_version
+  api_db_password_version = var.api_db_password_version
+  nat_gateway             = var.nat_gateway
+  api_cpu                 = var.api_cpu
+  api_memory              = var.api_memory
+  web_cpu                 = var.web_cpu
+  web_memory              = var.web_memory
+  desired_count           = var.desired_count
+  db_instance_class       = var.db_instance_class
+  multi_az                = var.multi_az
+  sentry                  = var.sentry__TF_AUTH_MODULE_ARGS__
 }
 
 output "github_variables" {

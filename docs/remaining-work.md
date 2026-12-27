@@ -28,7 +28,7 @@ Số của từng việc giữ nguyên vì các plan khác còn tham chiếu. Đ
 | — | 6k: thử trên thiết bị | **P1** | chưa ước lượng lại | Có (thử số nhiều trên thiết bị, I18N-22) | Eval đã đạt 3/3 (2026-12-27), [`plan-phase-6k-i18n.md`](plan-phase-6k-i18n.md) mục 10.10 |
 | — | Phát hành bản tiếp theo | **Hoãn** | 0,25–0,5 | Có (duyệt environment `npm`, 2FA) | Một bản chung cho mọi phần đã merge, khi bạn thấy đủ tính năng. Số `0.15.0`–`0.17.0` trong các plan chỉ còn là dự kiến cũ |
 | 4 | Đóng pilot A7 | **P1** | 0,5–1 | Có (server, dữ liệu) | Còn: rollback trên server, diễn tập khôi phục, chuyển phát hiện thành test hoặc việc theo dõi |
-| 7 | Chạy thật trên AWS sandbox theo `docs/aws-sandbox-checklist.md` | **P2** | 1–1,5 | Có (tài khoản AWS, ≈ 20 USD) | Chưa kiểm: quyền IAM `CreateDBSnapshot`, `id` của `aws_ecs_service`, `ecs wait`, RAM JVM trên Fargate |
+| 7 | Chạy thật trên AWS sandbox theo `docs/aws-sandbox-checklist.md` | **P2** | 1–1,5 | Có (tài khoản AWS, ≈ 20 USD) | Chưa kiểm: quyền IAM `CreateDBSnapshot`, `id` của `aws_ecs_service`, `ecs wait`, RAM JVM trên Fargate, tài khoản `app_api` trên RDS thật ([`plan-db-runtime-role-aws.md`](plan-db-runtime-role-aws.md), DA-18) |
 | 8 | Build thử trên EAS cho Expo | **P2** | 0,5 | Có (`EXPO_TOKEN`, thiết bị) | Cần bundle id và `EXPO_PUBLIC_API_URL` thật |
 | 12 | 6e — `cc-ai-stack metrics` | **P3** | 2,5 | Không | Sau A7 để có dữ liệu thật |
 | 13 | Tag `v1.0` | **P3** | 0,1 | Có | Điều kiện: #4 đạt đủ tiêu chí |
@@ -45,7 +45,6 @@ Số của từng việc giữ nguyên vì các plan khác còn tham chiếu. Đ
 | 6i: thử giao diện và form Expo trên máy thật (MUI-20) | P1 | Code đã xong, xem [`plan-phase-6i-mobile-ui.md`](plan-phase-6i-mobile-ui.md) mục 8 và 9. Nên thử trước khi phát hành, gộp với I18N-22 trong một lần cầm thiết bị |
 | Viền ô nhập của web chỉ đạt 1,48:1 (cần 3:1) | P3 | Biến `--input` trong `theme.css`; thấy khi làm 6i |
 | Phát hiện từ pilot chưa sửa ở tool (F-03) | P2 | [`plan-pilot-a7.md`](plan-pilot-a7.md) mục 8 |
-| AWS: API và migration dùng chung tài khoản chủ của RDS | P2 | [`plan-db-runtime-role.md`](plan-db-runtime-role.md) mục 1 |
 | Spring: đo coverage branch trên JDK 25 rồi thêm limit `BRANCH` | P3 | [`plan-ci-artifact-coverage.md`](plan-ci-artifact-coverage.md) mục 8 |
 | Hook chặn xoá volume cho Cursor và Codex | P3 | Hiện chỉ Claude Code có hook |
 | Pack storage (upload, volume hoặc bucket, sao lưu file) | P3 | Sau auth. Xem [`plan-phase-6j-file-storage.md`](plan-phase-6j-file-storage.md) mục 8 |
