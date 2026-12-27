@@ -5,6 +5,13 @@ Expo (React Native) app. Run the commands from the repository root.
 - `pnpm dev` starts the API, the web app and Metro. For the QR code (Expo Go) and the keys `a` (Android emulator), `i` (iOS simulator) and `w` (web), run `pnpm --filter mobile dev` in its own terminal.
 - `pnpm test`, `pnpm lint`, `pnpm typecheck` include this app. `pnpm build` bundles it for Android and iOS.
 
+## Screens
+
+- Colors are in `src/theme.ts`, light and dark, following the device. Write no color anywhere else.
+- Build screens from `src/components/ui` (`Screen`, `Text`, `Field`, `Button`, `Alert`, `Spinner`); add a component there when two screens need it.
+- Requests go through `api()` of `src/lib/api.ts`: 15 seconds at most, `ApiError` with the status, and the sign-in of the user when the app has it.
+- A screen that throws while it renders shows `src/components/error-screen.tsx`, which reports through `src/report-error.ts`. `src/app/+not-found.tsx` answers unknown addresses.
+
 ## Address of the API
 
 Copy `.env.example` to `.env` here and set `EXPO_PUBLIC_API_URL`:

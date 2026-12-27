@@ -3,10 +3,12 @@
 ## Unreleased
 
 ### Fixed
+- Expo app: an item added while the first list was still loading was saved but not shown.
 - The secret scan in the CI of a new project failed: gitleaks took hashes in `.claude-stack/managed.json` for keys. `.gitleaks.toml` now lets them through, and only them. `update` adds the file to an existing project; if you already have one, merge the new one from `.claude-stack/pending/`.
 - `detect` and `adopt` recognise self-issued JWT sign-in in Go (`golang-jwt`) and Java (`jjwt`, `java-jwt`, `spring-security-oauth2-jose`) projects
 
 ### Added
+- The Expo app has a small set of components (`src/components/ui`) with light and dark colors in `src/theme.ts`, an error screen, a 404 screen, and one way to call the API (`src/lib/api.ts`, with a 15 second limit). The list has a retry button and pull to refresh. Not run on a device. `add auth self-jwt` now needs these files: it refuses a mobile app generated before them.
 - `auth: self-jwt` (the default of every preset) is now built on every tested backend (NestJS, FastAPI, Spring Boot, Gin) with every web stack and the Expo app, for `vps-compose`, `aws-ecs` or no deploy target: register, sign in, refresh and sign out, Argon2id password hashes, HttpOnly cookies (a Bearer token for the app), a limit on sign-in attempts, sign-in screens and browser tests that sign in. `scaffold` builds it, and `add auth self-jwt` adds it to a project that has the places it plugs into. The API then needs `JWT_SECRET` (at least 32 bytes): on a VPS add it to `.env` before the first deploy; on AWS Terraform generates it, so run `terraform apply` in every environment before the first release with sign-in. AWS was not run on a real account and the Expo screens not on a device.
 - `cc` plugin and agent rules: `dev-workflow` adds sign-in with `add auth self-jwt` instead of writing it, `scaffold` and `backlog` know it is built, `dev-test-matrix` has a list of sign-in cases.
 - `init` can give the web and mobile apps Vietnamese and English (`i18n` in `project.yaml`): translations, a language switcher, `/en/…` addresses on Next.js and Nuxt, the browser language on Vite. Without a choice the app stays English and gets no new dependency. The Expo app gets the same languages and follows the language of the device; its plurals, dates and numbers were not run on a device. A CLI older than this one does not read a manifest with `i18n`: use `cc-ai-stack@latest`.

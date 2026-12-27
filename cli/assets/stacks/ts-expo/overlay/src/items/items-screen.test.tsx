@@ -1,9 +1,10 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { AccessibilityInfo } from 'react-native';
 import { apiUrl } from '../config';
 import { messages } from '../i18n';
 import { ItemsScreen } from './items-screen';
 
-const json = (body: unknown, status = 200) => ({ ok: status < 400, status, json: async () => body });
+const json = (body: unknown, status = 200) => ({ ok: status < 400, status, text: async () => JSON.stringify(body) });
 
 type Options = { listFails?: boolean; createFails?: boolean; offline?: boolean; seed?: string[]; failMore?: number };
 
@@ -133,6 +134,72 @@ describe('ItemsScreen', () => {
     stubApi({ listFails: true });
     await render(<ItemsScreen />);
     expect(await screen.findByRole('alert', {}, { timeout: 5000 })).toHaveTextContent(messages.items.unreachable);
+  });
+});
+
+describe('the states of the list', () => {
+  const list = [{ id: 1, title: 'saved' }];
+  const page = () => json({ items: list, nextCursor: null });
+
+  // The item is saved while the first load, asked before the save, is still on its way.
+  it('[MUI-01] shows an item added before the list has arrived', async () => {
+    let answerFirst: (value: unknown) => void = () => {};
+    let reads = 0;
+    globalThis.fetch = jest.fn(async (_: string, init?: RequestInit) => {
+      if (init?.method === 'POST') return json(list[0], 201);
+      return reads++ === 0 ? new Promise((resolve) => (answerFirst = resolve)) : page();
+    }) as unknown as typeof globalThis.fetch;
+    await render(<ItemsScreen />);
+    await submit('saved');
+    await act(async () => answerFirst(json({ items: [], nextCursor: null })));
+    expect(await screen.findByText('saved')).toBeTruthy();
+    expect(screen.queryByText(messages.items.empty)).toBeNull();
+  });
+
+  it('[MUI-06] shows that the list is loading', async () => {
+    let answer: (value: unknown) => void = () => {};
+    globalThis.fetch = jest.fn(() => new Promise((resolve) => (answer = resolve))) as unknown as typeof globalThis.fetch;
+    await render(<ItemsScreen />);
+    expect(screen.getByLabelText(messages.common.loading)).toBeTruthy();
+    expect(screen.queryByText(messages.items.empty)).toBeNull();
+    await act(async () => answer(page()));
+    expect(await screen.findByText('saved')).toBeTruthy();
+    expect(screen.queryByLabelText(messages.common.loading)).toBeNull();
+  });
+
+  it('[MUI-06] reads the list again when asked after a failure', async () => {
+    let fails = true;
+    globalThis.fetch = jest.fn(async () => (fails ? json({}, 502) : page())) as unknown as typeof globalThis.fetch;
+    await render(<ItemsScreen />);
+    await screen.findByRole('alert', {}, { timeout: 5000 });
+    fails = false;
+    await fireEvent.press(screen.getByRole('button', { name: messages.error.retry }));
+    expect(await screen.findByText('saved')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('[MUI-06] reads the list again when pulled down', async () => {
+    const titles = ['old'];
+    const fetch = jest.fn(async () => json({ items: titles.map((title, id) => ({ id, title })), nextCursor: null }));
+    globalThis.fetch = fetch as unknown as typeof globalThis.fetch;
+    await render(<ItemsScreen />);
+    await screen.findByText('old');
+    titles[0] = 'new';
+    const pull = () => screen.getByTestId('items').props.refreshControl.props;
+    await act(async () => pull().onRefresh());
+    expect(await screen.findByText('new')).toBeTruthy();
+    expect(pull().refreshing).toBe(false);
+  });
+
+  it('[MUI-11] tells a screen reader that the item was added', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    stubApi();
+    await render(<ItemsScreen />);
+    await screen.findByText(messages.items.empty);
+    await submit('first');
+    await screen.findByText('first');
+    expect(announce).toHaveBeenCalledWith(messages.items.added);
+    announce.mockRestore();
   });
 });
 

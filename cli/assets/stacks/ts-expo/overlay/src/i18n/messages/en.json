@@ -2,9 +2,18 @@
   "common": {
     "loading": "Loading…"
   },
+  "error": {
+    "title": "Something went wrong",
+    "retry": "Try again"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "home": "Back to the home page"
+  },
   "items": {
     "newItem": "New item",
     "add": "Add",
+    "added": "Item added.",
     "addFailed": "Could not add the item.",
     "unreachable": "Could not reach the API.",
     "empty": "No items yet.",

@@ -363,6 +363,16 @@ describe('add auth on the other screens and targets', () => {
     expect(status(root)).toBe('');
   });
 
+  // An app generated before the components: the new sign-in screen would not compile there.
+  it.each(['theme.ts', 'components/ui/field.tsx', 'lib/api.ts'])('[MUI-15] refuses a mobile app without src/%s', async (path) => {
+    vi.mocked(modulesToBuild).mockReturnValueOnce([]);
+    const root = await project({ manifest: preset('nest-next-expo-pg') });
+    rmSync(join(root, 'apps/mobile/src', path));
+    commit(root);
+    await expect(run(root, 'auth', 'self-jwt')).rejects.toThrow(`apps/mobile/src/${path}`);
+    expect(status(root)).toBe('');
+  });
+
   it('[C-SCF-AUTH-04] puts the texts into the mobile app too', async () => {
     const root = await project({ manifest: preset('nest-next-expo-pg', bilingual) });
     const vi = JSON.parse(read(root, 'apps/mobile/src/i18n/messages/vi.json')) as { auth: { signIn: string } };
