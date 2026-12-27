@@ -4,7 +4,7 @@ Sinh cho `infra.target: vps-compose`. Môi trường, secret và người duyệ
 
 Chỉ có một đường deploy: `scripts/deploy.sh` chạy **trên server**. GitHub Actions (`.github/workflows/deploy.yml`) gọi nó qua ssh; làm tay thì chạy cùng script đó. Yêu cầu trên server: Ubuntu LTS, Docker >= 24 có compose plugin, `curl`, `flock`, x86_64. Mở cổng 80 và 443 (TCP, và 443 UDP) trên firewall của máy và của nhà cung cấp cloud; nếu không, khi có `DOMAIN` sẽ không cấp được chứng chỉ.
 
-## Ai deploy được `prod` từ GitHub
+{{#if prodPipeline}}## Ai deploy được `prod` từ GitHub
 
 Repo private không có đủ lớp bảo vệ ở mọi gói GitHub (repo public thì có đủ):
 
@@ -16,12 +16,12 @@ Repo private không có đủ lớp bảo vệ ở mọi gói GitHub (repo publi
 
 Vì vậy `prod` **không** được deploy từ GitHub, trừ khi repository variable `PROD_DEPLOY` bằng `github` (Settings, Secrets and variables, Actions, Variables; hoặc `gh variable set PROD_DEPLOY --body github`). Chỉ đặt khi environment `prod` có required reviewer bảo vệ. Chưa đặt thì tag `v*` kết thúc kèm cảnh báo còn chạy tay `prod` sẽ fail; hãy deploy `prod` bằng tay. Đừng bao giờ đặt khoá `prod` vào repository secret: run nào cũng đọc được và không ai duyệt.
 
-## Lần đầu (một lần cho mỗi server)
+{{/if}}## Lần đầu (một lần cho mỗi server)
 
 1. Tạo user deploy, thêm vào nhóm `docker` (gần như quyền root: chỉ dùng khoá riêng cho server này) và thêm public key ssh.
-2. Tạo thư mục (`DEPLOY_PATH`) và `.env` từ `.env.prod.example`. Đặt `POSTGRES_PASSWORD`, `API_DB_PASSWORD` (một mật khẩu khác, xem "Tài khoản database") và `DEPLOY_ENV` (`DEPLOY_ENV=dev` trên server dev, `DEPLOY_ENV=prod` trên server prod): script từ chối mọi môi trường khác. Để `DOMAIN` trống tới khi DNS đã trỏ về server, rồi mới điền. Khi đã chạy HTTPS, trang yêu cầu trình duyệt chỉ dùng HTTPS trong một năm (HSTS): để trống `DOMAIN` trở lại sẽ chặn những người đã từng vào.
+2. Tạo thư mục (`DEPLOY_PATH`) và `.env` từ `.env.prod.example`. Đặt `POSTGRES_PASSWORD`, `API_DB_PASSWORD` (một mật khẩu khác, xem "Tài khoản database") và `DEPLOY_ENV` (`DEPLOY_ENV=dev` trên server dev{{#if prodByHand}}, `DEPLOY_ENV=prod` trên server prod{{/if}}): script từ chối mọi môi trường khác. Để `DOMAIN` trống tới khi DNS đã trỏ về server, rồi mới điền. Khi đã chạy HTTPS, trang yêu cầu trình duyệt chỉ dùng HTTPS trong một năm (HSTS): để trống `DOMAIN` trở lại sẽ chặn những người đã từng vào.
 3. Nếu image private: `docker login ghcr.io` trên server bằng token có quyền `read:packages`.
-4. Trên GitHub, cho từng environment được deploy từ GitHub (gói không có environment thì chỉ `dev` làm được: dùng repository secret và variable): secret `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS` (`ssh-keyscan -t ed25519 <host>`; thêm `-p <cổng>` khi ssh không dùng cổng 22), variable `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_PATH`, tuỳ chọn `DEPLOY_PORT`. Muốn deploy `prod` từ GitHub thì bật **required reviewers**, rồi đặt `PROD_DEPLOY` (mục trên).
+4. Trên GitHub, cho từng environment được deploy từ GitHub (gói không có environment thì chỉ `dev` làm được: dùng repository secret và variable): secret `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS` (`ssh-keyscan -t ed25519 <host>`; thêm `-p <cổng>` khi ssh không dùng cổng 22), variable `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_PATH`, tuỳ chọn `DEPLOY_PORT`.{{#if prodPipeline}} Muốn deploy `prod` từ GitHub thì bật **required reviewers**, rồi đặt `PROD_DEPLOY` (mục trên).{{/if}}
 
 Mỗi môi trường cần server riêng: reverse proxy chiếm cổng 80/443 nên một server chỉ chạy một stack. Docker Compose đặt tên project, container và volume database theo **thư mục cuối** của `DEPLOY_PATH`. Hai app hoặc môi trường từng dùng chung server phải khác nhau ở thư mục đó (`/srv/app-dev` và `/srv/app-prod`, không phải `/srv/dev/app` và `/srv/prod/app`), nếu không sẽ dùng chung một database. Đừng đổi tên thư mục về sau: app sẽ khởi động với database rỗng.
 
@@ -44,11 +44,12 @@ Dự án đã tự tạo `app_api` từ trước vẫn giữ quyền đang có: 
 
 ## Deploy
 
-- Tự động: push lên `main` deploy `dev`; tag `v*` deploy `prod` sau khi được duyệt, chỉ khi `PROD_DEPLOY=github`.
-- Chạy tay: Actions, `deploy`, "Run workflow", chọn môi trường.
+- Tự động: push lên `main` {{#if devPipeline}}deploy `dev`{{/if}}{{#if noDevPipeline}}không deploy gì (`dev` không deploy từ GitHub){{/if}}{{#if prodPipeline}}; tag `v*` deploy `prod` sau khi được duyệt, chỉ khi `PROD_DEPLOY=github`{{/if}}.
+{{#if prodOnlyByHand}}- `prod` của dự án này chỉ deploy bằng tay (xem "`prod` bằng tay"): tag `v*` không deploy gì và Actions không có lựa chọn `prod`. Đừng đặt khoá hay host của nó lên GitHub. Nếu trước đây từng deploy nó từ GitHub, hãy xoá secret và variable của nó ở đó: chạy trên commit cũ thì vẫn dùng workflow của commit đó.
+{{/if}}- Chạy tay: Actions, `deploy`, "Run workflow", chọn môi trường.
 - Làm tay trên server: `cd <DEPLOY_PATH> && IMAGE_PREFIX=ghcr.io/<owner>/<repo> bash scripts/deploy.sh <env> <image-tag>`.
 
-### `prod` bằng tay
+{{#if prodByHand}}### `prod` bằng tay
 
 Từ máy của bạn, có khoá ssh của server `prod`, đứng ở commit đã chạy ổn trên `dev`:
 
@@ -58,9 +59,9 @@ tar -c docker-compose.prod.yml Caddyfile .env.prod.example scripts | ssh <user>@
 ssh <user>@<prod-host> 'cd <DEPLOY_PATH> && IMAGE_PREFIX=ghcr.io/<owner>/<repo> bash scripts/deploy.sh prod <image-tag>'
 ```
 
-`<image-tag>` là `git rev-parse --short=12 HEAD`. Run `dev` của commit đó đã đẩy image. Nếu chưa có run nào (project không có `dev`), build và push trước, sau khi đăng nhập `ghcr.io` với quyền `write:packages`: `docker build -f apps/api/Dockerfile -t ghcr.io/<owner>/<repo>-api:<image-tag> .` rồi `docker push`, làm tương tự với `apps/web/Dockerfile` cho `-web` (thêm các `--build-arg` mà `deploy.yml` truyền).
+`<image-tag>` là `git rev-parse --short=12 HEAD`. {{#if devPipeline}}Run `dev` của commit đó đã đẩy image.{{/if}}{{#if noDevPipeline}}Run trên GitHub của commit đó đã đẩy image.{{/if}} Nếu chưa có run nào (project không có `dev`), build và push trước, sau khi đăng nhập `ghcr.io` với quyền `write:packages`: `docker build -f apps/api/Dockerfile -t ghcr.io/<owner>/<repo>-api:<image-tag> .` rồi `docker push`, làm tương tự với `apps/web/Dockerfile` cho `-web` (thêm các `--build-arg` mà `deploy.yml` truyền).
 
-Script khoá chống chạy song song, pull image, tạo và kiểm tra bản dump database (`backups/`), chạy migration, khởi động container mới, rồi kiểm tra `/api/health` qua proxy. Lỗi trước migration thì chưa có gì thay đổi; lỗi sau migration thì script báo rõ.
+{{/if}}Script khoá chống chạy song song, pull image, tạo và kiểm tra bản dump database (`backups/`), chạy migration, khởi động container mới, rồi kiểm tra `/api/health` qua proxy. Lỗi trước migration thì chưa có gì thay đổi; lỗi sau migration thì script báo rõ.
 
 ## Kiểm tra sau deploy
 
@@ -102,7 +103,7 @@ API ký access token bằng `JWT_SECRET` và không khởi động khi thiếu; 
   `bash scripts/db-role.sh restore backups/<file>.dump`
   Script khôi phục bằng `app`, trong một transaction, và giữ quyền của `app_api` đúng như trong dump. Đừng dùng `pg_restore` trực tiếp: nó trả lại cho `app_api` những quyền migration đã thu hồi. Dump tạo trước khi có `app_api` được cấp quyền như bình thường.
 - Bảng được thêm sau thời điểm dump không bị xoá. Hãy xoá chúng trước (`DROP TABLE` bằng `app`, sau khi chạy `bash scripts/backup.sh`): bảng tham chiếu tới bảng được khôi phục sẽ chặn việc khôi phục (khi đó không có gì thay đổi), bảng còn lại làm migration tạo ra nó lỗi ở lần deploy sau.
-- Trên server mới: chép các file deploy lên (xem "`prod` bằng tay"), tạo `.env`, chạy `docker compose -f docker-compose.prod.yml up -d --wait db`, khôi phục như trên, rồi deploy (deploy cho `app_api` đăng nhập).
+- Trên server mới: chép các file deploy lên ({{#if prodByHand}}xem "`prod` bằng tay"{{/if}}{{#if noProd}}`tar -c docker-compose.prod.yml Caddyfile .env.prod.example scripts | ssh <user>@<host> 'mkdir -p <DEPLOY_PATH> && tar -x -C <DEPLOY_PATH>'`{{/if}}), tạo `.env`, chạy `docker compose -f docker-compose.prod.yml up -d --wait db`, khôi phục như trên, rồi deploy (deploy cho `app_api` đăng nhập).
 - Không bao giờ chạy `docker compose down -v`, `docker volume rm`, `docker volume prune` trên server: chúng xoá database.
 - Hãy thử khôi phục vào database tạm trước khi cần đến, rồi ghi ngày thử vào `docs/infra.md`. `db-role.sh restore` luôn thay dữ liệu thật, nên ở đây dùng thẳng `pg_restore`:
   `docker compose -f docker-compose.prod.yml exec -T db createdb -U app scratch`

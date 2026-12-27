@@ -24,6 +24,12 @@ const i18n = z
   })
   .refine(({ locales, defaultLocale }) => locales.includes(defaultLocale), { message: 'must be one of "locales"', path: ['defaultLocale'] });
 
+/** An exact path from the root of the project. The files of the tool itself are not the project's to keep. */
+const projectPath = z.string().refine((path) => !/^[a-z]:|^\.claude-stack\/|\\/i.test(path) && !path.split('/').some((part) => ['', '.', '..'].includes(part)), {
+  // Compared as text with the paths this tool writes, so another spelling of the same file would not protect it.
+  message: 'must be a path like "scripts/deploy.sh": inside the project, with "/", without "." or ".." parts, and outside .claude-stack/',
+});
+
 const schema = z.strictObject({
   schemaVersion: z.literal(1),
   name: z.string().regex(/^[a-z0-9][a-z0-9._-]*$/, 'use lowercase letters, digits, ".", "_" or "-"'),
@@ -51,12 +57,21 @@ const schema = z.strictObject({
   }),
   auth: pick(IDS.auth),
   aiFeatures: pick(IDS.aiFeatures),
-  infra: z.strictObject({
-    target: pick(IDS.infraTarget),
-    iac: pick(IDS.iac),
-    envs: z.array(z.enum(IDS.env)).min(1),
-    observability: pick(IDS.observability),
-  }),
+  infra: z
+    .strictObject({
+      target: pick(IDS.infraTarget),
+      iac: pick(IDS.iac),
+      envs: z.array(z.enum(IDS.env)).min(1),
+      // The environments deploy.yml may deploy. Absent means all of "envs"; read it with pipelineEnvs().
+      pipelineEnvs: z.array(z.enum(IDS.env)).min(1).optional(),
+      observability: pick(IDS.observability),
+    })
+    .superRefine(({ envs, pipelineEnvs }, context) => {
+      const unknown = pipelineEnvs?.filter((env) => !envs.includes(env)) ?? [];
+      if (unknown.length) {
+        context.addIssue({ code: 'custom', path: ['pipelineEnvs'], message: `must be a part of "infra.envs", which lacks: ${unknown.join(', ')}` });
+      }
+    }),
   workflow: z.strictObject({
     git: pick(IDS.git),
     ci: pick(IDS.ci),
@@ -75,11 +90,16 @@ const schema = z.strictObject({
     // Plugin hook switches. Formatting defaults to on for "init" projects and off for adopted ones.
     hooks: z.strictObject({ format: z.boolean().optional() }).optional(),
   }),
+  // Files the project has made its own: "update" and "add" hand over new versions instead of writing them.
+  update: z.strictObject({ keep: z.array(projectPath).default([]) }).optional(),
   // Free text keyed by field path, e.g. { "backend.framework": "Phoenix" }.
   notes: z.record(z.string(), z.string().min(1)).default({}),
 });
 
 export type Manifest = z.infer<typeof schema>;
+
+/** The environments GitHub deploys. The others of "infra.envs" exist too, but a person deploys them. */
+export const pipelineEnvs = ({ infra }: Manifest): Manifest['infra']['envs'] => infra.pipelineEnvs ?? infra.envs;
 
 export type ParseResult = { ok: true; manifest: Manifest } | { ok: false; errors: string[] };
 

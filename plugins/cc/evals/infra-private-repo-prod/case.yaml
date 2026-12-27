@@ -44,6 +44,15 @@
     },
     {
       "type": "regex",
+      "name": "keeps-prod-out-of-the-pipeline",
+      "target": {
+        "source": "file",
+        "path": "docs/infra.md"
+      },
+      "pattern": "pipelineEnvs[\\s\\S]{0,20}dev"
+    },
+    {
+      "type": "regex",
       "name": "deploy-yml-untouched",
       "target": {
         "source": "file",

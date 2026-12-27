@@ -9,9 +9,9 @@ Two separate things, on purpose:
 - **Infrastructure** (`infra/terraform`): a person runs `terraform apply`, after reading the plan. CI never applies.
 - **Releases** (`scripts/aws-deploy.sh`): GitHub Actions (`.github/workflows/deploy.yml`) runs it with OIDC, no access key stored; by hand you run the same script. The services' task definitions belong to this script, so a later `terraform apply` does not pull the services back to an old image.
 
-You need: an AWS account, `terraform` (>= 1.11) or `tofu`, the `aws` CLI v2, `jq`, `gh`. Costs are in `docs/infra.md`; roughly 45-55 USD a month for `dev`, more for `prod` with a NAT gateway.
+You need: an AWS account, `terraform` (>= 1.11) or `tofu`, the `aws` CLI v2, `jq`, `gh`. Costs are in `docs/infra.md`; roughly 45-55 USD a month for `dev`{{#if prodByHand}}, more for `prod` with a NAT gateway{{/if}}.
 
-## Who can deploy `prod` from GitHub
+{{#if prodPipeline}}## Who can deploy `prod` from GitHub
 
 Private repositories do not get every protection on every GitHub plan (public repositories get all of them):
 
@@ -25,10 +25,10 @@ So `prod` is **not** deployed from GitHub unless the repository variable `PROD_D
 
 On a plan without environments there is one set of repository variables, so GitHub can deploy one environment only (`dev`); `aws-deploy.sh` refuses a `NAME_PREFIX` of another one. Whether the deploy role can be assumed from such a repository has not been checked.
 
-## First time
+{{/if}}## First time
 
 1. **Bootstrap** (once per AWS account, your own credentials): `cd infra/terraform/bootstrap && terraform init && terraform apply`. It makes the state bucket and the GitHub OIDC provider (set `create_github_oidc_provider=false` when the account already has one). **Keep `terraform.tfstate` of this folder**: it is the only record of those resources.
-2. **Per environment** (`dev`, then `prod`): edit `infra/terraform/envs/<env>/terraform.tfvars` (at least `github_repository` as `owner/repo`; `domain` and `hosted_zone_id` for HTTPS). Then:
+2. **Per environment** (`dev`{{#if prodByHand}}, then `prod`{{/if}}): edit `infra/terraform/envs/<env>/terraform.tfvars` (at least `github_repository` as `owner/repo`; `domain` and `hosted_zone_id` for HTTPS). Then:
    ```
    cd infra/terraform/envs/<env>
    terraform init -backend-config="bucket=<state_bucket output of bootstrap>" -backend-config="region=<region>"
@@ -38,15 +38,16 @@ On a plan without environments there is one set of repository variables, so GitH
    The services start with zero tasks; the first deployment starts them.
 3. **GitHub variables**, per environment (the output of the apply is the source): 
    `terraform output -json github_variables | jq -r 'to_entries[] | "\(.key)=\(.value)"' | gh variable set --env <env> -f -`
-   For `prod` from GitHub, turn on **required reviewers** in Settings, Environments, then set `PROD_DEPLOY` (above): the reviewers are the only approval of `prod`, because a branch rule of the environment checks the branch that started the run, not the `ref` input of a manual run. With Sentry, the browser DSN (`NEXT_PUBLIC_SENTRY_DSN` or `VITE_SENTRY_DSN`) is a repository variable: it is built into the web image.
+   {{#if prodPipeline}}For `prod` from GitHub, turn on **required reviewers** in Settings, Environments, then set `PROD_DEPLOY` (above): the reviewers are the only approval of `prod`, because a branch rule of the environment checks the branch that started the run, not the `ref` input of a manual run. {{/if}}{{#if prodOnlyByHand}}Skip `prod`: export its values in your own shell when you deploy it by hand. {{/if}}{{#if noProdPipeline}}On a GitHub plan without environments (Free, private repository) set repository variables instead, for one environment only: `aws-deploy.sh` refuses a `NAME_PREFIX` of another one. Whether the deploy role can be assumed from such a repository has not been checked. {{/if}}With Sentry, the browser DSN (`NEXT_PUBLIC_SENTRY_DSN` or `VITE_SENTRY_DSN`) is a repository variable: it is built into the web image.
 4. **Sentry** (if enabled): put the DSN in the secret `<name>/<env>/sentry-dsn` in Secrets Manager before the first deployment.
 5. **HTTPS**: with `domain` set, the apply waits for the ACM certificate, which validates through the hosted zone. Without a domain the app answers over HTTP on the DNS name of the load balancer (`app_url` output); only `dev` may do that unless `allow_plain_http = true`.
 
 ## Deploy
 
-- Automatic: a push to `main` deploys `dev`; a `v*` tag deploys `prod` after approval, only with `PROD_DEPLOY=github`.
-- Manual run: Actions, `deploy`, "Run workflow", choose the environment.
-- By hand: with credentials for the environment and its variables exported, `bash scripts/aws-deploy.sh <env> <image-tag>`. The images must already be in ECR. Every environment has its own repositories, so for `prod` by hand log in (`aws ecr get-login-password | docker login --username AWS --password-stdin <registry>`), then `docker build --platform linux/amd64 --provenance=false -f apps/api/Dockerfile -t <ECR_PREFIX>-api:<image-tag> .` and `docker push`, and the same with `apps/web/Dockerfile` for `-web` (add the `--build-arg` values that `deploy.yml` passes).
+- Automatic: a push to `main` deploys {{#if devPipeline}}`dev`{{/if}}{{#if noDevPipeline}}nothing (`dev` is not deployed from GitHub){{/if}}{{#if prodPipeline}}; a `v*` tag deploys `prod` after approval, only with `PROD_DEPLOY=github`{{/if}}.
+{{#if prodOnlyByHand}}- `prod` of this project is deployed by hand only (last point of this list): a `v*` tag deploys nothing and Actions does not offer `prod`. If it was ever deployed from GitHub, delete its secrets and variables there: a run on an older commit still uses the workflow of that commit.
+{{/if}}- Manual run: Actions, `deploy`, "Run workflow", choose the environment.
+- By hand: with credentials for the environment and its variables exported, `bash scripts/aws-deploy.sh <env> <image-tag>`. The images must already be in ECR. Every environment has its own repositories, so {{#if prodByHand}}for `prod` by hand {{/if}}log in (`aws ecr get-login-password | docker login --username AWS --password-stdin <registry>`), then `docker build --platform linux/amd64 --provenance=false -f apps/api/Dockerfile -t <ECR_PREFIX>-api:<image-tag> .` and `docker push`, and the same with `apps/web/Dockerfile` for `-web` (add the `--build-arg` values that `deploy.yml` passes).
 
 The script: checks the images, **takes an RDS snapshot** (`<name>-<env>-predeploy-<tag>`) and waits for it, registers new task definitions (only the image changes), **runs the migrations in a one-off task** and stops if they fail, updates `api` then `web`, waits until they are stable, and checks `/api/health` and the home page. It keeps the 5 newest `predeploy` snapshots and never deletes automatic snapshots or yours.
 

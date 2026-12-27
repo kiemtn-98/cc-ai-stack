@@ -10,7 +10,7 @@ import { planUpdate, type UpdatePlan } from '../update/plan';
 import { renderManaged } from '../update/render';
 import { detectProject, printable } from './detect';
 import {
-  assertWritable, confirmed, describeItems, hasRecords, openProject, pathsOf, reportLeftovers, targetBranch, type ChangeOptions,
+  assertWritable, confirmed, describeItems, hasRecords, openProject, reportLeftovers, targetBranch, unknownKeep, type ChangeOptions,
 } from './session';
 
 export type UpdateOptions = ChangeOptions;
@@ -28,20 +28,22 @@ export async function update(options: UpdateOptions): Promise<number> {
   if (!manifest && !adopted) throw new Error(t('update.noManifest', { dir: root }));
   await assertWritable(session, options);
 
-  const rendered = manifest
-    ? renderManaged(manifest, { code, built }).filter((f) => f.ownership === 'tracked' && !(f.path === SETTINGS && managed.json?.[SETTINGS]))
-    : [];
+  const keep = manifest?.update?.keep ?? [];
+  const all = manifest ? renderManaged(manifest, { code, built }) : [];
+  const rendered = all.filter((f) => f.ownership === 'tracked' && !(f.path === SETTINGS && managed.json?.[SETTINGS]));
   const files = await planUpdate(root, {
     managed,
     // An adopted project only has its own files refreshed.
     rendered: adopted ? rendered.filter((f) => managed.files[f.path] !== undefined) : rendered,
     retired: retiredPaths(),
+    keep,
   });
   const detection = adopted && manifest ? await detectProject(root, lang) : undefined;
   const blocks = planBlocks(root, files.managed, manifest, detection?.existingAgents ?? []);
-  const settings = planSettings(root, files.managed);
+  const settings = planSettings(root, files.managed, keep);
   const plan: UpdatePlan = { items: [...files.items, ...blocks.items, ...settings.items], managed: files.managed };
   const notes: Note[] = [...blocks.notes, ...settings.notes];
+  if (manifest) notes.push(...unknownKeep(manifest, managed, all));
   // A change of the module can replace resources (the database, the load balancer): the plan has to be read before apply.
   if (plan.items.some((item) => item.path.startsWith('infra/terraform/') && ['create', 'replace', 'merge', 'conflict'].includes(item.status))) {
     notes.push({ key: 'update.terraform', values: {} });
@@ -52,7 +54,7 @@ export async function update(options: UpdateOptions): Promise<number> {
   };
   const writes = changesProject(plan);
   // Nothing to write and nothing to hand over: say what was skipped, without asking anything.
-  if (!writes && !pathsOf(plan.items, 'pending').length) {
+  if (!writes && !plan.items.some(({ status }) => status === 'pending' || status === 'kept')) {
     if (plan.items.length) console.log(describeItems(plan.items, t));
     report();
     console.log(t('update.upToDate', { version }));
@@ -69,9 +71,9 @@ export async function update(options: UpdateOptions): Promise<number> {
   if (!(await confirmed(options, t))) return 1;
 
   if (branch) await createBranch(root, branch);
-  applyUpdate(root, plan);
+  applyUpdate(root, plan, { keep });
 
-  const { conflicts } = reportLeftovers(plan.items, t);
+  const { conflicts } = reportLeftovers(plan.items, t, 'update.kept');
   const operations = operationsBetween(readChangelog(), previous ?? UNRECORDED, version);
   if (operations.length) console.log(`\n${t('update.operations')}:\n${operations.join('\n')}`);
   console.log(t('update.plugin'));

@@ -32,6 +32,14 @@ describe('[C-UPD-06] a file this version no longer ships', () => {
     expect(result.managed.files).toEqual({});
   });
 
+  it('[DO-11] is not deleted while the project keeps it', async () => {
+    const root = tempDir();
+    write(root, 'scripts/old.sh', 'old\n');
+    const managed = { schemaVersion: 1 as const, files: { 'scripts/old.sh': hashOf('old\n') } };
+    const { items } = await planUpdate(root, { managed, rendered: [], retired: ['scripts/old.sh'], keep: ['scripts/old.sh'] });
+    expect(items).toMatchObject([{ path: 'scripts/old.sh', status: 'retired-kept' }]);
+  });
+
   it('is never deleted without being listed as retired', async () => {
     const root = tempDir();
     write(root, 'scripts/generated.sh', 'x');

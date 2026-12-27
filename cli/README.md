@@ -112,6 +112,10 @@ and the new version overlap, conflict markers are left and the exit code is `2`.
 as it is, and the new version is put in `.claude-stack/pending/` for you to merge. `add sentry` and `add mobile expo`
 need a project built by `scaffold`. Add `--yes` to skip the question.
 
+Two optional fields of `.claude-stack/project.yaml` change what is written: `update.keep: [<path>]` lists files you have
+made your own (new versions only go to `.claude-stack/pending/`; read them, one may hold a security fix), and
+`infra.pipelineEnvs: [dev]` leaves the other environments, such as a `prod` you deploy by hand, out of `deploy.yml`.
+
 ## Install the plugin
 
 Requires Claude Code and Git. Inside Claude Code:

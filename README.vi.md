@@ -78,6 +78,29 @@ khi chồng lấn) và không commit gì. File không ghép được thì giữ 
 `add mobile expo` cần dự án tạo bằng `scaffold`, và chỉ đổi những gì module cần. Có từ 0.10.0.
 Target AWS (0.11.0) chưa chạy trên tài khoản AWS thật: hãy thử trên sandbox trước (`docs/aws-sandbox-checklist.md`). `add deploy aws-ecs` (từ 0.11.0) chỉ chạy khi `infra.target` là `none` hoặc `auto`; dự án đang deploy lên VPS không bị chuyển. Sau `update`, chạy `terraform plan` ở từng môi trường trước khi `apply`: đổi module Terraform có thể thay thế tài nguyên như database. `infra/terraform/envs/**` là của bạn và không bao giờ bị ghi đè.
 
+### File dự án tự giữ
+
+Nếu bạn đã viết lại một file tool quản lý (ví dụ `deploy.yml` cho loại runner khác), mỗi lần tool sửa đúng đoạn đó là một xung đột. Khai báo file trong `.claude-stack/project.yaml` thì `update` và `add` không ghi vào nữa:
+
+```yaml
+update:
+  keep: [.github/workflows/deploy.yml]     # đường dẫn chính xác, không nhận mẫu
+```
+
+Khi tool có bản mới của file đó, `update` báo một lần và đặt bản mới vào `.claude-stack/pending/`, rồi im lặng tới lần đổi tiếp theo (git cũng có một bản, ở `.claude-stack/base/`). **Hãy đọc bản mới: trong đó có thể có bản vá an toàn mà bạn phải tự đưa vào.** Bỏ file khỏi danh sách thì các bản đã báo không được đề xuất lại; `update` ghép tiếp từ bản cuối cùng. Khi `add` cần sửa file thuộc danh sách, bạn phải ghép tay thì module mới chạy đủ. Ở dự án adopt, `CLAUDE.md`, `AGENTS.md` hoặc `.claude/settings.json` thuộc danh sách được nhắc ở mọi lần chạy khi còn khác bản của tool. CLI 0.14.x trở về trước từ chối manifest có trường này.
+
+### Môi trường không deploy từ GitHub
+
+`infra.envs` trong `.claude-stack/project.yaml` là danh sách môi trường dự án có. Nếu một môi trường do người deploy bằng tay, thường là `prod`, hãy khai báo những môi trường GitHub được deploy ở `infra.pipelineEnvs`:
+
+```yaml
+infra:
+  envs: [dev, prod]
+  pipelineEnvs: [dev]     # bỏ trống: mọi môi trường trong envs
+```
+
+Khi đó `scaffold` và `update` ghi `deploy.yml` không có tag `v*`, lựa chọn `prod` hay công tắc `PROD_DEPLOY`, và runbook chỉ hướng dẫn deploy `prod` bằng tay. `CLAUDE.md` và Terraform vẫn theo `envs`. Nếu trước đây từng deploy `prod` từ GitHub thì xoá luôn biến `PROD_DEPLOY` cùng secret và variable của `prod` ở đó: chạy trên commit hoặc tag cũ thì vẫn dùng workflow của commit đó. Dự án mà `envs` không có `prod` thì được các file như vậy mà không cần khai báo. CLI 0.14.x trở về trước từ chối manifest có trường này.
+
 ### Đăng nhập
 
 Với `auth: self-jwt` (mặc định của mọi preset) `scaffold` dựng sẵn đăng nhập, và `add auth self-jwt` thêm vào dự án đã scaffold mà chưa có: đăng ký, đăng nhập, làm mới phiên, đăng xuất trên NestJS, FastAPI, Spring Boot và Gin; màn hình cho Next.js, React, Vue, Nuxt và Expo; mật khẩu băm Argon2id, cookie HttpOnly (app gửi Bearer token), giới hạn số lần thử và test trình duyệt tự đăng nhập. API không khởi động khi thiếu `JWT_SECRET`: trên VPS thêm vào `.env` trước lần deploy đầu; trên AWS Terraform tạo sẵn, nên `apply` trước bản phát hành đầu. `add` từ chối dự án đã tự làm xác thực hoặc được scaffold bằng 0.14.2 trở về trước. Chưa có: quên mật khẩu, xác minh email, OAuth, phân quyền theo vai trò, 2FA. Giới hạn số lần thử nằm trong bộ nhớ của một tiến trình API.

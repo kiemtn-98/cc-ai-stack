@@ -37,7 +37,7 @@ Call the `infra-reviewer` agent on `docs/infra.md` and any deploy files that alr
 ## Step 5: After explicit approval
 
 1. Mark `docs/infra.md` and the new ADRs `Approved` (vi `Đã duyệt`) with the date.
-2. Replace a decided `infra.target: auto` in the manifest, then run `npx cc-ai-stack doctor` (if unavailable, say the manifest was not validated).
+2. Replace a decided `infra.target: auto` in the manifest. If the approved plan deploys `prod` by hand, add `pipelineEnvs` to `infra` with the environments GitHub does deploy (`pipelineEnvs: [dev]`); `prod` stays in `envs`. Then run `npx cc-ai-stack@latest doctor` (if unavailable, say the manifest was not validated; if it does not know `pipelineEnvs`, take the field out and say so). In a project that already has `deploy.yml`, the user then runs `npx cc-ai-stack@latest update`, which takes the `prod` part out of it and of the runbook, and deletes `PROD_DEPLOY` and the `prod` secrets and variables on GitHub if there are any (an older commit still has the old workflow).
 3. Update the project profile in `CLAUDE.md`.
 
 ## Wrap up

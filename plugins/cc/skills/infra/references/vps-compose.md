@@ -4,7 +4,7 @@
 
 One deploy path: `scripts/deploy.sh <env> <image-tag>` runs **on the server**; GitHub Actions calls it over ssh, and `dev-deploy` uses the same command. The agent never holds a production key.
 
-1. `push` to `main` deploys `dev`. `workflow_dispatch` or a `v*` tag deploys `prod` **only** when the repository variable `PROD_DEPLOY` is `github`; `deploy.sh` also refuses an environment other than `DEPLOY_ENV` in the server's `.env`. Decide how `prod` is deployed with "Who can deploy prod" below, before designing the rest.
+1. `push` to `main` deploys `dev`. `workflow_dispatch` or a `v*` tag deploys `prod` **only** when the repository variable `PROD_DEPLOY` is `github`; `deploy.sh` also refuses an environment other than `DEPLOY_ENV` in the server's `.env`. Decide how `prod` is deployed with "Who can deploy prod" below, before designing the rest. With `infra.pipelineEnvs` in the manifest, the workflow has only those environments: without `prod` there, no tag, choice or `PROD_DEPLOY` exists for it.
 2. Build api and web images, tag with the short SHA, push to GHCR with `GITHUB_TOKEN`.
 3. On the server: lock, record the running tag, pull, **back up the database and check the dump is readable**, run migrations (the one-off `migrate` service: `prisma migrate deploy` for NestJS, `alembic upgrade head` for FastAPI, `java -jar app.jar --spring.profiles.active=migrate` for Spring Boot: Flyway, `/app/api migrate` for Gin: goose; each only in this step and never when the app starts), `up -d --wait`, health check through the reverse proxy. A failure after migration prints rollback steps; the database is never rolled back automatically.
 4. A migration that fails leaves the old containers running. Prisma then refuses later deploys until `prisma migrate resolve`; Alembic, Flyway and goose undo the transaction. `docs/runbook-deploy.md` has the commands.
@@ -23,6 +23,8 @@ This depends on whether the repository is public or private and on its GitHub pl
 | Public, or private on Enterprise | From GitHub: environment `prod` with required reviewers, then `PROD_DEPLOY=github` |
 | Private on Pro or Team (no required reviewers) | By hand from the operator's machine (`docs/runbook-deploy.md`). From GitHub only if the user accepts that nothing approves it; record that in `infra.md` |
 | Private on Free (no environments at all) | By hand. `dev` uses repository secrets and variables |
+
+When `prod` is deployed by hand, write in `docs/infra.md` that the manifest gets `infra.pipelineEnvs: [dev]` on approval (every environment but `prod`). It is not the list of environments: `prod` stays in `infra.envs`.
 
 Never put the `prod` key or host in a repository secret or variable: every run can read it and nobody approves it.
 
