@@ -1,6 +1,6 @@
 # Lỗi chập chờn của e2e trên compose (`[C-WEB-01]`)
 
-Ngày: 2026-12-27. Branch: `ci/e2e-failure-trace`. Trạng thái: **đã tìm được nguyên nhân gốc và sửa** (xem "Nguyên nhân và cách sửa"). Phần dưới giữ lại quá trình điều tra.
+Ngày: 2026-12-27. Branch: `ci/e2e-failure-trace`. Trạng thái: **đã tìm được nguyên nhân gốc và sửa** (xem "Nguyên nhân và cách sửa"). Phần dưới giữ lại quá trình điều tra. Đã merge (PR #129)
 
 ## Triệu chứng
 

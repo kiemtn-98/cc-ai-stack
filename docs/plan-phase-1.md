@@ -1,6 +1,6 @@
 # Plan: Giai đoạn 1 — CLI `init` + kickoff tối thiểu + stack pack T1
 
-- **Trạng thái:** Đã duyệt 2026-12-08; M1–M4 đã merge (PR #1–#5); M5 xong, chờ merge PR và publish `0.3.0`
+- **Trạng thái:** Đã duyệt 2026-12-08; M1–M4 đã merge (PR #1–#5); M5 xong; đã merge và phát hành, các bản sau đó thay thế `0.3.0`
 - **Ngày tạo:** 2026-12-08
 - **Plan tổng:** [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md) (mục 4b, 7 — giai đoạn 1, 8b)
 - **Cỡ task:** L → chia 5 mốc, mỗi mốc là một PR và một bản phát hành được

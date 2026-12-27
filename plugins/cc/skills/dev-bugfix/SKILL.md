@@ -22,6 +22,8 @@ Every bug tells you about a kind of failure the process did not catch. A fix wit
 
 Write a general rule, not a story about one fix. Keep the file short and merge duplicates. `dev-test-matrix` reads it for later tasks.
 
+**In the final answer** say what the user cannot see: the root cause; whether the reproducing test was written before the fix and seen failing (if it could not be run, say so); and the checklist line added or proposed, or why there is none.
+
 ## Local data
 
 Never delete a Docker volume or reset a database unless the user agreed to that exact command. To clean up after tests remove only the test container (see "Local data" in `dev-workflow`).

@@ -12,6 +12,8 @@ Mỗi bug cho thấy một loại lỗi mà quy trình đã bỏ sót. Sửa mà
 5. **Rút kinh nghiệm:** hỏi vì sao ma trận và test đã bỏ sót. Nếu là loại hay lặp lại, thêm một dòng tổng quát vào `.claude/test-checklist.md` (đề xuất với người dùng trước nếu file chưa có), ví dụ:
    `- Bộ lọc dựa trên hình dạng của giá trị có thể chặn nhầm dữ liệu hợp lệ. Thử dữ liệu thật đủ mọi loại. (bug YYYY-MM-DD)`
 
+Trong câu trả lời cuối, nói những gì người dùng không tự thấy được: nguyên nhân gốc; test tái hiện có được viết trước khi sửa và đã thấy fail chưa (nếu không chạy được thì nói rõ); dòng checklist đã thêm hoặc đề xuất, hoặc lý do không có.
+
 ## Quy tắc
 
 - Không bao giờ nới lỏng, xoá hay skip test để cho pass.

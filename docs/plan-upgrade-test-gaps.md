@@ -1,6 +1,6 @@
 # Plan: Bổ sung kiểm thử nâng cấp, `adopt` và `add` cho FastAPI, Spring, Go (việc #10)
 
-- **Trạng thái:** Đã duyệt theo đề xuất (Q1, Q2 đều "Có") và triển khai 2026-12-27 trên branch `test/upgrade-gaps`
+- **Trạng thái:** Đã duyệt theo đề xuất (Q1, Q2 đều "Có") và triển khai 2026-12-27 trên branch `test/upgrade-gaps`. Đã merge (PR #128)
 - **Ngày tạo:** 2026-12-27
 - **Nguồn:** [`remaining-work.md`](remaining-work.md) #10; [`plan-phase-5b.md`](plan-phase-5b.md), [`plan-phase-5c.md`](plan-phase-5c.md), [`plan-phase-4b.md`](plan-phase-4b.md) (các mục "Chưa kiểm")
 - **Cỡ task:** **M**, một PR, ≈ 1–1,5 ngày công

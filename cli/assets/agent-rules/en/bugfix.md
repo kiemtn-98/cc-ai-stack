@@ -12,6 +12,8 @@ Every bug shows a kind of failure the process missed. A fix without a test can r
 5. **Learn:** ask why the matrix and tests missed this. If it is a recurring kind, add one general line to `.claude/test-checklist.md` (propose it to the user first if the file does not exist), e.g.
    `- A filter based on the shape of a value can catch valid data. Try real data of every kind. (bug YYYY-MM-DD)`
 
+In the final answer say what the user cannot see: the root cause; whether the reproducing test was written before the fix and seen failing (if it could not be run, say so); and the checklist line added or proposed, or why there is none.
+
 ## Rules
 
 - Never loosen, delete or skip a test to make it pass.

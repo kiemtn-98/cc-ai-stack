@@ -37,6 +37,8 @@ const image = (field: string, id: string, name: string): Rule =>
 const provider = (id: string, name: string): Rule =>
   text('data.db', id, PRISMA, new RegExp(`datasource[^}]{0,500}?provider\\s{0,10}=\\s{0,10}"${name}"`));
 const driver = (id: string, ...deps: string[]): Rule => ({ field: 'data.db', id, deps, confidence: 'medium' });
+// Maven and Gradle files are not parsed into dependencies: the group or artifact of the driver is looked for in them.
+const javaDriver = (id: string, pattern: RegExp): Rule => text('data.db', id, BUILD, pattern, { confidence: 'medium' });
 
 export const RULES: Rule[] = [
   dep('backend.framework', 'nestjs', '@nestjs/core'),
@@ -116,10 +118,16 @@ export const RULES: Rule[] = [
   image('data.db', 'postgres', 'postgres'),
   image('data.db', 'mysql', '(mysql|mariadb)'),
   image('data.db', 'mongodb', 'mongo'),
-  driver('postgres', 'pg', 'postgres', 'asyncpg', 'psycopg', 'psycopg2', 'psycopg2-binary', 'github.com/jackc/pgx'),
-  driver('mysql', 'mysql2', 'mysqlclient', 'pymysql'),
+  driver('postgres', 'pg', 'postgres', 'asyncpg', 'psycopg', 'psycopg2', 'psycopg2-binary', 'github.com/jackc/pgx', 'github.com/lib/pq', 'gorm.io/driver/postgres'),
+  driver('mysql', 'mysql2', 'mysqlclient', 'pymysql', 'github.com/go-sql-driver/mysql', 'gorm.io/driver/mysql'),
   driver('mongodb', 'mongoose', 'mongodb', 'pymongo', 'motor'),
-  driver('sqlite', 'better-sqlite3', 'sqlite3'),
+  driver('sqlite', 'better-sqlite3', 'sqlite3', 'gorm.io/driver/sqlite'),
+  driver('sqlserver', 'gorm.io/driver/sqlserver'),
+  javaDriver('postgres', /org\.postgresql\b/),
+  javaDriver('mysql', /mysql-connector-(java|j)\b|org\.mariadb\.jdbc/),
+  javaDriver('sqlserver', /com\.microsoft\.sqlserver/),
+  javaDriver('sqlite', /org\.xerial/),
+  javaDriver('mongodb', /org\.mongodb|starter(-[a-z]+)*-data-mongodb/),
 
   dep('data.cache', 'redis', 'redis', 'ioredis'),
   image('data.cache', 'redis', 'redis'),
