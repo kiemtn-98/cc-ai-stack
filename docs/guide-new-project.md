@@ -1,6 +1,6 @@
 # Hướng dẫn tạo dự án mới bằng cc-ai-stack
 
-Viết ngày 2026-12-15, theo CLI `0.14.x`. Ví dụ dùng tên dự án `my-app`.
+Viết ngày 2026-12-15, cập nhật 2026-12-27 theo CLI `0.15.0`. Ví dụ dùng tên dự án `my-app`.
 
 ## 0. Chọn cách làm
 
@@ -40,6 +40,8 @@ claude plugin update cc@cc-ai-stack
 
 > **Về phiên bản:** quy tắc "không tự xoá volume Docker" có từ `0.14.1`. Kiểm tra bản mới nhất trên npm bằng `npm view cc-ai-stack version`. Dự án tạo bằng bản cũ hơn lấy quy tắc này bằng `npx cc-ai-stack@latest update`.
 >
+> Từ `0.15.0`, dự án cũ deploy lên VPS phải thêm `API_DB_PASSWORD` vào `.env` của server trước lần deploy kế tiếp, còn dự án AWS phải `terraform apply`; xem hai mục "Security" trong CHANGELOG.
+>
 > Từ `0.14.2`, file `.env` trên mỗi server phải có `DEPLOY_ENV=dev` (hoặc `staging`, `prod`), và `prod` chỉ tự deploy từ GitHub khi biến repository `PROD_DEPLOY` là `github` (chỉ đặt khi `prod` có required reviewer).
 
 Tuỳ chọn, hiện bước đang làm trên thanh trạng thái của Claude Code:
@@ -66,7 +68,7 @@ Không chắc thì chọn `nest-next-pg`.
 ## 3. Cách A: AI dẫn từ ý tưởng
 
 ```bash
-npx cc-ai-stack@latest init my-app      # trả lời câu hỏi: stack, hạ tầng, task, ngôn ngữ
+npx cc-ai-stack@latest init my-app      # trả lời câu hỏi: stack, hạ tầng, task, ngôn ngữ của tài liệu và của app
 cd my-app
 claude
 ```
@@ -110,7 +112,9 @@ pnpm install
 git add -A && git commit -m "chore: scaffold"
 ```
 
-`--yes` nhận mọi mặc định của preset. Bỏ `--yes` nếu muốn trả lời từng câu.
+`--yes` nhận mọi mặc định của preset. Bỏ `--yes` nếu muốn trả lời từng câu, ví dụ để chọn app có cả tiếng Việt và tiếng Anh.
+
+Mọi preset mặc định có đăng nhập (`auth: self-jwt`): `scaffold` dựng sẵn đăng ký, đăng nhập và đăng xuất.
 
 ## 5. Chạy dự án trên máy
 
@@ -170,15 +174,22 @@ Vòng làm việc: ma trận test case → **duyệt** → plan trong `docs/` �
 
 Mẹo tiết kiệm token: dùng opus cho yêu cầu, kiến trúc, plan; sonnet cho triển khai; `/clear` khi kết quả đã nằm trong `docs/`.
 
+Muốn chạy nhiều phiên cùng lúc (mỗi phiên một git worktree, cổng và database riêng):
+
+```bash
+npx cc-ai-stack@latest add slots                  # một lần cho mỗi dự án, rồi commit
+npx cc-ai-stack@latest worktree new 12-login
+```
+
 ## 7. Deploy
 
 Preset mặc định deploy lên một VPS bằng Docker Compose, Caddy và GitHub Actions.
 
 1. Đọc `docs/runbook-deploy.md` để chuẩn bị server và secret.
-2. Đặt `DEPLOY_ENV` trong `.env` của mỗi server. `prod` chỉ deploy từ GitHub khi có required reviewer và biến `PROD_DEPLOY=github`; không thì deploy tay (xem runbook). Đã chọn deploy tay thì đặt `infra.pipelineEnvs: [dev]` trong `.claude-stack/project.yaml` rồi chạy `update` để bỏ hẳn đường `prod` khỏi `deploy.yml` (CLI mới hơn `0.14.x`).
+2. Đặt `DEPLOY_ENV`, `JWT_SECRET` và `API_DB_PASSWORD` trong `.env` của mỗi server. `prod` chỉ deploy từ GitHub khi có required reviewer và biến `PROD_DEPLOY=github`; không thì deploy tay (xem runbook). Đã chọn deploy tay thì đặt `infra.pipelineEnvs: [dev]` trong `.claude-stack/project.yaml` rồi chạy `update` để bỏ hẳn đường `prod` khỏi `deploy.yml` (CLI mới hơn `0.14.x`).
 3. Trong Claude Code: `/cc:dev-deploy`. Skill khảo sát chỉ đọc, backup, rồi hỏi bạn xác nhận từng cổng.
 
-Các script có sẵn: `scripts/deploy.sh`, `rollback.sh`, `backup.sh`.
+Các script có sẵn: `scripts/deploy.sh`, `rollback.sh`, `backup.sh`, `backup-cron.sh`. Muốn backup hằng ngày thì chạy `bash scripts/backup-cron.sh install` trên server; xem mục "Backup and restore" trong runbook.
 
 ## 8. Cập nhật và thêm phần sau này
 
@@ -188,7 +199,7 @@ Chạy trong dự án, working tree phải sạch. Lệnh làm trên nhánh riê
 npx cc-ai-stack@latest update --dry-run    # xem bản mới đổi gì
 npx cc-ai-stack@latest update
 npx cc-ai-stack@latest add                 # liệt kê module
-npx cc-ai-stack@latest add sentry          # hoặc: add mobile expo | add agent codex
+npx cc-ai-stack@latest add sentry          # hoặc: add auth self-jwt | add mobile expo | add agent codex
 ```
 
 Mã thoát `2` nghĩa là có xung đột cần sửa tay. File bạn đã viết lại hẳn thì khai báo ở `update.keep` trong `.claude-stack/project.yaml` (CLI mới hơn `0.14.x`): `update` không ghi vào file đó nữa, chỉ báo khi có bản mới.

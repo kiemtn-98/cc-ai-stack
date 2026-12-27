@@ -1,61 +1,63 @@
 # Việc còn lại và độ ưu tiên
 
 - **Trạng thái:** Danh sách việc chưa xong, chờ người dùng chọn
-- **Ngày tạo:** 2026-12-14. **Dọn lần cuối:** 2026-12-27 (xoá các việc đã xong)
-- **Nguồn:** `docs/plan-*.md`, `CHANGELOG.md` (mục Unreleased), `git log`, npm
-- **Plan tổng:** [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md)
+- **Ngày tạo:** 2026-12-14. **Rà toàn bộ plan và viết lại:** 2026-12-27
+- **Plan còn mở:** [`plan-pilot-a7.md`](plan-pilot-a7.md) (đang chạy), [`plan-phase-6e-metrics.md`](plan-phase-6e-metrics.md) (đã duyệt, chưa code). Plan tổng: [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md)
 
-Số của từng việc giữ nguyên vì các plan khác còn tham chiếu. Đã xoá vì đã xong: #1, #2, #3, #5, #6, #9, #10, #15 và nhật ký thực hiện (xem lại bằng `git log -p docs/remaining-work.md`).
+Plan đã triển khai xong được xoá khỏi repo ngày 2026-12-27, vẫn còn trong git: `git show cbfa26e:docs/<tên file>`. Việc chưa kiểm trên môi trường thật của các plan đó được ghi ở dưới.
 
 ## 1. Hiện trạng
 
 | Hạng mục | Trạng thái |
 |---|---|
-| Bản trên npm | `0.14.2` (CLI và plugin `cc`, phát hành 2026-12-15) |
-| Vào bản `0.15.0` (đang chuẩn bị) | 6a (auth, PR #122–#127), 6f (chạy song song, PR #132, #133), 6g (UI, form), 6h (nền tảng backend), 6i (UI và form mobile, PR #130, #131), 6j (lưu file), 6k (P0–P3), kiểm thử nâng cấp (PR #128), khai báo môi trường deploy từ GitHub và `update.keep` (PR #135) |
-| Phát hành | `0.15.0` đang chuẩn bị (2026-12-27); chạy workflow `release` sau khi merge |
-| CI hằng đêm | Lần chạy theo lịch gần nhất (2026-12-26) fail ở `nest-nuxt-i18n`, một test đăng nhập trên trình duyệt. Sau đó đã merge PR #129 (sửa test chập chờn); cần xem lần chạy theo lịch kế tiếp |
-| 6e metrics | Plan đã duyệt, chưa viết code |
-| Pilot A7 | Bản `dev` đã deploy lên server thật (2026-12-16); chưa đóng, xem [`plan-pilot-a7.md`](plan-pilot-a7.md) |
-| Chưa từng kiểm trên môi trường thật | AWS, EAS, Windows |
+| Bản trên npm | `0.14.2` (CLI và plugin `cc`, 2026-12-15) |
+| `0.15.0` | Đang chuẩn bị (PR #140): đăng nhập `self-jwt`, chạy song song, UI và form web/mobile, nền tảng backend, đa ngôn ngữ, khảo sát lưu file, tài khoản database riêng cho API (VPS, AWS), backup mã hoá hằng ngày, `pipelineEnvs`, `update.keep` |
+| CI hằng đêm | Lần chạy theo lịch 2026-12-26 fail (issue #107, `nest-nuxt-i18n`). Đã merge PR #129; cần một lượt xanh rồi đóng issue |
+| Pilot A7 | Bản `dev` chạy trên server thật từ 2026-12-16; chưa đóng |
+| Chưa từng kiểm trên môi trường thật | AWS, EAS, Expo trên thiết bị, Windows |
 
 ## 2. Bảng ưu tiên
 
-**P1** làm tiếp theo, **P2** làm khi có điều kiện, **P3** không gấp. Số ngày lấy từ plan gốc nếu có, còn lại là ước lượng thô.
+**P1** làm tiếp theo, **P2** làm khi có điều kiện, **P3** không gấp. Số của từng việc giữ từ bản trước.
 
-| # | Việc | Ưu tiên | Ngày | Cần người | Ghi chú |
-|---|---|---|---|---|---|
-| — | 6k: thử trên thiết bị | **P1** | chưa ước lượng lại | Có (thử số nhiều trên thiết bị, I18N-22) | Eval đã đạt 3/3 (2026-12-27), [`plan-phase-6k-i18n.md`](plan-phase-6k-i18n.md) mục 10.10 |
-| — | Phát hành `0.15.0` | **P1** | 0,25–0,5 | Có (duyệt environment `npm`) | Theo [`releasing.md`](releasing.md). Số `0.15.0`–`0.17.0` trong các plan cũ chỉ là dự kiến |
-| 4 | Đóng pilot A7 | **P1** | 0,5–1 | Có (server, dữ liệu) | Còn: rollback trên server, diễn tập khôi phục, chuyển phát hiện thành test hoặc việc theo dõi |
-| 7 | Chạy thật trên AWS sandbox theo `docs/aws-sandbox-checklist.md` | **P2** | 1–1,5 | Có (tài khoản AWS, ≈ 20 USD) | Chưa kiểm: quyền IAM `CreateDBSnapshot`, `id` của `aws_ecs_service`, `ecs wait`, RAM JVM trên Fargate, tài khoản `app_api` trên RDS thật ([`plan-db-runtime-role-aws.md`](plan-db-runtime-role-aws.md), DA-18) |
-| 8 | Build thử trên EAS cho Expo | **P2** | 0,5 | Có (`EXPO_TOKEN`, thiết bị) | Cần bundle id và `EXPO_PUBLIC_API_URL` thật |
-| 12 | 6e — `cc-ai-stack metrics` | **P3** | 2,5 | Không | Sau A7 để có dữ liệu thật |
-| 13 | Tag `v1.0` | **P3** | 0,1 | Có | Điều kiện: #4 đạt đủ tiêu chí |
-| 14 | Windows: `core.autocrlf=true`, `.gitattributes`, regex `\/` ở `documentFiles` của `session-start` | **P3** | 1 | Có (máy Windows) | README ghi "chưa hỗ trợ" |
+| # | Việc | Ưu tiên | Ngày | Cần người |
+|---|---|---|---|---|
+| — | Phát hành `0.15.0` theo [`releasing.md`](releasing.md) | **P1** | 0,25–0,5 | Có (duyệt environment `npm`) |
+| — | Thử Expo trên máy thật: giao diện, bàn phím, TalkBack/VoiceOver, cỡ chữ, vùng an toàn (MUI-20); số nhiều, ngày, số trên Hermes và đổi ngôn ngữ máy (I18N-22) | **P1** | 0,5 | Có (điện thoại) |
+| 4 | Đóng pilot A7: rollback trên server, diễn tập khôi phục, kiểm không mất dữ liệu và không lộ secret | **P1** | 0,5–1 | Có (server) |
+| — | Backup trên server thật: cron của Debian/Ubuntu, `rclone` tới S3 thật, khoá chỉ có quyền ghi, dump nhiều GB (BK-14) | **P2** | 0,5 | Có (server, bucket) |
+| 7 | Chạy thật trên AWS sandbox theo [`aws-sandbox-checklist.md`](aws-sandbox-checklist.md), gồm tài khoản `app_api` trên RDS (DA-18) | **P2** | 1–1,5 | Có (tài khoản AWS, ≈ 20 USD) |
+| 8 | Build thử trên EAS, gồm cài workspace pnpm và phần native của Sentry | **P2** | 0,5 | Có (`EXPO_TOKEN`, thiết bị) |
+| 12 | 6e: `cc-ai-stack metrics`, sau khi A7 có dữ liệu thật | **P3** | 2,5 | Không |
+| 13 | Tag `v1.0`, khi #4 đạt đủ tiêu chí | **P3** | 0,1 | Có |
+| 14 | Windows: `core.autocrlf=true`, `.gitattributes`, regex `\/` ở `documentFiles` của `session-start`, hook và status line | **P3** | 1 | Có (máy Windows) |
 
-## 3. Việc nhỏ và việc phát sinh
+## 3. Việc nhỏ
 
 | Việc | Ưu tiên | Ghi chú |
 |---|---|---|
-| Khai báo môi trường nào deploy từ GitHub, và file nào dự án tự giữ khi `update` | P2 | Từ pilot. Đã merge (PR #135), pilot dùng được sau bản phát hành tới: [`plan-dev-only-deploy.md`](plan-dev-only-deploy.md) mục 11. Đo lại: chỉ xung đột khi bản mới sửa đúng đoạn dự án đã sửa, không phải mỗi lần |
-| Pilot: đổi `data.storage: local` thành `local-volume` trong manifest | P2 | Người dùng làm ở repo pilot, cùng lúc lên bản phát hành tới. Giá trị `local` không hợp lệ nên `update` dừng ngay |
-| 6i: thử giao diện và form Expo trên máy thật (MUI-20) | P1 | Code đã xong, xem [`plan-phase-6i-mobile-ui.md`](plan-phase-6i-mobile-ui.md) mục 8 và 9. Nên thử trước khi phát hành, gộp với I18N-22 trong một lần cầm thiết bị |
-| F-03: backup VPS mã hoá, hằng ngày (đã code, chưa merge); còn thử cron Ubuntu và S3 thật | P2 | [`plan-backup-encrypt-schedule.md`](plan-backup-encrypt-schedule.md) BK-14 |
-| Spring: đo coverage branch trên JDK 25 rồi thêm limit `BRANCH` | P3 | [`plan-ci-artifact-coverage.md`](plan-ci-artifact-coverage.md) mục 8 |
+| Spring + Nuxt: `/api/docs` mở ra trang trắng | P2 | Lỗi có từ trước, thấy khi làm 6h: proxy của Nitro đi theo redirect sang `/api/swagger-ui/index.html` nên trình duyệt tải asset sai đường dẫn |
+| Pilot: đổi `data.storage: local` thành `local-volume` trong manifest | P2 | Làm ở repo pilot khi lên `0.15.0`; giá trị `local` làm `update` dừng |
+| Workflow sinh ra có `pipelineEnvs` chưa chạy trên GitHub Actions thật | P2 | Kiểm ở pilot khi lên `0.15.0` |
+| Sentry chưa gửi tới tài khoản thật; source map của mobile chưa được upload | P3 | |
+| `environment:` trên repo private gói Free chạy thế nào | P3 | Mục M0 của plan chặn deploy `prod` |
+| Spring: đo coverage branch trên JDK 25 rồi thêm limit `BRANCH` (CA-11) | P3 | |
+| Diễn tập skill `incident` trên dự án chạy compose local; chạy lại các eval `infra-*` | P3 | Sandbox eval trên máy chạy không chạy được Bash |
+| Kiểm tay quy tắc trên Copilot, Gemini CLI, Windsurf; đánh giá `.devin/rules/` và Antigravity CLI | P3 | Cách kiểm: [`manual-test-6d-agents.md`](manual-test-6d-agents.md) |
 | Hook chặn xoá volume cho Cursor và Codex | P3 | Hiện chỉ Claude Code có hook |
-| Pack storage (upload, volume hoặc bucket, sao lưu file) | P3 | Sau auth. Xem [`plan-phase-6j-file-storage.md`](plan-phase-6j-file-storage.md) mục 8 |
-| Pack realtime, bắt đầu bằng SSE | P3 | Sau auth. Cần plan riêng |
-| Đánh giá `.devin/rules/` (Windsurf đổi tên) và Antigravity CLI | P3 | [`plan-phase-6d-other-agents.md`](plan-phase-6d-other-agents.md) |
-| Kiểm `rm -sf db-test` trên Compose mới hơn | P3 | Trên v2.3.3 lần đầu chỉ dừng container |
+| Pack storage (upload, volume hoặc bucket, sao lưu file) | P3 | Cần plan riêng |
+| Pack realtime, bắt đầu bằng SSE | P3 | Cần plan riêng |
+| `add i18n` cho dự án đã sinh; nút đổi ngôn ngữ trong app mobile | P3 | |
+| `detect` chưa đọc Gradle version catalog | P3 | |
+| Kiểm `rm -sf db-test` trên Compose mới hơn v2.3.3 | P3 | |
 | Status line: lệnh tự viết bọc script của tool bị coi là của tool; repo reftable hiện nhánh `.invalid` | P3 | |
 
 ## 4. Thứ tự đề xuất
 
-1. Khi có server: đóng pilot A7 (#4), rồi quyết định `v1.0` (#13).
-2. Khi có điện thoại: thử MUI-20 và I18N-22 cùng lúc.
-3. #7, #8 khi có tài khoản.
-4. Chạy workflow `release` cho `0.15.0`.
+1. Phát hành `0.15.0`, rồi đưa pilot lên bản này (kèm hai việc pilot ở mục 3).
+2. Đóng pilot A7 (#4) và thử backup trên chính server đó (BK-14), rồi quyết định `v1.0` (#13).
+3. Khi có điện thoại: MUI-20 và I18N-22 cùng lúc.
+4. #7, #8 khi có tài khoản.
 
 ## 5. Việc cần bạn quyết định
 

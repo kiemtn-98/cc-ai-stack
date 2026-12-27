@@ -1,6 +1,6 @@
 # Checklist chạy thật trên AWS sandbox (phase 5a, M4)
 
-Liên quan: `docs/plan-phase-5a.md` mục 5 (C-AWS-01, C-AWS-02). Người chạy `terraform apply`/`destroy` là **bạn**; Claude đọc kết quả và sửa lỗi, không giữ credential.
+Case C-AWS-01, C-AWS-02 (plan giai đoạn 5a) và DA-18 (tài khoản `app_api`). Người chạy `terraform apply`/`destroy` là **bạn**; Claude đọc kết quả và sửa lỗi, không giữ credential.
 
 ## Trước khi bắt đầu
 
@@ -35,6 +35,6 @@ Liên quan: `docs/plan-phase-5a.md` mục 5 (C-AWS-01, C-AWS-02). Người chạ
 3. [ ] Bootstrap: giữ hoặc xoá bucket state có chủ ý (`prevent_destroy`).
 4. [ ] Tag Editor / Cost Explorer: không còn tài nguyên tính tiền (ALB, NAT, RDS, ECS, ECR, secret, log group).
 
-## Ghi lại để đưa vào plan mục 11
+## Ghi lại sau khi chạy (cập nhật [`remaining-work.md`](remaining-work.md) việc #7)
 
 Lỗi gặp và cách sửa; chi phí thực tế theo giờ; thời gian apply/deploy; thay đổi cần làm trong module/script/runbook (mỗi cái kèm test lưu trong repo: unit, `terraform test` hoặc A5c).

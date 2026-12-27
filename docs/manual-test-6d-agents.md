@@ -2,7 +2,7 @@
 
 - **Trạng thái:** Đã chạy 2026-12-14, C-AG-09 và C-AG-10 đạt. Kết quả ở mục 8 của plan 6d.
 - **Ngày tạo:** 2026-12-14
-- **Liên quan:** [`plan-phase-6d-other-agents.md`](plan-phase-6d-other-agents.md) (mục 5 và mục 8, "Kết quả kiểm tay")
+- **Liên quan:** `plan-phase-6d-other-agents.md` (mục 5 và mục 8, "Kết quả kiểm tay")
 - **Phạm vi:** Codex CLI (C-AG-09) và Cursor (C-AG-10). Copilot, Gemini CLI và Windsurf để sau (Q1).
 
 ## 1. Kết quả đọc tài liệu chính chủ (2026-12-14)
