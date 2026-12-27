@@ -17,8 +17,7 @@ function testDatabaseUrl(): string {
 
 // Set E2E_BASE_URL to test an already running stack (for example docker compose).
 const external = process.env.E2E_BASE_URL;
-const WEB_PORT = 3100;
-const API_PORT = 3101;
+__BROWSER_TEST_PORTS__
 
 export default defineConfig({
   testDir: './e2e',

@@ -38,10 +38,10 @@ export function asOlder(root: string, path: string, change: (current: string) =>
   write(root, '.claude-stack/managed.json', `${JSON.stringify(managed, null, 2)}\n`);
 }
 
-export async function project({ code = true, manifest = loadPreset('nest-next-pg', { name: 'demo', lang: 'en' }) as Manifest } = {}): Promise<string> {
+export async function project({ code = true, manifest = loadPreset('nest-next-pg', { name: 'demo', lang: 'en' }) as Manifest, generate = fakeGenerate } = {}): Promise<string> {
   const root = tempDir();
   writeFiles(root, projectFiles(manifest));
-  if (code) await runScaffold(root, manifest, fakeGenerate);
+  if (code) await runScaffold(root, manifest, generate);
   git(root, 'init', '-q', '-b', 'main');
   commit(root);
   return root;

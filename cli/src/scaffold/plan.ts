@@ -206,6 +206,12 @@ function authValues(enabled: boolean): Record<string, string> {
   return enabled ? wiring : Object.fromEntries(Object.keys(wiring).map((key) => [key, '']));
 }
 
+/** The ports of the browser tests: written out, or counted from the slot of the worktree once "add slots" ran. */
+const e2ePorts = (slots: boolean): string =>
+  slots
+    ? '// Each worktree of "cc-ai-stack worktree" has its own slot, and so its own ports.\nconst SLOT = Number(process.env.CC_SLOT) || 0;\nconst WEB_PORT = 3100 + SLOT * 10;\nconst API_PORT = 3101 + SLOT * 10;'
+    : 'const WEB_PORT = 3100;\nconst API_PORT = 3101;';
+
 export function planScaffold(manifest: Manifest, { built }: { built: readonly string[] }): Plan {
   const { layout, backend, frontend, data, workflow } = manifest;
   // An untested framework still gets the other fields checked, against NestJS and Next.js.
@@ -248,6 +254,8 @@ export function planScaffold(manifest: Manifest, { built }: { built: readonly st
     unsupported.push(`auth (part of this project) has no tested pack yet for mobile = ${manifest.mobile} with ${backend.framework} and ${frontend.framework} on infra.target = ${manifest.infra.target}`);
   }
 
+  // Only "add slots" asks for it.
+  const slots = built.includes('slots');
   const github = workflow.git === 'github' && workflow.ci === 'github-actions';
   // The deploy pipeline is only tested for the targets of TARGETS; others keep the local compose file and the disabled deploy.yml.
   const sentry = manifest.infra.observability === 'sentry';
@@ -293,7 +301,7 @@ export function planScaffold(manifest: Manifest, { built }: { built: readonly st
   return {
     unsupported,
     later,
-    built: auth ? ['auth'] : [],
+    built: [...(auth ? ['auth'] : []), ...(slots ? ['slots'] : [])],
     releaseCommand: release?.command,
     steps: [...api.generators.map((g) => npx('api', g)), npx('web', web.generator), ...(mobile ? [npx('mobile', mobile.generator)] : [])],
     postSteps: api.postSteps.map((step) => ({ app: 'api', ...step })),
@@ -329,6 +337,7 @@ export function planScaffold(manifest: Manifest, { built }: { built: readonly st
           }
         : {}),
       ...i18nValues(manifest, web),
+      BROWSER_TEST_PORTS: e2ePorts(slots),
       ALLOW_BUILDS: `${web.allowBuilds ?? ''}${languages ? (web.i18n.allowBuilds ?? '') : ''}${sentry ? (mobile?.sentry.values.ALLOW_BUILDS ?? '') : ''}`,
     },
     // Order matters: later packs add to what earlier ones wrote.
@@ -358,6 +367,7 @@ export function planScaffold(manifest: Manifest, { built }: { built: readonly st
       ...(github ? ['ci-github'] : []),
       ...(github ? (target?.githubPacks ?? []) : []),
       ...(release ? [release.pack] : []),
+      ...(slots ? ['slots'] : []),
     ],
   };
 }
