@@ -1,76 +1,69 @@
 import { QueryClient, QueryClientProvider, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AccessibilityInfo } from 'react-native';
+import { Alert } from '../components/ui/alert';
+import { Screen } from '../components/ui/screen';
 import { useT } from '../i18n';
 import { createItem, listItems } from './api';
+import { ItemForm } from './item-form';
+import { ItemList } from './item-list';
 
 function Items() {
   const t = useT();
   const queryClient = useQueryClient();
-  const [title, setTitle] = useState('');
   // isPending only updates on the next render, too late for a double tap.
   const sending = useRef(false);
+  const [reloading, setReloading] = useState(false);
   const items = useInfiniteQuery({
     queryKey: ['items'],
     queryFn: ({ pageParam }) => listItems(pageParam),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.nextCursor ?? undefined,
   });
-  const listed = items.data?.pages.flatMap((page) => page.items);
   const add = useMutation({
-    mutationFn: createItem,
+    mutationFn: ({ title }: { title: string; clear: () => void }) => createItem(title),
     onSettled: () => {
       sending.current = false;
     },
-    onSuccess: () => {
-      setTitle('');
+    onSuccess: async (_item, { clear }) => {
+      clear();
+      AccessibilityInfo.announceForAccessibility(t('items.added'));
+      // A first load still on its way was asked before the save: without this, its old answer would be kept.
+      await queryClient.cancelQueries({ queryKey: ['items'] });
       return queryClient.invalidateQueries({ queryKey: ['items'] });
     },
   });
 
-  const submit = () => {
-    if (!title.trim() || sending.current) return;
-    sending.current = true;
-    add.mutate(title.trim());
-  };
-
   return (
-    <View style={styles.screen}>
-      <View style={styles.row}>
-        <TextInput
-          accessibilityLabel={t('items.newItem')}
-          placeholder={t('items.newItem')}
-          value={title}
-          maxLength={200}
-          onChangeText={setTitle}
-          onSubmitEditing={submit}
-          style={styles.input}
-        />
-        <Pressable accessibilityRole="button" disabled={add.isPending} onPress={submit} style={styles.button}>
-          <Text style={styles.buttonText}>{t('items.add')}</Text>
-        </Pressable>
-      </View>
-      {add.isError && <Text role="alert">{t('items.addFailed')}</Text>}
-      {items.isPending && <Text>{t('common.loading')}</Text>}
-      {items.isError && !items.isFetchNextPageError && <Text role="alert">{t('items.unreachable')}</Text>}
-      {listed?.length === 0 && <Text>{t('items.empty')}</Text>}
-      <FlatList
-        data={listed}
-        keyExtractor={(item) => String(item.id)}
-        renderItem={({ item }) => <Text style={styles.item}>{item.title}</Text>}
-        ListFooterComponent={
-          <>
-            {items.isFetchNextPageError && <Text role="alert">{t('items.loadMoreFailed')}</Text>}
-            {items.hasNextPage && (
-              // Also while the list is read again after an addition: a new request would cancel that one.
-              <Pressable accessibilityRole="button" disabled={items.isFetching} onPress={() => void items.fetchNextPage()} style={styles.button}>
-                <Text style={styles.buttonText}>{items.isFetchingNextPage ? t('common.loading') : t('items.loadMore')}</Text>
-              </Pressable>
-            )}
-          </>
-        }
+    <Screen>
+      <ItemForm
+        sending={add.isPending}
+        onSubmit={(title, clear) => {
+          if (sending.current) return;
+          sending.current = true;
+          add.mutate({ title, clear });
+        }}
       />
-    </View>
+      {add.isError && <Alert message={t('items.addFailed')} />}
+      <ItemList
+        items={items.data?.pages.flatMap((page) => page.items)}
+        loading={items.isPending}
+        failed={items.isError && !items.isFetchNextPageError}
+        reloading={reloading}
+        reload={() => {
+          setReloading(true);
+          void items.refetch().finally(() => setReloading(false));
+        }}
+        more={{
+          available: items.hasNextPage,
+          // Also while the list is read again after an addition: a new request would cancel that one.
+          busy: items.isFetching,
+          loading: items.isFetchingNextPage,
+          failed: items.isFetchNextPageError,
+          load: () => void items.fetchNextPage(),
+        }}
+      />
+    </Screen>
   );
 }
 
@@ -85,12 +78,3 @@ export function ItemsScreen() {
     </QueryClientProvider>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1, padding: 16, gap: 8, backgroundColor: '#fff' },
-  row: { flexDirection: 'row', gap: 8 },
-  input: { flex: 1, borderWidth: 1, borderColor: '#999', borderRadius: 6, padding: 10 },
-  button: { justifyContent: 'center', alignItems: 'center', minHeight: 40, paddingHorizontal: 16, borderRadius: 6, backgroundColor: '#208AEF' },
-  buttonText: { color: '#fff', fontWeight: '600' },
-  item: { paddingVertical: 8 },
-});

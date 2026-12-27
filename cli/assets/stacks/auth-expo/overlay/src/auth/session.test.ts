@@ -1,5 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
+import { api } from '../lib/api';
 import { authFetch, currentUser, onSessionEnd, signIn, signOut } from './session';
 
 const mockStore = new Map<string, string>();
@@ -11,7 +12,8 @@ jest.mock('expo-secure-store', () => ({
 
 const user = { id: 1, email: 'a@example.test' };
 const ITEMS = 'http://localhost:3001/api/items';
-const answer = (status: number, body: object = {}) => ({ status, ok: status < 300, json: async () => body }) as Response;
+const answer = (status: number, body: object = {}) =>
+  ({ status, ok: status < 300, json: async () => body, text: async () => JSON.stringify(body) }) as Response;
 
 // An API whose access token "fresh" is the only one it accepts, and which renews "refresh-1" once.
 function server({ refresh = 200 }: { refresh?: number | 'offline' } = {}) {
@@ -47,6 +49,14 @@ describe('authFetch', () => {
     expect((await authFetch(ITEMS, init)).status).toBe(401);
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(fetch.mock.calls[0]![1]).toBe(init);
+  });
+
+  it('[MUI-07] renews an expired access token for "api" too, and sends the request again', async () => {
+    const fetch = server();
+    stale();
+    expect(await api('/items')).toEqual(user);
+    expect(refreshes(fetch)).toHaveLength(1);
+    expect(stored()).toEqual({ accessToken: 'fresh', refreshToken: 'refresh-2' });
   });
 
   it('[C-MOB-01] sends the access token as a Bearer header next to the other headers', async () => {

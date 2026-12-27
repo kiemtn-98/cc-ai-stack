@@ -108,7 +108,7 @@ describe('scaffold run with Expo', () => {
     expect(pkg.scripts['reset-project']).toBeUndefined();
     expect(pkg.dependencies.keep).toBe('1');
     expect(pkg.dependencies['expo-image']).toBeUndefined();
-    for (const path of ['src/components', 'src/app/explore.tsx', 'scripts', 'assets/images/tabIcons']) {
+    for (const path of ['src/components/themed-view.tsx', 'src/app/explore.tsx', 'scripts', 'assets/images/tabIcons']) {
       expect(existsSync(join(root, 'apps/mobile', path)), path).toBe(false);
     }
     for (const path of ['assets/images/icon.png', 'src/app/index.tsx', 'src/app/_layout.tsx', 'src/items/items-screen.test.tsx', 'jest.config.js', 'eslint.config.js', '.env.example']) {

@@ -1,5 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { useContext } from 'react';
 import { Text } from 'react-native';
+import { BarBelow } from '../components/ui/screen';
 import { messages } from '../i18n';
 import { AuthGate } from './gate';
 import { authFetch } from './session';
@@ -119,6 +121,29 @@ describe('AuthGate', () => {
     });
     expect(await screen.findByText('the app')).toBeTruthy();
     expect(calls(fetch, 'login')).toHaveLength(1);
+  });
+
+  // Both the screen and the bar would otherwise keep clear of the home indicator.
+  it('tells the screens of the app that a bar is below them', async () => {
+    mockStore.set('session', JSON.stringify(tokens));
+    server({ me: 200 });
+    const Probe = () => <Text>{useContext(BarBelow) ? 'bar below' : 'no bar'}</Text>;
+    await render(
+      <AuthGate>
+        <Probe />
+      </AuthGate>,
+    );
+    expect(await screen.findByText('bar below')).toBeTruthy();
+  });
+
+  it('[MUI-12] keeps what was typed when the sign-in is refused', async () => {
+    server({ login: 401 });
+    await show();
+    await fill();
+    await press(messages.auth.signIn);
+    await screen.findByRole('alert');
+    expect(screen.getByLabelText(messages.auth.email).props.value).toBe(` ${user.email} `);
+    expect(screen.getByLabelText(messages.auth.password).props.value).toBe('long-enough');
   });
 
   it('stays signed in on the next start, and does not take an unreachable API for a sign-out', async () => {

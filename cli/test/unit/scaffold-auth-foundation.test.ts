@@ -64,7 +64,8 @@ const vue = (root: string) => {
 };
 const expo = (root: string) => {
   expect(read(root, 'apps/mobile/src/app/_layout.tsx')).toContain('<AuthGate>');
-  expect(read(root, 'apps/mobile/src/items/api.ts')).toContain('authFetch(');
+  expect(read(root, 'apps/mobile/src/lib/api.ts')).toContain('authFetch(');
+  expect(read(root, 'apps/mobile/src/items/api.ts')).toContain('api<');
   expect(existsSync(join(root, 'apps/mobile/src/auth/session.ts'))).toBe(true);
 };
 const browserTests = (root: string) => {

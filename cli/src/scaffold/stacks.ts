@@ -440,8 +440,12 @@ export const MOBILES: Record<string, MobilePack> = {
       foundation: [
         ['apps/mobile/src/auth/gate.tsx'],
         ['apps/mobile/src/auth/session.ts'],
-        ['apps/mobile/src/items/api.ts', 'authFetch'],
+        ['apps/mobile/src/items/api.ts', '../lib/api'],
+        ['apps/mobile/src/lib/api.ts', 'authFetch'],
         ['apps/mobile/src/app/_layout.tsx', 'AuthGate'],
+        // What the sign-in screen is drawn with; an app of an older version has none of it.
+        ['apps/mobile/src/theme.ts'],
+        ...['alert', 'button', 'field', 'screen', 'spinner', 'text'].map((name): [string] => [`apps/mobile/src/components/ui/${name}.tsx`]),
       ],
     },
     sentry: {
