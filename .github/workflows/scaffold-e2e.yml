@@ -199,7 +199,9 @@ jobs:
         if: failure()
         with:
           name: scaffold-${{ matrix.name }}
-          path: ${{ runner.temp }}/scaffold.log
+          path: |
+            ${{ runner.temp }}/scaffold.log
+            ${{ runner.temp }}/app/apps/web/test-results
           if-no-files-found: ignore
 
   # C-TF-01..07: the Terraform of an AWS project is checked with Terraform and OpenTofu, without an AWS account.
@@ -404,7 +406,9 @@ jobs:
         if: failure()
         with:
           name: upgrade-${{ matrix.name }}
-          path: ${{ runner.temp }}/scaffold.log
+          path: |
+            ${{ runner.temp }}/scaffold.log
+            ${{ runner.temp }}/app/apps/web/test-results
           if-no-files-found: ignore
 
   # The pinned Expo template falls behind when Expo publishes a patch. Checked here, apart from the other
