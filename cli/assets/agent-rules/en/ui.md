@@ -1,6 +1,6 @@
-# Screens of the web app
+# Screens of the app
 
-Use for any task that adds or changes a web screen. Aim for a plain, familiar interface; the next screen has to look like the last one.
+Use for any task that adds or changes a screen of the web or the Expo app. Aim for a plain, familiar interface; the next screen has to look like the last one.
 
 If the task needs a plan and the plan is not approved, write the plan (`plan.md`) and change no code.
 
@@ -22,5 +22,14 @@ If the task needs a plan and the plan is not approved, write the plan (`plan.md`
 - States for loading, empty, error and no permission.
 - Labelled inputs, visible focus, keyboard use, enough contrast in light and dark.
 - No horizontal scrolling at 320 px.
+
+## Expo app
+
+- Build from `src/components/ui` (`Screen`, `Text`, `Field`, `Button`, `Alert`, `Spinner`), colors from `useTheme()` of `src/theme.ts`; no literal color, no component or styling library.
+- A route file in `src/app` only shows a screen of `src/<feature>`.
+- Calls go through `api()` of `src/lib/api.ts`.
+- Lists use `FlatList`, with pull to refresh and a retry after a failure.
+- Controls are at least 44 points high, follow the text size of the device and have a label or role; a result that only shows on screen is also announced (`AccessibilityInfo`).
+- Check on a device or emulator in light and dark when you can; say so when you could not.
 
 A new screen gets at least one test of its states. Check the screen at two widths, light and dark. Write lasting decisions about color and layout to `docs/ui.md`.

@@ -216,6 +216,7 @@ export function planScaffold(manifest: Manifest, { built }: { built: readonly st
   const target = TARGETS[manifest.infra.target];
   const shadcn = frontend.ui.includes('shadcn') ? web.shadcn : undefined;
   const forms = frontend.forms === web.forms.id ? web.forms.pack : undefined;
+  const mobileForms = Boolean(mobile) && !['none', 'auto'].includes(frontend.forms);
   // Realtime comes on top of REST and has no pack: the REST part is still generated.
   const restApi = backend.api.includes('rest') && backend.api.every((id) => id === 'rest' || id === 'realtime');
   const required: [string, unknown, string[]][] = [
@@ -347,6 +348,8 @@ export function planScaffold(manifest: Manifest, { built }: { built: readonly st
       // After every pack that writes a page, so it can move them.
       ...(languages ? [web.i18n.pack] : []),
       ...(languages && mobile ? [mobile.i18n.pack] : []),
+      // After the language packs too, for the same reason as auth.
+      ...(mobileForms ? [mobile!.forms] : []),
       // After the language packs: it adds its texts to the messages of every language.
       ...(auth ? [api.auth!.pack, ...authPacks(web.auth!), ...(mobile ? authPacks(mobile.auth!) : [])] : []),
       ...(target?.packs ?? []),

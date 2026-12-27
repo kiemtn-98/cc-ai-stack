@@ -33,7 +33,7 @@
         "source": "file",
         "path": "apps/web/package.json"
       },
-      "pattern": "(?s)^(?!.*(i18n|intl))"
+      "pattern": "^(?![\\s\\S]*(i18n|intl))"
     },
     {
       "type": "file_exists",

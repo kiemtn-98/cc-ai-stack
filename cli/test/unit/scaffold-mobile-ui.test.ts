@@ -6,10 +6,11 @@ import { describe, expect, it } from 'vitest';
 import { assetUrl, readAsset } from '../../src/assets-dir';
 import { loadPreset } from '../../src/presets';
 import { listFiles, type Pack } from '../../src/scaffold/overlay';
+import { planScaffold } from '../../src/scaffold/plan';
 import { MOBILES } from '../../src/scaffold/stacks';
 import { renderManaged } from '../../src/update/render';
 
-const PACKS = ['ts-expo', 'auth-expo', 'sentry-expo', 'i18n-expo'];
+const PACKS = ['ts-expo', 'auth-expo', 'sentry-expo', 'i18n-expo', 'forms-expo'];
 const sources = (pack: string) => {
   const root = fileURLToPath(assetUrl(`stacks/${pack}/overlay`));
   return existsSync(join(root, 'src'))
@@ -21,10 +22,10 @@ const sources = (pack: string) => {
 };
 const keys = (node: object, prefix = ''): string[] =>
   Object.entries(node).flatMap(([key, value]) => (typeof value === 'string' ? [prefix + key] : keys(value as object, `${prefix}${key}.`)));
-const authPack = JSON.parse(readAsset('stacks/auth-expo/pack.json')) as Pack;
+const packOf = (name: string) => JSON.parse(readAsset(`stacks/${name}/pack.json`)) as Pack;
 const messagesOf = (locale: 'en' | 'vi') => {
   const app = JSON.parse(readAsset(`stacks/${locale === 'en' ? 'ts' : 'i18n'}-expo/overlay/src/i18n/messages/${locale}.json`)) as object;
-  return keys({ ...app, ...authPack.json![`src/i18n/messages/${locale}.json`] });
+  return keys(Object.assign({}, app, ...['auth-expo', 'forms-expo'].map((name) => packOf(name).json![`src/i18n/messages/${locale}.json`])));
 };
 
 describe('the screens of the mobile app', () => {
@@ -61,6 +62,41 @@ describe('the screens of the mobile app', () => {
     const layout = readAsset('stacks/ts-expo/overlay/src/app/_layout.tsx');
     expect(layout).toContain('<ThemeProvider value={useNavigationTheme()}>');
     expect(layout).toContain("export { ErrorScreen as ErrorBoundary } from '../components/error-screen';");
+  });
+
+  it('[MFM-04] validate with the same schema as the web app', () => {
+    const schema = 'overlay/src/items/schema.ts';
+    expect(readAsset(`stacks/forms-expo/${schema}`)).toBe(readAsset(`stacks/forms-react/${schema}`));
+    for (const locale of ['en', 'vi']) {
+      const web = readAsset(`stacks/${locale === 'en' ? 'web-common' : 'i18n-react-vite'}/overlay/src/i18n/messages/${locale}.json`);
+      expect(packOf('forms-expo').json![`src/i18n/messages/${locale}.json`]!.form).toEqual((JSON.parse(web) as { form: object }).form);
+    }
+  });
+
+  it.each([
+    ['nest-next-expo-pg', 'react-hook-form', true],
+    // The app is React Native whatever the web app is written in.
+    ['nest-vue-pg', 'tanstack-form', true],
+    ['nest-next-expo-pg', 'none', false],
+    ['nest-next-expo-pg', 'auto', false],
+  ])('[MFM-05] %s with forms: %s has the form pack: %s', (preset, forms, expected) => {
+    const manifest = loadPreset(preset, { name: 'demo', lang: 'en' });
+    manifest.mobile = 'expo';
+    manifest.frontend.forms = forms as typeof manifest.frontend.forms;
+    const { packs } = planScaffold(manifest, { built: ['auth'] });
+    expect(packs.includes('forms-expo')).toBe(expected);
+    // It replaces the plain form of the app.
+    if (expected) expect(packs.indexOf('forms-expo')).toBeGreaterThan(packs.indexOf('ts-expo'));
+  });
+
+  it('[MFM-05] adds the texts of the form to every language', () => {
+    const manifest = loadPreset('nest-next-expo-pg', { name: 'demo', lang: 'en' });
+    manifest.i18n = { locales: ['vi', 'en'], defaultLocale: 'vi' };
+    const files = renderManaged(manifest, { code: true, built: ['auth'] });
+    for (const locale of ['en', 'vi']) {
+      const messages = String(files.find(({ path }) => path === `apps/mobile/src/i18n/messages/${locale}.json`)!.content);
+      expect(Object.keys((JSON.parse(messages) as { form: object }).form)).toEqual(['titleRequired', 'titleTooLong', 'titleNul']);
+    }
   });
 
   it('[MUI-16] leave the code of the app alone on "update"', () => {

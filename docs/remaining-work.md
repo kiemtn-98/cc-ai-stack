@@ -42,7 +42,8 @@ Số của từng việc giữ nguyên vì các plan khác còn tham chiếu. Đ
 | Khai báo "dự án chỉ deploy `dev`" để `update` không đề xuất lại đường `prod` | P2 | Từ pilot: `update` báo xung đột ở `deploy.yml` và runbook mỗi lần. Cần plan riêng |
 | `detect` để `data.db: auto` với dự án Java (driver `postgresql`) và Go dùng `gorm.io/driver/postgres` khi không có file compose | P3 | Thấy khi làm [`plan-upgrade-test-gaps.md`](plan-upgrade-test-gaps.md) |
 | Sửa eval `dev-bugfix-failing-test-first` (0,40 trên `main` lúc ghi) | P2 | Sandbox eval trên máy chạy không chạy được Bash |
-| 6i: giao diện và form cho mobile (Expo) | P2 | Plan chờ duyệt: [`plan-phase-6i-mobile-ui.md`](plan-phase-6i-mobile-ui.md). Nên xong trước khi phát hành 6a |
+| 6i: thử giao diện và form Expo trên máy thật (MUI-20) | P1 | Code đã xong, xem [`plan-phase-6i-mobile-ui.md`](plan-phase-6i-mobile-ui.md) mục 8 và 9. Nên thử trước khi phát hành 6a |
+| Viền ô nhập của web chỉ đạt 1,48:1 (cần 3:1) | P3 | Biến `--input` trong `theme.css`; thấy khi làm 6i |
 | Phát hiện từ pilot chưa sửa ở tool (F-03) | P2 | [`plan-pilot-a7.md`](plan-pilot-a7.md) mục 8 |
 | AWS: API và migration dùng chung tài khoản chủ của RDS | P2 | [`plan-db-runtime-role.md`](plan-db-runtime-role.md) mục 1 |
 | Spring: đo coverage branch trên JDK 25 rồi thêm limit `BRANCH` | P3 | [`plan-ci-artifact-coverage.md`](plan-ci-artifact-coverage.md) mục 8 |

@@ -33,7 +33,7 @@ Anything touching permissions, payments, migrations, data deletion, personal dat
 | 5 | Open a PR | | Merges |
 | 6 | Deploy | `deploy.md` | **Confirms every gate** |
 | Any | Fix a bug | `bugfix.md` | |
-| Any | A web screen | `ui.md` | |
+| Any | A web or Expo screen | `ui.md` | |
 
 Stop at every **Approves** point and wait. Change code only after the user explicitly asks for implementation: approving a plan is not asking to build it.
 

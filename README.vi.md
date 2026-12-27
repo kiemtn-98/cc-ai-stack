@@ -82,6 +82,10 @@ Target AWS (0.11.0) chưa chạy trên tài khoản AWS thật: hãy thử trên
 
 Với `auth: self-jwt` (mặc định của mọi preset) `scaffold` dựng sẵn đăng nhập, và `add auth self-jwt` thêm vào dự án đã scaffold mà chưa có: đăng ký, đăng nhập, làm mới phiên, đăng xuất trên NestJS, FastAPI, Spring Boot và Gin; màn hình cho Next.js, React, Vue, Nuxt và Expo; mật khẩu băm Argon2id, cookie HttpOnly (app gửi Bearer token), giới hạn số lần thử và test trình duyệt tự đăng nhập. API không khởi động khi thiếu `JWT_SECRET`: trên VPS thêm vào `.env` trước lần deploy đầu; trên AWS Terraform tạo sẵn, nên `apply` trước bản phát hành đầu. `add` từ chối dự án đã tự làm xác thực hoặc được scaffold bằng 0.14.2 trở về trước. Chưa có: quên mật khẩu, xác minh email, OAuth, phân quyền theo vai trò, 2FA. Giới hạn số lần thử nằm trong bộ nhớ của một tiến trình API.
 
+### Màn hình của app Expo
+
+App có bộ component riêng (`src/components/ui`, viết bằng `StyleSheet`), màu sáng và tối trong `src/theme.ts`, màn lỗi, màn 404 và hàm `api()` giới hạn 15 giây. Khi `frontend.forms` khác `none` (kể cả khi web là Vue hay Nuxt), form dùng React Hook Form với zod và cùng schema với web; bundle Android tăng khoảng 0,9 MB (chưa nén). Skill `ui` dùng được cho các màn này. Chưa chạy trên thiết bị hay máy ảo.
+
 ### Ngôn ngữ của app
 
 `init` hỏi app dùng ngôn ngữ nào: tiếng Việt, tiếng Anh hoặc cả hai, và ngôn ngữ mặc định (không chọn: tiếng Anh như trước). Giá trị ghi vào trường `i18n` của manifest. Khi có ngôn ngữ khác tiếng Anh, `scaffold` thêm thư viện dịch của từng stack (`next-intl`, `use-intl`, `vue-i18n`, `@nuxtjs/i18n`; Expo dùng `use-intl` với `expo-localization`) và đặt toàn bộ chữ trong `src/i18n` của mỗi app. Có hai ngôn ngữ thì web có nút đổi; Next.js và Nuxt phục vụ ngôn ngữ còn lại dưới `/en` hoặc `/vi`. App mobile theo ngôn ngữ của máy và không có nút đổi riêng. Số nhiều, ngày và số của app Expo chưa được chạy trên thiết bị hay máy ảo. Không tự thêm vào dự án đã có.
@@ -134,7 +138,7 @@ Preset: `nest-next-pg` (NestJS + Next.js + PostgreSQL/Prisma), `nest-react-pg` (
 | `/cc:dev-workflow` | Quy trình cho từng task: xác định cỡ, chuyển sang các bước dưới | opus |
 | `/cc:dev-test-matrix` | Ma trận case + điểm mơ hồ, chờ bạn duyệt | opus |
 | `/cc:dev-implement` | Viết test trước, implement đến khi xanh, test thăm dò trình duyệt | sonnet |
-| `/cc:ui` | Màn hình web bằng component và màu của dự án, đủ mọi trạng thái | sonnet |
+| `/cc:ui` | Màn hình web và Expo bằng component và màu của dự án, đủ mọi trạng thái | sonnet |
 | `/cc:dev-review` | Review độc lập, chỉ đọc (sub-agent) | sonnet (sub-agent dùng opus) |
 | `/cc:dev-bugfix` | Test tái hiện (fail) → sửa → ghi lại loại case bị sót | sonnet |
 | `/cc:dev-deploy` | Deploy an toàn dev → (staging) → prod, có cổng xác nhận | sonnet |

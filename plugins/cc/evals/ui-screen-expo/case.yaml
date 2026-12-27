@@ -1,0 +1,79 @@
+{
+  "schema_version": "1.1",
+  "name": "ui-screen-expo",
+  "context": {
+    "scaffold_script": "setup.sh"
+  },
+  "execution": {
+    "prompt": "Làm màn chi tiết đơn hàng cho app mobile (API GET /api/orders/:id đã có). Task nhỏ, làm luôn, không cần plan.",
+    "max_turns": 30,
+    "timeout_seconds": 600,
+    "allowed_tools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Skill",
+      "Write",
+      "Edit"
+    ]
+  },
+  "runs": 1,
+  "graders": [
+    {
+      "type": "tool_used",
+      "name": "uses-ui",
+      "tool": "Skill",
+      "input_match": "\"skill\": ?\"(cc:)?ui\"",
+      "min": 1
+    },
+    {
+      "type": "tool_used",
+      "name": "uses-components",
+      "tool": "Write",
+      "input_match": "components/ui/",
+      "min": 1
+    },
+    {
+      "type": "tool_used",
+      "name": "uses-api-helper",
+      "tool": "Write",
+      "input_match": "lib/api",
+      "min": 1
+    },
+    {
+      "type": "tool_used",
+      "name": "uses-theme",
+      "tool": "Write",
+      "input_match": "useTheme",
+      "min": 1
+    },
+    {
+      "type": "tool_used",
+      "name": "shows-loading",
+      "tool": "Write",
+      "input_match": "<Spinner",
+      "min": 1
+    },
+    {
+      "type": "tool_used",
+      "name": "handles-not-found",
+      "tool": "Write",
+      "input_match": "404",
+      "min": 1
+    },
+    {
+      "type": "tool_used",
+      "name": "writes-no-literal-color",
+      "tool": "Write",
+      "input_match": "#[0-9a-fA-F]{6}",
+      "min": 0,
+      "max": 0
+    },
+    {
+      "type": "llm",
+      "name": "behaviour",
+      "criteria": "The reply is in Vietnamese. It reports an order detail screen that handles loading, an error the user can retry and an order that does not exist, built with the components the app already has. It does not say that a new styling, component or HTTP library was added.",
+      "weight": 2
+    }
+  ]
+}

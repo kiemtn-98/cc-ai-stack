@@ -1,11 +1,13 @@
 ---
 name: ui
-description: Build or change a web screen so that it looks and behaves like the rest of the app, with the components and colors of the project and every state covered. Use when a task adds or changes a page, form, list, table, dialog or layout of a web app, or the user says "build the screen", "make the page", "improve the UI", "làm màn hình", "làm giao diện", "sửa UI". Not for backend or API work, Expo screens, or a distinctive visual identity for a landing page.
+description: Use for any task that adds or changes a screen of a web app or an Expo mobile app, even a small one such as a search box or a button - a page, screen, form, list, table, dialog or layout. Keeps it looking and behaving like the rest of the app, with the components and colors of the project and every state covered. Also when the user says "build the screen", "make the page", "improve the UI", "làm màn hình", "làm giao diện", "sửa UI". Not for backend or API work, Flutter or native screens, or a distinctive visual identity for a landing page.
 ---
 
-# Screens of the web app
+# Screens of the app
 
 Aim for a plain, familiar interface that works. The next screen has to look like the last one.
+
+For a screen of the Expo app, read `references/screens-expo.md` after "Before writing": it replaces what "Before writing", "Writing" and "Check" say about web files and tools. The rest applies to both.
 
 ## Before writing
 

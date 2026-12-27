@@ -29,17 +29,28 @@ function SignInForm({ onSignedIn }: { onSignedIn: (user: User) => void }) {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<MessageKey>();
+  // What is wrong with a field, shown next to it. The API stays the authority.
+  const [wrong, setWrong] = useState<{ email?: MessageKey; password?: MessageKey }>({});
   // "busy" only updates on the next render, too late for a double tap.
   const sending = useRef(false);
   const title = t(creating ? 'auth.createAccount' : 'auth.signIn');
 
   const submit = async () => {
-    if (sending.current || !email.trim() || !password) return;
+    if (sending.current) return;
+    const address = email.trim();
+    const found: typeof wrong = {};
+    if (!address) found.email = 'auth.emailRequired';
+    else if (!/^\S+@\S+$/.test(address)) found.email = 'auth.emailInvalid';
+    if (!password) found.password = 'auth.passwordRequired';
+    else if (creating && password.length < 8) found.password = 'auth.passwordHint';
+    setWrong(found);
+    // What the API said belongs to what was sent before.
+    setError(undefined);
+    if (found.email || found.password) return;
     sending.current = true;
     setBusy(true);
-    setError(undefined);
     try {
-      onSignedIn(await signIn({ email: email.trim(), password }, creating));
+      onSignedIn(await signIn({ email: address, password }, creating));
     } catch (failure) {
       setError((failure instanceof AuthError && REASONS[failure.status]) || 'auth.failed');
     } finally {
@@ -54,7 +65,11 @@ function SignInForm({ onSignedIn }: { onSignedIn: (user: User) => void }) {
       <Field
         label={t('auth.email')}
         value={email}
-        onChangeText={setEmail}
+        onChangeText={(text) => {
+          setEmail(text);
+          setWrong((now) => ({ ...now, email: undefined }));
+        }}
+        error={wrong.email && t(wrong.email)}
         keyboardType="email-address"
         autoCapitalize="none"
         autoCorrect={false}
@@ -65,7 +80,11 @@ function SignInForm({ onSignedIn }: { onSignedIn: (user: User) => void }) {
         label={t('auth.password')}
         hint={creating ? t('auth.passwordHint') : undefined}
         value={password}
-        onChangeText={setPassword}
+        onChangeText={(text) => {
+          setPassword(text);
+          setWrong((now) => ({ ...now, password: undefined }));
+        }}
+        error={wrong.password && t(wrong.password)}
         onSubmitEditing={submit}
         secureTextEntry
         autoCapitalize="none"
@@ -81,6 +100,7 @@ function SignInForm({ onSignedIn }: { onSignedIn: (user: User) => void }) {
         onPress={() => {
           setCreating(!creating);
           setError(undefined);
+          setWrong({});
         }}
       />
     </Screen>

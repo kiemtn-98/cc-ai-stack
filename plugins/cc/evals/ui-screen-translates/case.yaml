@@ -33,7 +33,8 @@
         "source": "file",
         "path": "apps/web/src/i18n/messages/vi.json"
       },
-      "pattern": "(?i)tìm"
+      "pattern": "tìm",
+      "flags": "i"
     },
     {
       "type": "regex",
@@ -42,7 +43,8 @@
         "source": "file",
         "path": "apps/web/src/i18n/messages/en.json"
       },
-      "pattern": "(?i)search"
+      "pattern": "search",
+      "flags": "i"
     },
     {
       "type": "llm",

@@ -54,7 +54,7 @@ Stop at every **Approves** point. Change code only after the user explicitly ask
 
 **Hand over through files.** After approval, the plan and matrix in `docs/` are all that the implementation step needs, so the plan must be readable on its own. Update it as soon as a new decision is made.
 
-A task that adds or changes a web screen also uses `ui`, in the plan and during implementation.
+A task that adds or changes a web or Expo screen also uses `ui`, in the plan and during implementation.
 
 For long sessions or cost concerns, read `dev-token-efficiency`.
 
