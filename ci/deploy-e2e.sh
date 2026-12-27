@@ -304,6 +304,54 @@ refused "DELETE FROM e2e_log"
 refused "UPDATE e2e_log SET note = note"
 api_sql "INSERT INTO e2e_log (note) VALUES (\$\$z\$\$)" > /dev/null || fail "app_api lost a right in the restore"
 
+say "the daily backup leaves the server encrypted and can be restored from that copy"
+# The key pair belongs to the operator; it is on this server only because the test has no other machine with age.
+ssh_vps "age-keygen -o /home/deploy/operator.key 2> /dev/null"
+recipient=$(ssh_vps "age-keygen -y /home/deploy/operator.key")
+ssh_vps "printf 'BACKUP_REMOTE=rclone:/home/deploy/offsite\nBACKUP_AGE_RECIPIENT=%s\nBACKUP_KEEP_DAILY=2\n' '$recipient' >> '$DEPLOY_PATH/.env'"
+dumps_before=$(ssh_vps "ls $DEPLOY_PATH/backups")
+ssh_vps "cd $DEPLOY_PATH && bash scripts/backup.sh daily" > "$work/daily.log" 2>&1 || { cat "$work/daily.log"; fail "the daily backup failed"; }
+daily=$(ssh_vps "cd $DEPLOY_PATH && ls -1t backups/*.daily.dump | head -n 1")
+copy=/home/deploy/offsite/${daily#backups/}.age
+[ "$(ssh_vps "ls /home/deploy/offsite")" = "${copy##*/}" ] || fail "the copy off the server is not exactly the encrypted dump"
+ssh_vps "head -n 1 '$copy' | grep -q '^age-encryption.org'" || fail "the copy is not encrypted by age"
+ssh_vps "age -d -i /home/deploy/operator.key -o /home/deploy/decrypted.dump '$copy' && cmp /home/deploy/decrypted.dump $DEPLOY_PATH/$daily" \
+  || fail "the decrypted copy differs from the dump"
+[ "$(ssh_vps "cat $DEPLOY_PATH/backups/*.age 2> /dev/null | wc -c")" = 0 ] || fail "an encrypted file was left in backups/"
+[ -z "$(ssh_vps "find $DEPLOY_PATH/backups -name '*.dump' ! -perm 600")" ] || fail "a dump is readable by others"
+[ "$(ssh_vps "stat -c %a $DEPLOY_PATH/backups")" = 700 ] || fail "backups/ is open to others"
+[ -z "$(comm -23 <(echo "$dumps_before" | sort) <(ssh_vps "ls $DEPLOY_PATH/backups" | sort))" ] || fail "the daily backup removed a deploy dump"
+signed -X POST "${json[@]}" -d '{"title":"after-the-daily"}' "$base/api/items" > /dev/null
+ssh_vps "cd $DEPLOY_PATH && bash scripts/db-role.sh restore /home/deploy/decrypted.dump" > "$work/restore.log" 2>&1 \
+  || { cat "$work/restore.log"; fail "the decrypted copy cannot be restored"; }
+[ "$(items)" = "$before" ] || fail "records differ after restoring the decrypted copy"
+
+say "a key that age does not accept stops the backup before anything leaves the server"
+ssh_vps "echo BACKUP_AGE_RECIPIENT=age1notakey >> '$DEPLOY_PATH/.env'"
+if ssh_vps "cd $DEPLOY_PATH && bash scripts/backup.sh daily" > "$work/badkey.log" 2>&1; then fail "a backup ran with a bad key"; fi
+grep -q "not a public key" "$work/badkey.log" || { cat "$work/badkey.log"; fail "the bad key was not what stopped the backup"; }
+[ "$(ssh_vps "ls /home/deploy/offsite | wc -l")" = 1 ] || fail "something was copied with a bad key"
+ssh_vps "echo BACKUP_AGE_RECIPIENT=$recipient >> '$DEPLOY_PATH/.env'"
+
+say "cron runs the daily backup"
+docker exec cc-e2e-vps crond
+# shellcheck disable=SC2016 # expanded on the server
+at=$(ssh_vps 'date -d @$(($(date +%s) + 70)) +%H:%M')
+ssh_vps "cd $DEPLOY_PATH && rm .deploy/last-daily && bash scripts/backup-cron.sh install $at && bash scripts/backup-cron.sh install $at"
+[ "$(ssh_vps "crontab -l | grep -c 'scripts/backup.sh'")" = 1 ] || fail "installing twice does not leave one job"
+for _ in $(seq 1 30); do ssh_vps "test -f '$DEPLOY_PATH/.deploy/last-daily'" && break; sleep 5; done
+ssh_vps "test -f '$DEPLOY_PATH/.deploy/last-daily'" \
+  || { ssh_vps "cat $DEPLOY_PATH/.deploy/backup.log" || true; fail "cron did not run the daily backup"; }
+[ "$(ssh_vps "ls /home/deploy/offsite | wc -l")" = 2 ] || fail "the run of cron did not copy the dump"
+ssh_vps "cd $DEPLOY_PATH && bash scripts/backup-cron.sh status" | grep -q '0 hours ago' || fail "status does not show the last run"
+ssh_vps "cd $DEPLOY_PATH && bash scripts/backup-cron.sh remove"
+[ "$(ssh_vps "crontab -l | grep -c 'scripts/backup.sh'" || true)" = 0 ] || fail "remove left the job"
+
+say "the same copy goes out with rsync"
+ssh_vps "echo BACKUP_REMOTE=/home/deploy/offsite-rsync/ >> '$DEPLOY_PATH/.env'"
+ssh_vps "cd $DEPLOY_PATH && bash scripts/backup.sh" > /dev/null || fail "the backup with rsync failed"
+[ "$(ssh_vps "ls /home/deploy/offsite-rsync/*.dump.age | wc -l")" = 1 ] || fail "rsync did not copy the encrypted dump"
+
 # Two more servers, each in its own directory and so with its own containers and database. The one before is only
 # stopped, to free port 80.
 stop_stack() { ssh_vps "cd $DEPLOY_PATH && docker compose -f docker-compose.prod.yml stop" > /dev/null 2>&1; }

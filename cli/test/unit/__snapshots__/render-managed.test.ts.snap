@@ -418,6 +418,7 @@ exports[`ownership of rendered files > the tracked files of all stacks are the r
   "docs/ai-rules/ui.md",
   "docs/ai-rules/workflow.md",
   "docs/runbook-deploy.md",
+  "scripts/backup-cron.sh",
   "scripts/backup.sh",
   "scripts/ci-deploy.sh",
   "scripts/db-role.sh",

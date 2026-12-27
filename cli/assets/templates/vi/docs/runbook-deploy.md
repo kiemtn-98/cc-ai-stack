@@ -98,20 +98,36 @@ API ký access token bằng `JWT_SECRET` và không khởi động khi thiếu; 
 
 {{/if}}## Backup và khôi phục
 
-- Mỗi lần deploy tạo `backups/<timestamp>.dump` (giữ `BACKUP_KEEP` bản gần nhất) và kiểm tra bản dump đọc được. Chạy `bash scripts/backup.sh` bất cứ lúc nào. Đặt `BACKUP_REMOTE` trong `.env` để chép dump ra ngoài server, và hẹn giờ `backup.sh` bằng cron.
+- Mỗi lần deploy tạo `backups/<timestamp>.dump` và kiểm tra bản dump đọc được; giữ `BACKUP_KEEP` bản loại này. Chạy `bash scripts/backup.sh` bất cứ lúc nào. Chỉ user deploy đọc được các dump. Backup lúc deploy chưa đủ: hãy bật backup hằng ngày và chép ra ngoài server theo mục dưới.
 - Khôi phục sẽ **thay dữ liệu**; chỉ làm sau khi chủ dự án xác nhận:
   `bash scripts/db-role.sh restore backups/<file>.dump`
   Script khôi phục bằng `app`, trong một transaction, và giữ quyền của `app_api` đúng như trong dump. Đừng dùng `pg_restore` trực tiếp: nó trả lại cho `app_api` những quyền migration đã thu hồi. Dump tạo trước khi có `app_api` được cấp quyền như bình thường.
 - Bảng được thêm sau thời điểm dump không bị xoá. Hãy xoá chúng trước (`DROP TABLE` bằng `app`, sau khi chạy `bash scripts/backup.sh`): bảng tham chiếu tới bảng được khôi phục sẽ chặn việc khôi phục (khi đó không có gì thay đổi), bảng còn lại làm migration tạo ra nó lỗi ở lần deploy sau.
-- Trên server mới: chép các file deploy lên ({{#if prodByHand}}xem "`prod` bằng tay"{{/if}}{{#if noProd}}`tar -c docker-compose.prod.yml Caddyfile .env.prod.example scripts | ssh <user>@<host> 'mkdir -p <DEPLOY_PATH> && tar -x -C <DEPLOY_PATH>'`{{/if}}), tạo `.env`, chạy `docker compose -f docker-compose.prod.yml up -d --wait db`, khôi phục như trên, rồi deploy (deploy cho `app_api` đăng nhập).
+- Trên server mới: chép các file deploy lên ({{#if prodByHand}}xem "`prod` bằng tay"{{/if}}{{#if noProd}}`tar -c docker-compose.prod.yml Caddyfile .env.prod.example scripts | ssh <user>@<host> 'mkdir -p <DEPLOY_PATH> && tar -x -C <DEPLOY_PATH>'`{{/if}}), tạo `.env`, chạy `docker compose -f docker-compose.prod.yml up -d --wait db`, khôi phục như trên, rồi deploy (deploy cho `app_api` đăng nhập). Bật lại backup hằng ngày (xem dưới).
 - Không bao giờ chạy `docker compose down -v`, `docker volume rm`, `docker volume prune` trên server: chúng xoá database.
 - Hãy thử khôi phục vào database tạm trước khi cần đến, rồi ghi ngày thử vào `docs/infra.md`. `db-role.sh restore` luôn thay dữ liệu thật, nên ở đây dùng thẳng `pg_restore`:
   `docker compose -f docker-compose.prod.yml exec -T db createdb -U app scratch`
   `docker compose -f docker-compose.prod.yml exec -T db pg_restore -U app -d scratch --exit-on-error < backups/<file>.dump`
   Xong thì `docker compose -f docker-compose.prod.yml exec -T db dropdb -U app scratch`.
 
+### Backup hằng ngày và bản chép ra ngoài server
+
+Làm một lần trên mỗi server:
+
+1. Trên **máy của bạn**, tạo cặp khoá: `age-keygen -o backup-key.txt`. Lệnh in ra khoá công khai (`age1…`). Giữ `backup-key.txt` ở hai nơi, ví dụ trình quản lý mật khẩu và một ổ offline, và không bao giờ chép lên server. **Mất file này thì mọi bản bên ngoài đều vô dụng.**
+2. Trên server: `sudo apt install age` (thêm `rclone` nếu dùng S3, R2, B2…, rồi `rclone config` bằng user deploy). Trong `.env` đặt `BACKUP_AGE_RECIPIENT=age1…` và `BACKUP_REMOTE`, dạng `user@host:/srv/backups/app/` (rsync) hoặc `rclone:<remote>:<bucket>/<đường dẫn>`.
+3. Bằng user deploy: `bash scripts/backup-cron.sh install` (hằng ngày lúc 02:30 giờ server; `install 23:00` nếu muốn giờ khác), rồi `bash scripts/backup.sh daily` để thử ngay. `bash scripts/backup-cron.sh status` cho xem lịch và lần chạy gần nhất.
+4. Chứng minh là lấy lại được dữ liệu: tải một file `.dump.age` về máy, chạy `age -d -i backup-key.txt <file>.dump.age > <file>.dump`, khôi phục vào database tạm (xem trên) và ghi ngày thử vào `docs/infra.md`.
+
+- Chỉ bản rời server được mã hoá. Có nơi lưu mà chưa đặt `BACKUP_AGE_RECIPIENT` thì dump được chép nguyên dạng, kèm cảnh báo. Các bản chép trước khi đặt khoá vẫn chưa mã hoá ở nơi lưu: hãy xoá chúng ở đó.
+- Bản hằng ngày là `backups/<timestamp>.daily.dump`; giữ `BACKUP_KEEP_DAILY` bản (14), tính riêng với bản của deploy. Ổ đĩa chứa tối đa `BACKUP_KEEP` + `BACKUP_KEEP_DAILY` bản.
+- `deploy.sh` cảnh báo khi bản hằng ngày gần nhất quá 26 giờ, hoặc khi server không phải `dev` chưa từng có. Tuần không deploy thì không ai báo cho bạn: đặt `BACKUP_PING_URL` là URL của một check ở healthchecks.io hay dịch vụ tương tự, họ sẽ báo khi không nhận được tín hiệu.
+- Script không bao giờ xoá gì ở nơi lưu bên ngoài. Hãy đặt quy tắc lưu giữ (lifecycle) ở đó, và nếu được, cấp cho server khoá chỉ có quyền ghi, để người chiếm được server không xoá được backup. Sau khi siết quyền, chạy lại `bash scripts/backup.sh daily`: một số kho còn đòi quyền xem file (với rclone và S3, xem `no_check_bucket`).
+- Nếu bạn đã tự đặt cron gọi `backup.sh`, hãy thay bằng cron này: bản của lần chạy thường bị tính chung với bản của deploy.
+- Khôi phục từ bản chép: giải mã trên máy bạn, chép file `.dump` vào `backups/` trên server, rồi `bash scripts/db-role.sh restore backups/<file>.dump`.
+
 ## Biến môi trường và secret (chỉ ghi tên)
 
-`POSTGRES_PASSWORD`, `API_DB_PASSWORD`, `DOMAIN`, `SENTRY_DSN`, `BACKUP_KEEP`, `BACKUP_REMOTE` trong `.env` trên server; `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS` là secret của GitHub Environment.
+`POSTGRES_PASSWORD`, `API_DB_PASSWORD`, `DOMAIN`, `SENTRY_DSN`, `BACKUP_KEEP`, `BACKUP_KEEP_DAILY`, `BACKUP_REMOTE`, `BACKUP_AGE_RECIPIENT`, `BACKUP_PING_URL` trong `.env` trên server; `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS` là secret của GitHub Environment.
 
 Nếu dùng Sentry, DSN phía trình duyệt (`NEXT_PUBLIC_SENTRY_DSN` hoặc `VITE_SENTRY_DSN`) là **repository** variable trên GitHub: nó được nhúng vào image web lúc build.

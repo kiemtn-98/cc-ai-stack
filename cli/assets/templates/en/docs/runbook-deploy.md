@@ -98,20 +98,36 @@ The API signs the access tokens with `JWT_SECRET` and does not start without it;
 
 {{/if}}## Backup and restore
 
-- Each deploy dumps the database to `backups/<timestamp>.dump` (the last `BACKUP_KEEP` are kept) and checks the dump can be read. Run `bash scripts/backup.sh` any time. Set `BACKUP_REMOTE` in `.env` to copy dumps off the server, and schedule `backup.sh` with cron.
+- Each deploy dumps the database to `backups/<timestamp>.dump` and checks the dump can be read; the last `BACKUP_KEEP` of these are kept. Run `bash scripts/backup.sh` any time. Only the deploy user can read the dumps. A deploy alone is not a backup plan: set up the daily backup and the copy off the server below.
 - Restore **replaces the data**; do it only after confirming with the owner:
   `bash scripts/db-role.sh restore backups/<file>.dump`
   It restores as `app`, in one transaction, and keeps the rights of `app_api` as the dump has them. Do not use a plain `pg_restore`: it gives `app_api` back rights a migration revoked. A dump taken before `app_api` existed gets the usual rights.
 - Tables added after the dump was taken are not removed. Drop them first (`DROP TABLE` as `app`, after a `bash scripts/backup.sh`): one that refers to a restored table stops the restore, which then changes nothing, and any other makes the migration that creates it fail on the next deploy.
-- On a new server: copy the deploy files ({{#if prodByHand}}see "`prod` by hand"{{/if}}{{#if noProd}}`tar -c docker-compose.prod.yml Caddyfile .env.prod.example scripts | ssh <user>@<host> 'mkdir -p <DEPLOY_PATH> && tar -x -C <DEPLOY_PATH>'`{{/if}}), create `.env`, then `docker compose -f docker-compose.prod.yml up -d --wait db`, restore as above, then deploy (the deploy lets `app_api` log in).
+- On a new server: copy the deploy files ({{#if prodByHand}}see "`prod` by hand"{{/if}}{{#if noProd}}`tar -c docker-compose.prod.yml Caddyfile .env.prod.example scripts | ssh <user>@<host> 'mkdir -p <DEPLOY_PATH> && tar -x -C <DEPLOY_PATH>'`{{/if}}), create `.env`, then `docker compose -f docker-compose.prod.yml up -d --wait db`, restore as above, then deploy (the deploy lets `app_api` log in). Turn the daily backup on again (below).
 - Never run `docker compose down -v`, `docker volume rm` or `docker volume prune` on the server: they delete the database.
 - Try a restore into a scratch database before you need it, and write the date in `docs/infra.md`. `db-role.sh restore` always replaces the real data, so here use `pg_restore` itself:
   `docker compose -f docker-compose.prod.yml exec -T db createdb -U app scratch`
   `docker compose -f docker-compose.prod.yml exec -T db pg_restore -U app -d scratch --exit-on-error < backups/<file>.dump`
   Then `docker compose -f docker-compose.prod.yml exec -T db dropdb -U app scratch`.
 
+### Daily backup and the copy off the server
+
+Once per server:
+
+1. On **your own computer**, make a key pair: `age-keygen -o backup-key.txt`. It prints the public key (`age1…`). Keep `backup-key.txt` in two places, such as a password manager and an offline disk, and never copy it to the server. **Without it every copy off the server is useless.**
+2. On the server: `sudo apt install age` (and `rclone` for S3, R2, B2 and the like, then `rclone config` as the deploy user). In `.env` set `BACKUP_AGE_RECIPIENT=age1…` and `BACKUP_REMOTE`, either `user@host:/srv/backups/app/` (rsync) or `rclone:<remote>:<bucket>/<path>`.
+3. As the deploy user: `bash scripts/backup-cron.sh install` (every day at 02:30 server time; `install 23:00` for another time), then `bash scripts/backup.sh daily` to try it at once. `bash scripts/backup-cron.sh status` shows the job and the last run.
+4. Prove that you can get the data back: fetch one `.dump.age` file to your computer, run `age -d -i backup-key.txt <file>.dump.age > <file>.dump`, restore it into a scratch database (see above) and write the date in `docs/infra.md`.
+
+- Only the copy off the server is encrypted. With a remote and no `BACKUP_AGE_RECIPIENT` the dump is copied as it is, with a warning. Copies made before you set the key stay unencrypted at the remote: delete them there.
+- Daily dumps are `backups/<timestamp>.daily.dump`; the last `BACKUP_KEEP_DAILY` (14) are kept, apart from those of deploys. The disk holds up to `BACKUP_KEEP` + `BACKUP_KEEP_DAILY` dumps.
+- `deploy.sh` warns when the last daily backup is more than 26 hours old, or when a server other than `dev` never had one. In weeks without a deploy nothing would tell you: set `BACKUP_PING_URL` to the URL of a check at healthchecks.io or a similar service, which alerts when the call does not come.
+- Nothing is ever deleted at the remote. Set a retention (lifecycle) rule there, and if it can, give the server a key that may only write, so that someone who takes over the server cannot remove the copies. Run `bash scripts/backup.sh daily` after restricting the key: some stores also need rights to look up a file (with rclone and S3, see `no_check_bucket`).
+- If you already run `backup.sh` from your own cron job, replace it with this one: dumps of a plain run are counted together with those of deploys.
+- To restore from a copy: decrypt it on your computer, copy the `.dump` into `backups/` on the server, then `bash scripts/db-role.sh restore backups/<file>.dump`.
+
 ## Variables and secrets (names only)
 
-`POSTGRES_PASSWORD`, `API_DB_PASSWORD`, `DOMAIN`, `SENTRY_DSN`, `BACKUP_KEEP`, `BACKUP_REMOTE` in `.env` on the server; `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS` as GitHub Environment secrets.
+`POSTGRES_PASSWORD`, `API_DB_PASSWORD`, `DOMAIN`, `SENTRY_DSN`, `BACKUP_KEEP`, `BACKUP_KEEP_DAILY`, `BACKUP_REMOTE`, `BACKUP_AGE_RECIPIENT`, `BACKUP_PING_URL` in `.env` on the server; `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS` as GitHub Environment secrets.
 
 With Sentry, the browser DSN (`NEXT_PUBLIC_SENTRY_DSN` or `VITE_SENTRY_DSN`) is a GitHub **repository** variable: it is built into the web image.

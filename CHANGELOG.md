@@ -3,12 +3,15 @@
 ## Unreleased
 
 ### Fixed
+- VPS: database dumps in `backups/` could be read by every user of the server. They are now readable by the deploy user only, also those made before; a tool that reads them as another user needs another way.
+- VPS: enough deploys in one day removed the backups of the days before. Daily backups are now counted apart.
 - `scaffold` with Nuxt runs its generator up to three times, as the template download from GitHub fails now and then.
 - Expo app: an item added while the first list was still loading was saved but not shown.
 - The secret scan in the CI of a new project failed: gitleaks took hashes in `.claude-stack/managed.json` for keys. `.gitleaks.toml` now lets them through, and only them. `update` adds the file to an existing project; if you already have one, merge the new one from `.claude-stack/pending/`.
 - `detect` and `adopt` recognise self-issued JWT sign-in in Go (`golang-jwt`) and Java (`jjwt`, `java-jwt`, `spring-security-oauth2-jose`) projects
 
 ### Added
+- VPS: `scripts/backup-cron.sh install` runs a backup every day, kept apart from those of deploys (`BACKUP_KEEP_DAILY`, 14: up to 21 dumps on disk instead of 7). The copy off the server is encrypted with an `age` public key (`BACKUP_AGE_RECIPIENT`), `BACKUP_REMOTE` also takes `rclone:<remote>:<path>`, `deploy.sh` warns when the daily backup stopped, and `BACKUP_PING_URL` reports a finished one. Nothing has to be done for a server to deploy as before; a remote without a key now gives a warning. See "Backup and restore" in the runbook.
 - `update.keep` in `project.yaml`: files the project has made its own. `update` and `add` no longer write to them; a new version is announced once and put in `.claude-stack/pending/`. Read it, as it may hold a security fix. A CLI of 0.14.x rejects a manifest with the field.
 - `infra.pipelineEnvs` in `project.yaml`: the environments GitHub may deploy, when that is not all of `infra.envs`. With `[dev]`, `deploy.yml` has no `v*` tag, no `prod` choice and no `PROD_DEPLOY`, and the runbook only describes `prod` by hand. Nothing changes for a project that does not set it and has `prod` in `envs`; one without `prod` in `envs` loses the `prod` parts of both files at the next `update` (they could not run). A CLI of 0.14.x rejects a manifest with the field. If `prod` was deployed from GitHub before, delete `PROD_DEPLOY` and the secrets and variables of `prod` there: a run on an older commit uses the workflow of that commit. The `infra` and `dev-deploy` skills and the agent rules know it.
 - `cc-ai-stack worktree new|adopt|list|remove`: several sessions work on one repository at once. Each worktree gets one of 9 slots, with its own ports, databases, compose project and local signing key; `remove` deletes its containers and database volumes after asking.

@@ -44,7 +44,7 @@ Số của từng việc giữ nguyên vì các plan khác còn tham chiếu. Đ
 | Sửa eval `dev-bugfix-failing-test-first` (0,40 trên `main` lúc ghi) | P2 | Sandbox eval trên máy chạy không chạy được Bash |
 | 6i: thử giao diện và form Expo trên máy thật (MUI-20) | P1 | Code đã xong, xem [`plan-phase-6i-mobile-ui.md`](plan-phase-6i-mobile-ui.md) mục 8 và 9. Nên thử trước khi phát hành, gộp với I18N-22 trong một lần cầm thiết bị |
 | Viền ô nhập của web chỉ đạt 1,48:1 (cần 3:1) | P3 | Biến `--input` trong `theme.css`; thấy khi làm 6i |
-| Phát hiện từ pilot chưa sửa ở tool (F-03) | P2 | [`plan-pilot-a7.md`](plan-pilot-a7.md) mục 8 |
+| F-03: backup VPS mã hoá, hằng ngày (đã code, chưa merge); còn thử cron Ubuntu và S3 thật | P2 | [`plan-backup-encrypt-schedule.md`](plan-backup-encrypt-schedule.md) BK-14 |
 | Spring: đo coverage branch trên JDK 25 rồi thêm limit `BRANCH` | P3 | [`plan-ci-artifact-coverage.md`](plan-ci-artifact-coverage.md) mục 8 |
 | Hook chặn xoá volume cho Cursor và Codex | P3 | Hiện chỉ Claude Code có hook |
 | Pack storage (upload, volume hoặc bucket, sao lưu file) | P3 | Sau auth. Xem [`plan-phase-6j-file-storage.md`](plan-phase-6j-file-storage.md) mục 8 |

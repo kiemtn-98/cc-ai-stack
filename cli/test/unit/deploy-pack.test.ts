@@ -30,7 +30,7 @@ const scaffolded = async (mutate: (m: ReturnType<typeof preset>) => void = () =>
 
 const DEPLOY_FILES = [
   'docker-compose.prod.yml', 'Caddyfile', '.env.prod.example',
-  'scripts/lib.sh', 'scripts/deploy.sh', 'scripts/backup.sh', 'scripts/rollback.sh', 'scripts/db-role.sh',
+  'scripts/lib.sh', 'scripts/deploy.sh', 'scripts/backup.sh', 'scripts/backup-cron.sh', 'scripts/rollback.sh', 'scripts/db-role.sh',
 ];
 
 describe('deploy packs: which projects get a pipeline', () => {

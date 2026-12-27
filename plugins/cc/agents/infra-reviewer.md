@@ -15,6 +15,7 @@ Checklist:
 - The API does not connect to the database as the owner or a superuser (`vps-compose`: `app_api`, and the `api` service gets no `POSTGRES_PASSWORD`; `aws-ecs`: the `api` task definition reads the `api-database-url` secret and never `database-url`).
 - Services have a `restart` policy and healthchecks; deploy waits for healthy.
 - A readable backup is made and checked before migration; backup also leaves the server; restore is documented and says whether it was tested.
+- `vps-compose`: the copy off the server is encrypted and its secret key is not on the server (a remote without `BACKUP_AGE_RECIPIENT` is **High**); a backup is scheduled apart from deploys and someone notices when it stops.
 - A project that stores files itself (`data.storage: local-volume`, `seaweedfs`, `minio`, or an `other` store on its server): the files are copied off the server, after the database dump, and can be restored. No file backup off the server is **High**; `scripts/backup.sh` dumps the database only. A self-hosted store publishes no port and has S3 credentials.
 - Migration runs before the services switch; a failure never rolls the database back automatically.
 - Nothing runs `down -v`, `volume prune` or similar.

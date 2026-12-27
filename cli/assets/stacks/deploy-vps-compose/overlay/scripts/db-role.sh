@@ -77,7 +77,7 @@ SQL
     # The path is relative to the deploy directory, where lib.sh has moved to.
     [ -f "$file" ] || die "no dump '$file'; usage: db-role.sh restore backups/<file>.dump"
     exec 9> .deploy/lock
-    flock -n 9 || die "a deploy is running"
+    flock -n 9 || die "a deploy is running, or the daily backup (see .deploy/backup.log)"
     # Does the dump say what app_api may do? One taken before the account existed does not.
     grants=$(compose exec -T db pg_restore -f - < "$file" | { grep -c '^GRANT .* TO app_api;' || true; })
     # The account has to exist for the GRANT statements of the dump.
