@@ -182,8 +182,8 @@ Không có giao diện, nên không có gì để test bằng Claude in Chrome v
 | Test riêng của backup và deploy pack | 125/125 pass |
 | `typecheck`, `lint`, `validate.sh` | pass (`validate.sh` bỏ qua gitleaks vì máy chưa cài) |
 | `shellcheck` 0.11.0 trên project `nest-next-pg` sinh ra và `ci/` | sạch |
-| `ci/deploy-e2e.sh` với script cuối cùng | Chưa chạy xong trên máy lúc commit |
-| `ci/deploy-upgrade-e2e.sh` | Chưa chạy trên máy |
+| `ci/deploy-e2e.sh` với script cuối cùng (`nest-next-pg`, `age`, `rclone`, `cron` thật) | pass |
+| `ci/deploy-upgrade-e2e.sh` (từ bản phát hành `0.14.2`) | pass |
 | Claude in Chrome, Playwright | Không áp dụng: không có giao diện |
 
 Snapshot đã cập nhật, gồm cả hash runbook của `vps-compose` ở `pipeline-envs.test.ts` (`deploy.yml` không đổi).
