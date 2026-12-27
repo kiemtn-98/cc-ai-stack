@@ -11,6 +11,15 @@ browser_tests() {
   find apps/web/test-results -name error-context.md -exec cat {} + || true
   return 1
 }
+# Docker goes on configuring the network of a new container for a few seconds, and Chromium drops the requests in
+# flight when the network of its machine changes (net::ERR_NETWORK_CHANGED): a page then misses scripts and never
+# becomes interactive. Wait until no change has been seen for 5 seconds, a minute at most.
+settle_network() {
+  local _
+  for _ in $(seq 12); do
+    [ -n "$(timeout 5 ip monitor link address || true)" ] || return 0
+  done
+}
 # The secret scan of its CI must accept the record of the tool, which holds a hash next to names such as "auth".
 record=$(mktemp -d)
 mkdir "$record/.claude-stack"
@@ -57,4 +66,5 @@ browser_tests
 retry 3 docker compose build
 docker compose up -d --build --wait
 curl --fail --retry 20 --retry-all-errors --retry-delay 2 http://localhost:3000/api/health
+settle_network
 E2E_BASE_URL=http://localhost:3000 browser_tests

@@ -71,3 +71,29 @@ test('[C-E2E-03] the workflow uploads the traces of a failed run', () => {
   assert.equal(uploads.length, 2);
   for (const upload of uploads) assert.match(upload, /\/app\/apps\/web\/test-results$/m);
 });
+
+// Runs "settle_network" with a fake "ip monitor" that reports a change on the first `changes` calls.
+function settleNetwork(changes) {
+  const source = read('ci/exercise-project.sh').match(/^settle_network\(\) \{\n[\s\S]*?\n\}$/m)?.[0] ?? '';
+  const dir = mkdtempSync(join(tmpdir(), 'net-'));
+  const script = `set -euo pipefail
+    ${source}
+    timeout() { echo "$*" >> calls; if [ "$(wc -l < calls)" -le ${changes} ]; then echo "veth0: link up"; fi; return 124; }
+    settle_network
+    echo went-on`;
+  const { status, stdout } = spawnSync('bash', ['-c', script], { cwd: dir, encoding: 'utf8' });
+  return { status, stdout, calls: readFileSync(join(dir, 'calls'), 'utf8').trim().split('\n') };
+}
+
+test('[C-E2E-04] the run waits until the network has been quiet', () => {
+  assert.deepEqual(settleNetwork(2), { status: 0, stdout: 'went-on\n', calls: Array(3).fill('5 ip monitor link address') });
+});
+
+test('[C-E2E-05] a network that never settles holds the run for a minute at most', () => {
+  const { status, stdout, calls } = settleNetwork(99);
+  assert.deepEqual({ status, stdout, calls: calls.length }, { status: 0, stdout: 'went-on\n', calls: 12 });
+});
+
+test('[C-E2E-06] the browser tests of the containers start after the network has settled', () => {
+  assert.match(read('ci/exercise-project.sh'), /^docker compose up [^\n]+\n(?:[^\n]*\n){0,3}?settle_network\nE2E_BASE_URL=\S+ browser_tests$/m);
+});
