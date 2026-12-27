@@ -8,10 +8,11 @@ import { addsMobile, MOBILE_DIR, planAdd, planMobileApp, type AddInput } from '.
 import { applyUpdate } from '../update/apply';
 import { moduleChange, MODULES, usage, type Project } from '../update/modules';
 import type { UpdatePlan } from '../update/plan';
+import { renderManaged } from '../update/render';
 import { compareVersions } from '../update/version';
 import { detectProject, printable } from './detect';
 import {
-  assertWritable, confirmed, describeItems, openProject, reportLeftovers, targetBranch, type ChangeOptions,
+  assertWritable, confirmed, describeItems, openProject, reportLeftovers, targetBranch, unknownKeep, type ChangeOptions,
 } from './session';
 
 export type AddOptions = ChangeOptions & { module?: string; id?: string };
@@ -90,7 +91,7 @@ export async function add(options: AddOptions, generate: Generate = execGenerate
   }
   const planned = await planAdd(input);
   let plan: UpdatePlan = planned;
-  const { notes } = planned;
+  const notes = [...planned.notes, ...unknownKeep(input.to, managed, renderManaged(input.to, { code, built: input.nextBuilt }))];
   const branch = await targetBranch(session, options, `chore/cc-ai-stack-add-${result.slug}`);
 
   const generated = addsMobile(input) ? [`  + ${MOBILE_DIR}  (${t('add.generated')})`] : [];
@@ -109,9 +110,9 @@ export async function add(options: AddOptions, generate: Generate = execGenerate
   // Everything is prepared before the first write, so a failing generator leaves the project as it was.
   if (addsMobile(input)) plan = await planMobileApp(input, plan, generate);
   if (branch) await createBranch(root, branch);
-  applyUpdate(root, plan, { stamp: false });
+  applyUpdate(root, plan, { stamp: false, keep: input.to.update?.keep });
 
-  const { conflicts } = reportLeftovers(plan.items, t);
+  const { conflicts } = reportLeftovers(plan.items, t, 'add.kept');
   const { commands, variables } = followUp(input);
   if (variables.length) console.log(t('add.variables', { names: variables.join(', ') }));
   if (result.built.includes('auth') && !built.includes('auth')) console.log(t(input.to.infra.target === 'aws-ecs' ? 'add.authNextAws' : 'add.authNext'));

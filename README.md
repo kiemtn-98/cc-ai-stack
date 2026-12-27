@@ -78,6 +78,29 @@ where they overlap) and commit nothing. A file that cannot be merged is left as 
 `add mobile expo` need a project built by `scaffold`, and only change what the module needs. From 0.10.0.
 The AWS target (0.11.0) has not run on a real AWS account yet: try it in a sandbox first (`docs/aws-sandbox-checklist.md`). `add deploy aws-ecs` (from 0.11.0) only works while `infra.target` is `none` or `auto`; a project that deploys to a VPS is not switched. After `update`, run `terraform plan` in each environment before `apply`: a change of the Terraform module can replace resources such as the database. `infra/terraform/envs/**` is yours and is never overwritten.
 
+### Files you have made your own
+
+If you rewrote a managed file (a `deploy.yml` for another kind of runner, say), every change of the tool to the same lines is a conflict. List the file in `.claude-stack/project.yaml` and `update` and `add` stop writing to it:
+
+```yaml
+update:
+  keep: [.github/workflows/deploy.yml]     # exact paths, no patterns
+```
+
+When the tool has a new version of such a file, `update` says so once and puts it in `.claude-stack/pending/`, then stays silent until the next change (git has a copy too, in `.claude-stack/base/`). **Read it: it may hold a security fix that you now have to bring over yourself.** The versions handed over this way are not offered again when you take the file off the list; `update` merges from the last one on. When `add` needs a change in a kept file, merge it by hand or the module only works in part. In an adopted project, a kept `CLAUDE.md`, `AGENTS.md` or `.claude/settings.json` is reported on every run while it differs. A CLI of 0.14.x or older refuses a manifest with this field.
+
+### Environments GitHub does not deploy
+
+`infra.envs` in `.claude-stack/project.yaml` lists the environments the project has. If a person deploys one of them, usually `prod`, list the ones GitHub may deploy in `infra.pipelineEnvs`:
+
+```yaml
+infra:
+  envs: [dev, prod]
+  pipelineEnvs: [dev]     # left out: every environment of envs
+```
+
+`scaffold` and `update` then write a `deploy.yml` without the `v*` tag, the `prod` choice and the `PROD_DEPLOY` switch, and a runbook that only describes `prod` by hand. `CLAUDE.md` and Terraform still follow `envs`. If `prod` was deployed from GitHub before, also delete the variable `PROD_DEPLOY` and the secrets and variables of `prod` there: a run on an older commit or tag uses the workflow of that commit. A project whose `envs` has no `prod` gets the same files without declaring anything. A CLI of 0.14.x or older refuses a manifest with this field.
+
 ### Sign-in
 
 With `auth: self-jwt` (the default of every preset) `scaffold` builds sign-in, and `add auth self-jwt` adds it to a scaffolded project that does not have it yet: register, sign in, refresh and sign out on NestJS, FastAPI, Spring Boot and Gin; screens for Next.js, React, Vue, Nuxt and Expo; Argon2id password hashes, HttpOnly cookies (an app sends a Bearer token), a limit on sign-in attempts and browser tests that sign in. The API does not start without `JWT_SECRET`: on a VPS add it to `.env` before the first deploy; on AWS Terraform makes it, so `apply` before the first release. `add` refuses a project that has its own authentication or was scaffolded by 0.14.2 or earlier. Not covered: password reset, email verification, OAuth, roles, two factors. The limit on attempts is kept in the memory of one API process.

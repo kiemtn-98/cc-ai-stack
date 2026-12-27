@@ -175,7 +175,7 @@ Mẹo tiết kiệm token: dùng opus cho yêu cầu, kiến trúc, plan; sonnet
 Preset mặc định deploy lên một VPS bằng Docker Compose, Caddy và GitHub Actions.
 
 1. Đọc `docs/runbook-deploy.md` để chuẩn bị server và secret.
-2. Đặt `DEPLOY_ENV` trong `.env` của mỗi server. `prod` chỉ deploy từ GitHub khi có required reviewer và biến `PROD_DEPLOY=github`; không thì deploy tay (xem runbook).
+2. Đặt `DEPLOY_ENV` trong `.env` của mỗi server. `prod` chỉ deploy từ GitHub khi có required reviewer và biến `PROD_DEPLOY=github`; không thì deploy tay (xem runbook). Đã chọn deploy tay thì đặt `infra.pipelineEnvs: [dev]` trong `.claude-stack/project.yaml` rồi chạy `update` để bỏ hẳn đường `prod` khỏi `deploy.yml` (CLI mới hơn `0.14.x`).
 3. Trong Claude Code: `/cc:dev-deploy`. Skill khảo sát chỉ đọc, backup, rồi hỏi bạn xác nhận từng cổng.
 
 Các script có sẵn: `scripts/deploy.sh`, `rollback.sh`, `backup.sh`.
@@ -191,7 +191,7 @@ npx cc-ai-stack@latest add                 # liệt kê module
 npx cc-ai-stack@latest add sentry          # hoặc: add mobile expo | add agent codex
 ```
 
-Mã thoát `2` nghĩa là có xung đột cần sửa tay.
+Mã thoát `2` nghĩa là có xung đột cần sửa tay. File bạn đã viết lại hẳn thì khai báo ở `update.keep` trong `.claude-stack/project.yaml` (CLI mới hơn `0.14.x`): `update` không ghi vào file đó nữa, chỉ báo khi có bản mới.
 
 ## 9. Đã có dự án sẵn?
 

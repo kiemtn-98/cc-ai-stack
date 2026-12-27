@@ -10,6 +10,7 @@ import { branchExists, currentBranch, hasCommit, isClean } from '../git/git';
 import { detectLang, translate } from '../i18n/i18n';
 import { loadManifest, MANIFEST_PATH } from '../manifest/io';
 import type { Manifest } from '../manifest/schema';
+import type { Note } from '../update/adopted';
 import { CONFLICT } from '../update/merge';
 import { PENDING_DIR, readBytes, type Item, type Status } from '../update/plan';
 import { compareVersions } from '../update/version';
@@ -37,7 +38,7 @@ export type Session = {
 };
 
 const MARKS: Record<Status, string> = {
-  create: '+', replace: '~', merge: '~', conflict: '!', delete: '-', pending: '?',
+  create: '+', replace: '~', merge: '~', conflict: '!', delete: '-', pending: '?', kept: '=',
   'user-deleted': '=', 'retired-kept': '=', symlink: '=', record: '',
 };
 
@@ -103,17 +104,25 @@ const diffOf = ({ path, before, after }: Item): string =>
 export function describeItems(items: Item[], t: Translate, extra: string[] = []): string {
   const shown = items.filter((item) => item.status !== 'record');
   const list = shown.map((item) => `  ${MARKS[item.status]} ${item.path}  (${t(`update.status.${item.status}`)})`);
-  // New files are only listed.
-  const diffs = shown.filter((item) => item.before && item.after).map(diffOf);
+  // New files are only listed, and so are files that are not going to change.
+  const diffs = shown.filter((item) => item.before && item.after && item.status !== 'kept').map(diffOf);
   const lines = diffs.join('\n').split('\n').filter((line) => !/^(=+$|Index: )/.test(line));
   return [...list, ...extra, '', ...lines].map(printable).join('\n');
+}
+
+/** Most likely a typo, which would let the tool write to the file after all. */
+export function unknownKeep(manifest: Manifest, managed: Managed, rendered: { path: string }[]): Note[] {
+  const known = new Set([managed.files, managed.blocks, managed.json].flatMap((record) => Object.keys(record ?? {})).concat(rendered.map((file) => file.path)));
+  return (manifest.update?.keep ?? []).filter((path) => !known.has(path)).map((path) => ({ key: 'update.keepUnknown', values: { path } }));
 }
 
 export const pathsOf = (items: Item[], status: Status): string[] =>
   items.filter((item) => item.status === status).map((item) => item.path);
 
 /** What the user still has to do by hand after the plan was written. */
-export function reportLeftovers(items: Item[], t: Translate): { conflicts: boolean } {
+export function reportLeftovers(items: Item[], t: Translate, keptMessage: string): { conflicts: boolean } {
+  const kept = pathsOf(items, 'kept');
+  if (kept.length) console.log(printable(t(keptMessage, { files: kept.map((p) => `${PENDING_DIR}/${p}`).join(', ') })));
   const pending = pathsOf(items, 'pending');
   if (pending.length) console.log(printable(t('update.pending', { files: pending.map((p) => `${PENDING_DIR}/${p}`).join(', ') })));
   const conflicts = pathsOf(items, 'conflict');

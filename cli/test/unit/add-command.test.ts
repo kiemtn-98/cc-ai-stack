@@ -499,6 +499,17 @@ describe('cc-ai-stack add without a usable module', () => {
     await expect(run(tempDir(), 'sentry')).rejects.toThrow('project.yaml');
   });
 
+  it('[DO-15] hands over the block of an adopted project that keeps AGENTS.md', async () => {
+    const root = await adopted();
+    write(root, 'AGENTS.md', '# Mine\n');
+    write(root, '.claude-stack/project.yaml', `${read(root, '.claude-stack/project.yaml')}update:\n  keep: [AGENTS.md]\n`);
+    commit(root);
+    expect(await run(root, 'agent', 'codex')).toBe(0);
+    expect(read(root, 'AGENTS.md')).toBe('# Mine\n');
+    expect(managedOf(root).blocks['AGENTS.md']).toBeUndefined();
+    expect(read(root, '.claude-stack/pending/AGENTS.md')).toContain('cc-ai-stack:begin');
+  });
+
   it('[C-ADD-10] refuses a code module in an adopted project', async () => {
     const root = await adopted();
     await expect(run(root, 'sentry')).rejects.toThrow('dev-workflow');
@@ -519,3 +530,50 @@ async function adopted(level = '1'): Promise<string> {
   output = [];
   return root;
 }
+
+describe('add and the files the project keeps (update.keep)', () => {
+  const YML = '.github/workflows/deploy.yml';
+  const keeping = (...paths: string[]) => project({ manifest: preset('nest-next-pg', (m) => void (m.update = { keep: paths })) });
+
+  it('[DO-15] hands over the change instead of writing it, and says the module needs it', async () => {
+    const root = await keeping(YML);
+    const before = read(root, YML);
+    expect(await run(root, 'sentry')).toBe(0);
+    expect(read(root, YML)).toBe(before);
+    expect(read(root, `.claude-stack/pending/${YML}`)).toContain('NEXT_PUBLIC_SENTRY_DSN');
+    expect(text()).toMatch(/Merge them by hand.*deploy\.yml/);
+    expect(has(root, APP)).toBe(true);
+    expect(manifestOf(root).infra.observability).toBe('sentry');
+    expect(manifestOf(root).update).toEqual({ keep: [YML] });
+  });
+
+  it('[DO-14] warns about a path this tool does not manage', async () => {
+    const root = await keeping('.github/workflows/deplyo.yml');
+    await run(root, 'sentry');
+    expect(text()).toMatch(/! .*workflows\/deplyo\.yml/);
+  });
+
+  it('[DO-15] covers the dev scripts that slots changes', async () => {
+    const path = 'apps/web/package.json';
+    const root = await project({ manifest: preset('nest-next-pg', (m) => void (m.update = { keep: [path] })) });
+    const managed = managedOf(root);
+    managed.modules = (managed.modules as string[]).filter((name) => name !== 'slots');
+    write(root, '.claude-stack/managed.json', JSON.stringify(managed));
+    write(root, path, JSON.stringify({ scripts: { dev: 'next dev' } }));
+    commit(root);
+    const before = read(root, path);
+    await run(root, 'slots');
+    expect(read(root, path)).toBe(before);
+    expect(read(root, `.claude-stack/pending/${path}`)).toContain('slot.mjs');
+  });
+
+  it('[DO-15] covers package.json too, which is patched and not rendered', async () => {
+    const path = 'apps/api/package.json';
+    const root = await keeping(path);
+    const [before, recorded] = [read(root, path), managedOf(root).files[path]];
+    expect(await run(root, 'sentry')).toBe(0);
+    expect(read(root, path)).toBe(before);
+    expect(managedOf(root).files[path]).toBe(recorded);
+    expect(read(root, `.claude-stack/pending/${path}`)).toContain('@sentry/nestjs');
+  });
+});

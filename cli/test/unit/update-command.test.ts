@@ -148,6 +148,37 @@ describe('cc-ai-stack update', () => {
     expect(read(root, '.github/workflows/deploy.yml')).toContain('# our own note');
   });
 
+  it('[DO-10] a project that took the prod way out by hand declares it without a conflict, now and later', async () => {
+    const yml = '.github/workflows/deploy.yml';
+    const root = await project();
+    const manifest = loadPreset('nest-next-pg', { name: 'demo', lang: 'en' });
+    manifest.infra.pipelineEnvs = ['dev'];
+    const target = read(await project({ manifest }), yml);
+    // Only the lines that work are gone; the comments, the choice and the queue still name prod. One line is the project's own.
+    const byHand = read(root, yml)
+      .replace("\n    tags: ['v*']", '')
+      .replace(/\n +PROD_DEPLOY: .*/, '')
+      .replace(/\n +elif .*environment=prod/, '')
+      .replace(/\n +# prod is opt-in[\s\S]*?\n {10}fi(?=\n)/, '');
+    expect(byHand).not.toMatch(/\$PROD_DEPLOY|environment=prod/);
+    write(root, yml, `${byHand}# mine\n`);
+    write(root, '.claude-stack/project.yaml', read(root, '.claude-stack/project.yaml').replace(/^( +)envs:/m, '$1pipelineEnvs: [ dev ]\n$1envs:'));
+    commit(root);
+    expect(await run(root)).toBe(0);
+    expect(read(root, yml)).toBe(`${target}# mine\n`);
+    expect(managedOf(root).files[yml]).toBe(hashOf(target));
+    expect(read(root, 'docs/runbook-deploy.md')).not.toContain('PROD_DEPLOY');
+
+    // A later version changes the workflow, with the edit of the project still there.
+    const older = target.replace('docker/login-action@v4', 'docker/login-action@v3');
+    asOlder(root, yml, () => older);
+    write(root, `.claude-stack/base/${yml}`, older);
+    write(root, yml, `${older}# mine\n`);
+    commit(root);
+    expect(await run(root, { noBranch: true })).toBe(0);
+    expect(read(root, yml)).toBe(`${target}# mine\n`);
+  });
+
   it('creates a file this version adds', async () => {
     const root = await project();
     const latest = read(root, DEPLOY);
@@ -405,6 +436,148 @@ describe('cc-ai-stack update', () => {
   });
 });
 
+describe('files the project keeps (update.keep)', () => {
+  const YML = '.github/workflows/deploy.yml';
+  const MANIFEST = '.claude-stack/project.yaml';
+  const PENDING = `.claude-stack/pending/${YML}`;
+  const keep = (root: string, ...paths: string[]) => write(root, MANIFEST, `${read(root, MANIFEST)}update:\n  keep: [${paths.join(', ')}]\n`);
+  const older = (current: string) => current.replace('actions/checkout@v7', 'actions/checkout@v6');
+
+  /** A project that rewrote its workflow, written by an older version. */
+  async function rewritten(...paths: string[]) {
+    const root = await project();
+    const latest = read(root, YML);
+    asOlder(root, YML, older);
+    write(root, YML, 'name: mine\n');
+    if (paths.length) keep(root, ...paths);
+    commit(root);
+    return { root, latest };
+  }
+
+  it('[DO-11][DO-12] leaves the file alone, hands over the new version once, then says nothing', async () => {
+    const { root, latest } = await rewritten(YML);
+    expect(await run(root)).toBe(0);
+    expect(read(root, YML)).toBe('name: mine\n');
+    expect(text()).toMatch(/deploy\.yml {2}\(yours, left alone/);
+    expect(text()).toContain(PENDING);
+    // The file is not going to change, so there is no diff of it to approve.
+    expect(text()).not.toContain('-name: mine');
+    expect(read(root, PENDING)).toBe(latest);
+    expect(managedOf(root).files[YML]).toBe(hashOf(latest));
+    expect(read(root, `.claude-stack/base/${YML}`)).toBe(latest);
+
+    commit(root);
+    output = [];
+    expect(await run(root)).toBe(0);
+    expect(text()).not.toContain('deploy.yml');
+    expect(text()).toContain('up to date');
+    expect(status(root)).toBe('');
+  });
+
+  it('[DO-11] does not replace a kept file nobody has edited yet', async () => {
+    const root = await project();
+    asOlder(root, YML, older);
+    keep(root, YML);
+    commit(root);
+    const before = read(root, YML);
+    expect(await run(root)).toBe(0);
+    expect(read(root, YML)).toBe(before);
+  });
+
+  it('[DO-11] --dry-run says it and writes nothing', async () => {
+    const { root } = await rewritten(YML);
+    expect(await run(root, { dryRun: true })).toBe(0);
+    expect(text()).toContain('yours, left alone');
+    expect(status(root)).toBe('');
+    expect(has(root, PENDING)).toBe(false);
+  });
+
+  it('[DO-13] merges again once it is no longer kept, from the last version handed over', async () => {
+    const root = await project();
+    const latest = read(root, YML);
+    asOlder(root, YML, older);
+    const mine = `${read(root, YML)}# mine\n`;
+    write(root, YML, mine);
+    keep(root, YML);
+    commit(root);
+    await run(root);
+    write(root, MANIFEST, read(root, MANIFEST).replace(/update:\n.*\n/, ''));
+    commit(root);
+    // What went by meanwhile is not offered again.
+    expect(await run(root, { noBranch: true })).toBe(0);
+    expect(read(root, YML)).toBe(mine);
+
+    // A later version: pretend the one handed over was older in another place.
+    const handed = latest.replace('docker/login-action@v4', 'docker/login-action@v3');
+    write(root, `.claude-stack/base/${YML}`, handed);
+    write(root, YML, `${handed}# mine\n`);
+    const managed = managedOf(root);
+    managed.files[YML] = hashOf(handed);
+    write(root, '.claude-stack/managed.json', JSON.stringify(managed));
+    commit(root);
+    expect(await run(root, { noBranch: true })).toBe(0);
+    expect(read(root, YML)).toBe(`${latest}# mine\n`);
+  });
+
+  it('[DO-14] warns about a path this tool does not manage', async () => {
+    const { root } = await rewritten(YML, '.github/workflows/deplyo.yml');
+    await run(root);
+    expect(text()).toMatch(/! .*\.github\/workflows\/deplyo\.yml/);
+    expect(text()).not.toMatch(/! .*workflows\/deploy\.yml/);
+  });
+
+  it('[DO-11] writes nothing into a kept file that only differs by one line ending', async () => {
+    const root = await project();
+    const latest = read(root, YML);
+    asOlder(root, YML, older);
+    const mixed = latest.replace('actions/checkout@v7\n', 'actions/checkout@v7\r\n');
+    write(root, YML, mixed);
+    keep(root, YML);
+    commit(root);
+    expect(await run(root)).toBe(0);
+    expect(read(root, YML)).toBe(mixed);
+    expect(managedOf(root).files[YML]).toBe(hashOf(latest));
+  });
+
+  it('[DO-11] keeps the version handed over until it is replaced, also when another command writes', async () => {
+    const { root, latest } = await rewritten(YML);
+    await run(root);
+    commit(root);
+    asOlder(root, DEPLOY, (c) => editLine(c, 2, '# old line'));
+    commit(root);
+    expect(await run(root, { noBranch: true })).toBe(0);
+    expect(read(root, PENDING)).toBe(latest);
+  });
+
+  it('[DO-11] does not record a kept file that was never there', async () => {
+    const root = await project();
+    rmSync(join(root, YML));
+    const managed = managedOf(root);
+    delete managed.files[YML];
+    write(root, '.claude-stack/managed.json', JSON.stringify(managed));
+    keep(root, YML);
+    commit(root);
+    expect(await run(root)).toBe(0);
+    expect(has(root, YML)).toBe(false);
+    expect(managedOf(root).files[YML]).toBeUndefined();
+    expect(text()).not.toContain('you deleted it');
+  });
+
+  it('[DO-16] a kept file the user deleted stays deleted, and a symlink is left alone', async () => {
+    const { root } = await rewritten(YML, DEPLOY);
+    rmSync(join(root, YML));
+    write(root, 'elsewhere.sh', 'x\n');
+    rmSync(join(root, DEPLOY));
+    symlinkSync('../elsewhere.sh', join(root, DEPLOY));
+    commit(root);
+    expect(await run(root)).toBe(0);
+    expect(has(root, YML)).toBe(false);
+    expect(read(root, 'elsewhere.sh')).toBe('x\n');
+    expect(text()).toContain('you deleted it');
+    expect(text()).toContain('symlink');
+  });
+});
+
 describe('cc-ai-stack update of an adopted project', () => {
   const SETTINGS = '.claude/settings.json';
 
@@ -458,6 +631,35 @@ describe('cc-ai-stack update of an adopted project', () => {
     expect(text()).toContain('CLAUDE.md');
     expect(text()).toContain(SETTINGS);
     expect(status(root)).toBe('');
+  });
+
+  it('[DO-11] hands over a block and settings of files the project keeps, without recording them', async () => {
+    const root = await adopted();
+    const latest = olderBlock(root);
+    const older = read(root, 'CLAUDE.md');
+    write(root, '.claude-stack/project.yaml', `${read(root, '.claude-stack/project.yaml')}update:\n  keep: [CLAUDE.md]\n`);
+    commit(root);
+    expect(await run(root)).toBe(0);
+    expect(read(root, 'CLAUDE.md')).toBe(older);
+    expect(read(root, '.claude-stack/pending/CLAUDE.md')).toBe(latest);
+    // Nothing to commit, so no branch either.
+    expect(git(root, 'branch', '--format=%(refname:short)').trim()).toBe('main');
+    expect(status(root)).toBe('');
+  });
+
+  it('[DO-11] hands over the settings when the project keeps them', async () => {
+    const root = await adopted();
+    const latest = read(root, SETTINGS);
+    const older = latest.replace('"cc@cc-ai-stack": true', '"cc@cc-ai-stack": false');
+    write(root, SETTINGS, older);
+    const managed = managedOf(root);
+    for (const entry of managed.json[SETTINGS].keys) if (entry.path[1] === 'cc@cc-ai-stack') entry.value = false;
+    write(root, '.claude-stack/managed.json', JSON.stringify(managed));
+    write(root, '.claude-stack/project.yaml', `${read(root, '.claude-stack/project.yaml')}update:\n  keep: [${SETTINGS}]\n`);
+    commit(root);
+    expect(await run(root)).toBe(0);
+    expect(read(root, SETTINGS)).toBe(older);
+    expect(JSON.parse(read(root, `.claude-stack/pending/${SETTINGS}`))).toEqual(JSON.parse(latest));
   });
 
   it('[C-UPD-12] does not add back a block or a setting the user removed, and creates no new files', async () => {

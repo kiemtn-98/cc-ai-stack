@@ -13,6 +13,8 @@ export const PENDING_DIR = '.claude-stack/pending';
 
 export type Status =
   | 'create' | 'replace' | 'merge' | 'conflict' | 'delete'
+  // In "update.keep" of the manifest: not written, the new version is handed over.
+  | 'kept'
   // Not written; reported to the user.
   | 'pending' | 'user-deleted' | 'retired-kept' | 'symlink'
   // Only managed.json or the stored base changes.
@@ -22,7 +24,7 @@ export type Item = {
   path: string;
   status: Status;
   before?: Buffer;
-  /** The new content of the file, or for "pending" the version of this tool. */
+  /** The new content of the file, or for "pending" and "kept" the version of this tool. */
   after?: Buffer;
   /** What to keep as the base: a content to store, null to drop a stored one, undefined to leave it. */
   base?: Buffer | null;
@@ -91,6 +93,18 @@ async function decide(
   return { path, status: merged.conflict ? 'conflict' : 'merge', before: raw, after: out(merged.content), base: keep };
 }
 
+/** Decides for a file of "update.keep". Recording the new version as the base makes the next run silent until the tool changes it again. */
+async function decideKept(root: string, path: string, next: Buffer, recorded: string | undefined): Promise<Item | undefined> {
+  const raw = readBytes(root, path);
+  if (raw === undefined && recorded !== undefined) return { path, status: 'user-deleted' };
+  if (recorded === hashOf(next)) return undefined;
+  // Never through decide(): it may merge, and nothing is written into a kept file.
+  if (raw && toLf(raw).equals(next)) return { path, status: 'record', base: next };
+  // Recorded, it would read as deleted by the user on the next run.
+  if (raw === undefined) return { path, status: 'kept', after: next };
+  return { path, status: 'kept', before: raw, after: next, base: next };
+}
+
 export async function planUpdate(
   root: string,
   input: {
@@ -100,6 +114,8 @@ export async function planUpdate(
     retired: string[];
     /** For "add": what this version renders for the manifest without the new module. */
     previous?: Map<string, Buffer>;
+    /** "update.keep" of the manifest. */
+    keep?: readonly string[];
   },
 ): Promise<UpdatePlan> {
   const managed = structuredClone(input.managed);
@@ -122,11 +138,14 @@ export async function planUpdate(
       items.push({ path, status: 'symlink' });
       continue;
     }
-    const item = await decide(root, path, next, recorded, input.previous?.get(path));
+    const item = input.keep?.includes(path)
+      ? await decideKept(root, path, next, recorded)
+      : await decide(root, path, next, recorded, input.previous?.get(path));
     if (!item) continue;
     items.push(item);
     // A pending or deleted file keeps its old record, which is still what the user's copy came from.
-    if (!['pending', 'user-deleted'].includes(item.status)) managed.files[path] = hashOf(next);
+    const unrecorded = item.status === 'kept' && item.base === undefined;
+    if (!unrecorded && !['pending', 'user-deleted'].includes(item.status)) managed.files[path] = hashOf(next);
   }
 
   const wanted = new Set(input.rendered.map((file) => file.path));
@@ -134,7 +153,8 @@ export async function planUpdate(
     const recorded = managed.files[path];
     if (recorded === undefined || wanted.has(path) || linked(path)) continue;
     const current = readBytes(root, path);
-    if (current && hashOf(current) !== recorded && hashOf(toLf(current)) !== recorded) {
+    const edited = current && hashOf(current) !== recorded && hashOf(toLf(current)) !== recorded;
+    if (edited || (current && input.keep?.includes(path))) {
       items.push({ path, status: 'retired-kept' });
       continue;
     }

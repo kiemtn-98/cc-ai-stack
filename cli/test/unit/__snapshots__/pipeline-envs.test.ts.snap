@@ -1,0 +1,57 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`[DO-01] a project that does not declare pipelineEnvs > aws-ecs, dev+prod, en: same deploy.yml and runbook 1`] = `
+{
+  ".github/workflows/deploy.yml": "a5c0514d0938a3f27b3fd9ff7b70475644e3cb7213ad949c9c382ce3258434e4",
+  "docs/runbook-deploy.md": "4c8c6005f8cbdf4e4f360d6a4e92252e91c9eb9df0f62863b0e06dd576579386",
+}
+`;
+
+exports[`[DO-01] a project that does not declare pipelineEnvs > aws-ecs, dev+prod, vi: same deploy.yml and runbook 1`] = `
+{
+  ".github/workflows/deploy.yml": "a5c0514d0938a3f27b3fd9ff7b70475644e3cb7213ad949c9c382ce3258434e4",
+  "docs/runbook-deploy.md": "c558305bddd00929290f22592c1852609f733862e749e3553f46ad16695e9279",
+}
+`;
+
+exports[`[DO-01] a project that does not declare pipelineEnvs > aws-ecs, dev+staging+prod, en: same deploy.yml and runbook 1`] = `
+{
+  ".github/workflows/deploy.yml": "f1e3bb2f341c41d8dc6804ba4bcd4726521be772bcea96c7d30fd7a9d64ec0b9",
+  "docs/runbook-deploy.md": "4c8c6005f8cbdf4e4f360d6a4e92252e91c9eb9df0f62863b0e06dd576579386",
+}
+`;
+
+exports[`[DO-01] a project that does not declare pipelineEnvs > aws-ecs, dev+staging+prod, vi: same deploy.yml and runbook 1`] = `
+{
+  ".github/workflows/deploy.yml": "f1e3bb2f341c41d8dc6804ba4bcd4726521be772bcea96c7d30fd7a9d64ec0b9",
+  "docs/runbook-deploy.md": "c558305bddd00929290f22592c1852609f733862e749e3553f46ad16695e9279",
+}
+`;
+
+exports[`[DO-01] a project that does not declare pipelineEnvs > vps-compose, dev+prod, en: same deploy.yml and runbook 1`] = `
+{
+  ".github/workflows/deploy.yml": "875f42de5912173ab34e96a96b8a15f0781ca5c1021de398df5a04a39dce82b4",
+  "docs/runbook-deploy.md": "6e0acf7bc17b64802211ebefa3a01daa0e2b532cff8cadedd8b9e2985374a02d",
+}
+`;
+
+exports[`[DO-01] a project that does not declare pipelineEnvs > vps-compose, dev+prod, vi: same deploy.yml and runbook 1`] = `
+{
+  ".github/workflows/deploy.yml": "875f42de5912173ab34e96a96b8a15f0781ca5c1021de398df5a04a39dce82b4",
+  "docs/runbook-deploy.md": "212f13ea2404a88d77e1a517ca412a1690575f334e64b6c65d52120226e61da4",
+}
+`;
+
+exports[`[DO-01] a project that does not declare pipelineEnvs > vps-compose, dev+staging+prod, en: same deploy.yml and runbook 1`] = `
+{
+  ".github/workflows/deploy.yml": "aaa36efc0c6909f77a127af775003ecd38f57d90d0798c20f5a8ea76ceb2eb32",
+  "docs/runbook-deploy.md": "6e0acf7bc17b64802211ebefa3a01daa0e2b532cff8cadedd8b9e2985374a02d",
+}
+`;
+
+exports[`[DO-01] a project that does not declare pipelineEnvs > vps-compose, dev+staging+prod, vi: same deploy.yml and runbook 1`] = `
+{
+  ".github/workflows/deploy.yml": "aaa36efc0c6909f77a127af775003ecd38f57d90d0798c20f5a8ea76ceb2eb32",
+  "docs/runbook-deploy.md": "212f13ea2404a88d77e1a517ca412a1690575f334e64b6c65d52120226e61da4",
+}
+`;

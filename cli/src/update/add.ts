@@ -25,6 +25,8 @@ import { renderManaged } from './render';
 type Edit = NonNullable<Extract<Change, { kind: 'change' }>['edit']>;
 type Json = Record<string, unknown>;
 
+const keepOf = ({ to }: Pick<AddInput, 'to'>): string[] => to.update?.keep ?? [];
+
 export type AddInput = {
   root: string;
   managed: Managed;
@@ -92,14 +94,14 @@ async function planFiles(input: AddInput): Promise<UpdatePlan & { outdated: bool
   const companions = next.filter(
     ({ path }) => needed.some((prefix) => path.startsWith(prefix)) && readText(root, path) === undefined && !changed.some((file) => file.path === path),
   );
-  return { ...(await planUpdate(root, { managed, rendered: [...changed, ...companions], retired: [], previous })), outdated };
+  return { ...(await planUpdate(root, { managed, rendered: [...changed, ...companions], retired: [], previous, keep: keepOf(input) })), outdated };
 }
 
 /** An adopted project only gets its own block or the bot config; its other files are not the tool's. */
 async function planAdopted(input: AddInput): Promise<AddPlan> {
   const { root, managed, to, edit, existingAgents } = input;
   if (edit?.path[0] !== 'ai') {
-    return { ...(await planUpdate(root, { managed, rendered: dependencyBotFiles(to), retired: [] })), notes: [], outdated: false };
+    return { ...(await planUpdate(root, { managed, rendered: dependencyBotFiles(to), retired: [], keep: keepOf(input) })), notes: [], outdated: false };
   }
   const plan = planAdoption({ root, manifest: to, level: 1, existingAgents, ignoresLocalSettings: true });
   const next = structuredClone(managed);
@@ -107,6 +109,10 @@ async function planAdopted(input: AddInput): Promise<AddPlan> {
   // The block of AGENTS.md, and the rule files of the agents (written only where nothing exists yet).
   const wanted = new Set(agentFiles(to).map((file) => file.path));
   for (const { path, before, after } of plan.changes.filter((c) => wanted.has(c.path))) {
+    if (keepOf(input).includes(path)) {
+      items.push({ path, status: 'kept', before: before === undefined ? undefined : Buffer.from(before), after: Buffer.from(after) });
+      continue;
+    }
     items.push({
       path,
       status: before === undefined ? 'create' : 'replace',
@@ -121,8 +127,9 @@ async function planAdopted(input: AddInput): Promise<AddPlan> {
   return { items, managed: next, notes, outdated: false };
 }
 
-/** Rewrites a file of the project and keeps it recorded as the tool's only if nobody had edited it. */
-function rewrite(managed: Managed, path: string, before: string, after: string): Item {
+/** Rewrites a file of the project and keeps it recorded as the tool's only if nobody had edited it. A kept file is handed over instead. */
+function rewrite(managed: Managed, path: string, before: string, after: string, keep: string[] = []): Item {
+  if (keep.includes(path)) return { path, status: 'kept', before: Buffer.from(before), after: Buffer.from(after) };
   if (managed.files[path] === hashOf(before)) managed.files[path] = hashOf(after);
   return { path, status: 'replace', before: Buffer.from(before), after: Buffer.from(after) };
 }
@@ -196,7 +203,7 @@ function planMerges(input: AddInput, managed: Managed): { items: Item[]; notes: 
     if (JSON.stringify(merged) === JSON.stringify(data)) continue;
     const eol = text.includes('\r\n') ? '\r\n' : '\n';
     const after = `${JSON.stringify(merged, null, 2)}\n`.replaceAll('\n', eol);
-    items.push(rewrite(managed, path, text, after));
+    items.push(rewrite(managed, path, text, after, keepOf(input)));
   }
   return { items, notes };
 }
@@ -223,7 +230,7 @@ function planSlotScripts(input: AddInput, managed: Managed): { items: Item[]; no
     if (next === undefined || next === dev) continue;
     data.scripts!.dev = next;
     const eol = text.includes('\r\n') ? '\r\n' : '\n';
-    items.push(rewrite(managed, path, text, `${JSON.stringify(data, null, 2)}\n`.replaceAll('\n', eol)));
+    items.push(rewrite(managed, path, text, `${JSON.stringify(data, null, 2)}\n`.replaceAll('\n', eol), keepOf(input)));
   }
   return { items, notes };
 }

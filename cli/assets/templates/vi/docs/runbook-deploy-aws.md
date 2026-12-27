@@ -9,9 +9,9 @@ Hai việc tách biệt, có chủ ý:
 - **Hạ tầng** (`infra/terraform`): người chạy `terraform apply` sau khi đọc plan. CI không bao giờ apply.
 - **Bản phát hành** (`scripts/aws-deploy.sh`): GitHub Actions (`.github/workflows/deploy.yml`) chạy script bằng OIDC, không lưu access key; làm tay thì chạy cùng script đó. Task definition của service thuộc về script này nên `terraform apply` về sau không kéo service về image cũ.
 
-Cần: tài khoản AWS, `terraform` (>= 1.11) hoặc `tofu`, `aws` CLI v2, `jq`, `gh`. Chi phí nằm ở `docs/infra.md`; khoảng 45-55 USD/tháng cho `dev`, `prod` cao hơn khi có NAT gateway.
+Cần: tài khoản AWS, `terraform` (>= 1.11) hoặc `tofu`, `aws` CLI v2, `jq`, `gh`. Chi phí nằm ở `docs/infra.md`; khoảng 45-55 USD/tháng cho `dev`{{#if prodByHand}}, `prod` cao hơn khi có NAT gateway{{/if}}.
 
-## Ai deploy được `prod` từ GitHub
+{{#if prodPipeline}}## Ai deploy được `prod` từ GitHub
 
 Repo private không có đủ lớp bảo vệ ở mọi gói GitHub (repo public thì có đủ):
 
@@ -25,10 +25,10 @@ Vì vậy `prod` **không** được deploy từ GitHub, trừ khi repository va
 
 Gói không có environment thì chỉ có một bộ repository variable, nên GitHub chỉ deploy được một môi trường (`dev`); `aws-deploy.sh` từ chối `NAME_PREFIX` của môi trường khác. Chưa kiểm được repo như vậy có assume được deploy role hay không.
 
-## Lần đầu
+{{/if}}## Lần đầu
 
 1. **Bootstrap** (một lần cho mỗi tài khoản AWS, bằng credential của bạn): `cd infra/terraform/bootstrap && terraform init && terraform apply`. Nó tạo bucket state và GitHub OIDC provider (đặt `create_github_oidc_provider=false` nếu tài khoản đã có). **Giữ file `terraform.tfstate` của thư mục này**: đó là bản ghi duy nhất của các tài nguyên đó.
-2. **Từng môi trường** (`dev`, rồi `prod`): sửa `infra/terraform/envs/<env>/terraform.tfvars` (tối thiểu `github_repository` dạng `owner/repo`; `domain` và `hosted_zone_id` nếu cần HTTPS). Sau đó:
+2. **Từng môi trường** (`dev`{{#if prodByHand}}, rồi `prod`{{/if}}): sửa `infra/terraform/envs/<env>/terraform.tfvars` (tối thiểu `github_repository` dạng `owner/repo`; `domain` và `hosted_zone_id` nếu cần HTTPS). Sau đó:
    ```
    cd infra/terraform/envs/<env>
    terraform init -backend-config="bucket=<output state_bucket của bootstrap>" -backend-config="region=<region>"
@@ -38,15 +38,16 @@ Gói không có environment thì chỉ có một bộ repository variable, nên 
    Các service khởi tạo với 0 task; lần deploy đầu tiên mới bật chúng.
 3. **Biến GitHub**, cho từng environment (nguồn là output của apply):
    `terraform output -json github_variables | jq -r 'to_entries[] | "\(.key)=\(.value)"' | gh variable set --env <env> -f -`
-   Muốn deploy `prod` từ GitHub thì bật **required reviewers** ở Settings, Environments, rồi đặt `PROD_DEPLOY` (mục trên): người duyệt đó là lớp phê duyệt duy nhất của `prod`, vì quy tắc nhánh của environment kiểm tra nhánh khởi chạy, không kiểm tra input `ref` của lần chạy tay. Có Sentry thì DSN phía trình duyệt (`NEXT_PUBLIC_SENTRY_DSN` hoặc `VITE_SENTRY_DSN`) là variable của repository: nó được build vào image web.
+   {{#if prodPipeline}}Muốn deploy `prod` từ GitHub thì bật **required reviewers** ở Settings, Environments, rồi đặt `PROD_DEPLOY` (mục trên): người duyệt đó là lớp phê duyệt duy nhất của `prod`, vì quy tắc nhánh của environment kiểm tra nhánh khởi chạy, không kiểm tra input `ref` của lần chạy tay. {{/if}}{{#if prodOnlyByHand}}Bỏ qua `prod`: export các giá trị của nó trong shell của bạn khi deploy bằng tay. {{/if}}{{#if noProdPipeline}}Gói GitHub không có environment (Free, repo private) thì đặt repository variable, chỉ cho một môi trường: `aws-deploy.sh` từ chối `NAME_PREFIX` của môi trường khác. Chưa kiểm được repo như vậy có assume được deploy role hay không. {{/if}}Có Sentry thì DSN phía trình duyệt (`NEXT_PUBLIC_SENTRY_DSN` hoặc `VITE_SENTRY_DSN`) là variable của repository: nó được build vào image web.
 4. **Sentry** (nếu bật): điền DSN vào secret `<name>/<env>/sentry-dsn` trong Secrets Manager trước lần deploy đầu.
 5. **HTTPS**: khi có `domain`, apply chờ chứng chỉ ACM, được xác thực qua hosted zone. Không có domain thì app trả lời HTTP trên DNS của load balancer (output `app_url`); chỉ `dev` được làm vậy, trừ khi đặt `allow_plain_http = true`.
 
 ## Deploy
 
-- Tự động: push lên `main` deploy `dev`; tag `v*` deploy `prod` sau khi được duyệt, chỉ khi `PROD_DEPLOY=github`.
-- Chạy tay: Actions, `deploy`, "Run workflow", chọn môi trường.
-- Làm tay: có credential của môi trường và đã export các biến của nó, chạy `bash scripts/aws-deploy.sh <env> <image-tag>`. Image phải có sẵn trong ECR. Mỗi môi trường có repository riêng, nên deploy tay `prod` thì đăng nhập trước (`aws ecr get-login-password | docker login --username AWS --password-stdin <registry>`), rồi `docker build --platform linux/amd64 --provenance=false -f apps/api/Dockerfile -t <ECR_PREFIX>-api:<image-tag> .` và `docker push`, làm tương tự với `apps/web/Dockerfile` cho `-web` (thêm các `--build-arg` mà `deploy.yml` truyền).
+- Tự động: push lên `main` {{#if devPipeline}}deploy `dev`{{/if}}{{#if noDevPipeline}}không deploy gì (`dev` không deploy từ GitHub){{/if}}{{#if prodPipeline}}; tag `v*` deploy `prod` sau khi được duyệt, chỉ khi `PROD_DEPLOY=github`{{/if}}.
+{{#if prodOnlyByHand}}- `prod` của dự án này chỉ deploy bằng tay (ý cuối của danh sách này): tag `v*` không deploy gì và Actions không có lựa chọn `prod`. Nếu trước đây từng deploy nó từ GitHub, hãy xoá secret và variable của nó ở đó: chạy trên commit cũ thì vẫn dùng workflow của commit đó.
+{{/if}}- Chạy tay: Actions, `deploy`, "Run workflow", chọn môi trường.
+- Làm tay: có credential của môi trường và đã export các biến của nó, chạy `bash scripts/aws-deploy.sh <env> <image-tag>`. Image phải có sẵn trong ECR. Mỗi môi trường có repository riêng, nên {{#if prodByHand}}deploy tay `prod` thì {{/if}}đăng nhập trước (`aws ecr get-login-password | docker login --username AWS --password-stdin <registry>`), rồi `docker build --platform linux/amd64 --provenance=false -f apps/api/Dockerfile -t <ECR_PREFIX>-api:<image-tag> .` và `docker push`, làm tương tự với `apps/web/Dockerfile` cho `-web` (thêm các `--build-arg` mà `deploy.yml` truyền).
 
 Script: kiểm tra image, **chụp snapshot RDS** (`<name>-<env>-predeploy-<tag>`) và chờ xong, đăng ký task definition mới (chỉ đổi image), **chạy migration trong một task riêng** và dừng nếu lỗi, cập nhật `api` rồi `web`, chờ ổn định, kiểm tra `/api/health` và trang chủ. Giữ 5 snapshot `predeploy` mới nhất, không bao giờ xoá snapshot tự động hay snapshot của bạn.
 

@@ -12,7 +12,7 @@ Sai sót trên production khó hoàn tác hơn mọi bước khác. File này kh
 
 ## Các bước
 
-1. **Khảo sát (chỉ đọc).** Đọc môi trường và cách deploy trong "Hồ sơ dự án". So code đang chạy với code sắp lên: migration, biến môi trường, dependency. Kiểm tra CI có tự deploy khi merge không. Viết kế hoạch deploy trong `docs/` kèm các cổng.
+1. **Khảo sát (chỉ đọc).** Đọc môi trường và cách deploy trong "Hồ sơ dự án". So code đang chạy với code sắp lên: migration, biến môi trường, dependency. Kiểm tra CI có tự deploy khi merge không. Môi trường không có trong `infra.pipelineEnvs` ở `.claude-stack/project.yaml` thì deploy bằng tay (`docs/runbook-deploy.md`), không deploy từ GitHub. Viết kế hoạch deploy trong `docs/` kèm các cổng.
 2. **Backup**, là một cổng riêng, ngay trước khi deploy. Kiểm tra backup đọc được.
 3. **Deploy từng cổng**: thứ tự thường là config, code, build, migrate, chuyển service. Mỗi cổng: nêu lệnh, chạy, kiểm tra, báo cáo, rồi xin phép cổng tiếp theo.
 4. **Kiểm tra sau deploy** trên mọi môi trường: commit, health, log, migration, số dòng, smoke test qua domain thật.

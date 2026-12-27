@@ -15,12 +15,18 @@ const BLOCKS = ['CLAUDE.md', ...BLOCK_FILES];
 export type Note = { key: string; values: Record<string, string> };
 type Result = { items: Item[]; notes: Note[] };
 
+/** A file of "update.keep": handed over, not written and not recorded. */
+const kept = (path: string, before: string | undefined, after: string): Item => ({
+  path, status: 'kept', before: before === undefined ? undefined : Buffer.from(before), after: Buffer.from(after),
+});
+
 function item(path: string, before: string, after: string): Item {
   return { path, status: 'replace', before: Buffer.from(before), after: Buffer.from(after) };
 }
 
 /** Updates `managed` in place for what it returns. */
 export function planBlocks(root: string, managed: Managed, manifest: Manifest | undefined, existingAgents: string[]): Result {
+  const keep = manifest?.update?.keep ?? [];
   const items: Item[] = [];
   const notes: Note[] = [];
   const paths = BLOCKS.filter((path) => managed.blocks?.[path]);
@@ -39,7 +45,8 @@ export function planBlocks(root: string, managed: Managed, manifest: Manifest | 
       continue;
     }
     const change = plan.changes.find((c) => c.path === path);
-    if (change) {
+    if (change && keep.includes(path)) items.push(kept(path, change.before, change.after));
+    else if (change) {
       items.push(item(path, change.before!, change.after));
       managed.blocks![path] = plan.managed.blocks![path]!;
     } else if (blockHash(block) !== record.hash) notes.push({ key: 'adopt.edited', values: { path } });
@@ -49,13 +56,17 @@ export function planBlocks(root: string, managed: Managed, manifest: Manifest | 
   const wanted = new Set(agentExtraFiles(manifest).map((f) => f.path).filter((p) => !BLOCK_FILES.includes(p)));
   for (const { path, before, after } of plan.changes) {
     if (!wanted.has(path) || before !== undefined || managed.files[path] !== undefined) continue;
+    if (keep.includes(path)) {
+      items.push(kept(path, before, after));
+      continue;
+    }
     items.push({ path, status: 'create', after: Buffer.from(after) });
     managed.files[path] = plan.managed.files[path]!;
   }
   return { items, notes };
 }
 
-export function planSettings(root: string, managed: Managed): Result {
+export function planSettings(root: string, managed: Managed, keep: readonly string[] = []): Result {
   const items: Item[] = [];
   const notes: Note[] = [];
   const record = managed.json?.[SETTINGS];
@@ -83,6 +94,7 @@ export function planSettings(root: string, managed: Managed): Result {
   const merged = mergeJson(unmerged, patch);
   notes.push(...merged.conflicts.map((key) => ({ key: 'adopt.conflict', values: { path: SETTINGS, key } })));
   if (merged.text === text) return { items, notes };
+  if (keep.includes(SETTINGS)) return { items: [kept(SETTINGS, text, merged.text)], notes };
 
   const added = new Set(merged.added.map((e) => keyName(e.path)));
   managed.json![SETTINGS] = {

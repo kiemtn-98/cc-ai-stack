@@ -1,15 +1,13 @@
 # Builds the images, pushes them to ECR and deploys to ECS with scripts/aws-deploy.sh. No access key is stored in GitHub:
 # the job assumes the deploy role of its GitHub Environment with OIDC (the role is made by infra/terraform).
-#   push to main      -> dev
-#   tag v*            -> prod, only when the repository variable PROD_DEPLOY is "github"
-#   manual            -> the chosen environment (prod: same switch; add required reviewers where the GitHub plan has them)
-# One-time setup (Terraform apply, the environment variables, required reviewers on prod) is in docs/runbook-deploy.md.
+#   push to main      -> __DEPLOY_PUSH_NOTE____PROD_TAG_NOTE__
+#   manual            -> the chosen environment__PROD_MANUAL_NOTE__
+# One-time setup (Terraform apply, the environment variables__PROD_SETUP_NOTE__) is in docs/runbook-deploy.md.
 name: deploy
 
 on:
   push:
-    branches: [main]
-    tags: ['v*']
+    branches: [main]__PROD_TAG_TRIGGER__
   workflow_dispatch:
     inputs:
       environment:
@@ -36,22 +34,14 @@ jobs:
           ref: ${{ inputs.ref || github.sha }}
       - id: plan
         env:
-          INPUT_ENVIRONMENT: ${{ inputs.environment }}
-          PROD_DEPLOY: ${{ vars.PROD_DEPLOY }}
+          INPUT_ENVIRONMENT: ${{ inputs.environment }}__PROD_SWITCH__
         run: |
           set -euo pipefail
           declared=" __DEPLOY_ENV_WORDS__ "
-          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then environment=$INPUT_ENVIRONMENT
-          elif [[ $GITHUB_REF == refs/tags/v* ]]; then environment=prod
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then environment=$INPUT_ENVIRONMENT__PROD_TAG_BRANCH__
           else environment=dev; fi
           # An environment this project does not declare is skipped, never redirected to another one.
-          case "$declared" in *" $environment "*) ;; *) echo "::notice::environment '$environment' is not declared for this project; nothing to deploy"; environment= ;; esac
-          # prod is opt-in: a private repository may have no required reviewers (or no environments at all) on its GitHub plan.
-          if [ "$environment" = prod ] && [ "$PROD_DEPLOY" != github ]; then
-            how="Set the repository variable PROD_DEPLOY to 'github' only if a required reviewer protects prod; otherwise deploy it by hand (docs/runbook-deploy.md)."
-            if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then echo "::error::prod is not deployed from GitHub. $how"; exit 1; fi
-            echo "::warning::prod was not deployed: it is not deployed from GitHub. $how"; environment=
-          fi
+          case "$declared" in *" $environment "*) ;; *) echo "::notice::environment '$environment' is not declared for this project; nothing to deploy"; environment= ;; esac__PROD_GUARD__
           {
             echo "environment=$environment"
             echo "tag=$(git rev-parse --short=12 HEAD)"
