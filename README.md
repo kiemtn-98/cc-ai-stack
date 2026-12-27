@@ -2,7 +2,7 @@
 
 [Tiếng Việt](README.vi.md) · English
 
-> **Status: pre-alpha.** Available now: the CLI (`init`, `adopt`, `detect`, `remove`, `scaffold`, `update`, `add`, `backlog sync`, `doctor`) and the `cc` plugin (`/cc:kickoff`, `/cc:onboard`,
+> **Status: pre-alpha.** Available now: the CLI (`init`, `adopt`, `detect`, `remove`, `scaffold`, `update`, `add`, `backlog sync`, `worktree`, `statusline`, `doctor`) and the `cc` plugin (`/cc:kickoff`, `/cc:onboard`,
 > `/cc:discovery`, `/cc:architecture`, `/cc:scaffold`, `/cc:backlog`, `/cc:next`, `/cc:dev-*`) plus the safety hooks. Everything marked _(planned)_ describes the
 > target design and does not exist yet (see [`docs/plan-claude-stack-ai.md`](docs/plan-claude-stack-ai.md)).
 
@@ -139,7 +139,7 @@ The app has a few components of its own (`src/components/ui`, plain `StyleSheet`
 | `scaffold [--dry-run]` | Generate the base code for a recommended stack with pinned generators and tested overlays |
 | `backlog sync [--apply] [--repo owner/name]` | Create labels, milestones and issues on GitHub from the approved `docs/backlog.md`. Dry run by default; writes the issue numbers back, so a second run creates nothing |
 | `doctor` | Check required tools and logins |
-| `add [module] [id]` | Add Sentry, an Expo app, another agent or a dependency bot to an existing project; without a module, list them. Flags: `--dir`, `--dry-run`, `--yes`, `--no-branch` |
+| `add [module] [id]` | Add sign-in, Sentry, an Expo app, another agent, a dependency bot, the AWS target or port slots to an existing project; without a module, list them. Flags: `--dir`, `--dry-run`, `--yes`, `--no-branch` |
 | `update [dir]` | Bring the files this tool manages up to this version, keeping your edits. Flags: `--dry-run`, `--yes`, `--no-branch` |
 | `worktree <new\|adopt\|list\|remove> [name]` | Run several sessions at once, each in a git worktree with its own ports and databases (see [Parallel sessions](#parallel-sessions)). Flags: `--from`, `--branch`, `--force`, `--yes` |
 | `statusline <install\|uninstall\|status>` | Show the current step and suggested model in the Claude Code status bar (see [Status line](#status-line)). Flags: `--project`, `--force`, `--dry-run`, `--yes` |
@@ -279,7 +279,7 @@ Only T1 has a tested overlay today. The T2 reference docs are _(planned)_; T2 an
 
 | Tier | Meaning | Examples |
 |---|---|---|
-| **T1** ★ | Tested overlay + preset, scaffolded nightly in CI | Python: FastAPI, PostgreSQL/SQLAlchemy + Alembic, pytest. Java 25: Spring Boot, PostgreSQL/JPA + Flyway, JUnit, Maven. Go 1.27: Gin, PostgreSQL/GORM + goose, go test, staticcheck. TypeScript: NestJS, Next.js, React + Vite, Nuxt, Vue + Vite, PostgreSQL/Prisma, pnpm + Turborepo, Docker Compose on VPS (Caddy, GHCR, deploy and rollback scripts, GitHub Actions deploy workflow), AWS ECS Fargate + RDS with Terraform (OIDC deploy workflow, snapshot before each migration, rollback script; verified without an AWS account, not yet on a real one), GitHub Actions, Expo (React Native) next to the web app with a manual EAS build workflow, Sentry (API, web and mobile) |
+| **T1** ★ | Tested overlay + preset, scaffolded nightly in CI | Every T1 stack can have sign-in (`self-jwt`) and Vietnamese and English. Python: FastAPI, PostgreSQL/SQLAlchemy + Alembic, pytest. Java 25: Spring Boot, PostgreSQL/JPA + Flyway, JUnit, Maven. Go 1.27: Gin, PostgreSQL/GORM + goose, go test, staticcheck. TypeScript: NestJS, Next.js, React + Vite, Nuxt, Vue + Vite, PostgreSQL/Prisma, pnpm + Turborepo, Docker Compose on VPS (Caddy, GHCR, deploy and rollback scripts, a database account of its own for the API, backups that can run daily and leave the server encrypted, GitHub Actions deploy workflow), AWS ECS Fargate + RDS with Terraform (OIDC deploy workflow, snapshot before each migration, rollback script; verified without an AWS account, not yet on a real one), GitHub Actions, Expo (React Native) next to the web app with a manual EAS build workflow, Sentry (API, web and mobile) |
 | **T2** (beta) | Reference docs for skills; overlay planned | Echo/chi, Fastify/Hono, Drizzle, AWS Lambda, Pulumi |
 | **T3** (AI-guided) | Selectable; scaffolded with the official generator | Django, ASP.NET Core, Laravel, Rails, Rust/Axum, Angular, SvelteKit, Flutter, Kubernetes, Cloud Run, Vercel, … |
 
@@ -289,14 +289,15 @@ Every T1 backend starts with the same conventions: errors answer `{ statusCode, 
 
 ```
 cli/                 # npm package cc-ai-stack
-  src/               # init, adopt, detect, remove, scaffold, doctor
+  src/               # init, adopt, detect, remove, scaffold, update, add, worktree, backlog, statusline, doctor
   assets/            # stack packs, presets, project templates (en/vi)
 plugins/cc/          # Claude Code plugin: skills and agents
   evals/             # behaviour evals for skills
 plugins/cc-quality/  # optional plugin: security-audit, web-quality
 ci/                  # end-to-end tests of generated projects: run, upgrade, deploy to a fake VPS, Terraform, AWS
-scripts/             # validate.sh, validate.py, stacks-check.mjs
-docs/                # plans and design docs of this repo
+packages/            # create-cc-ai-stack, the alias behind `npm create`
+scripts/             # validate.sh, validate.py, stacks-check.mjs, release scripts
+docs/                # open plans, remaining work, guides of this repo
 ```
 
 ## Development
@@ -319,14 +320,15 @@ Testing strategy (unit → integration → nightly scaffold E2E → skill evals)
 - [x] Phase 1b — CLI `adopt` / `detect` / `remove`, `/cc:onboard`
 - [x] Phase 2 — backlog → GitHub Issues, GitHub templates, safety hooks
 - [x] Phase 3 — `/cc:infra`, real VPS deploy pipeline, `cc-quality` plugin, guard rules for data loss, evals for every skill (Sentry wiring and more stacks move to phase 3b)
-- [ ] Phase 3b — FastAPI as a tested stack, Sentry wiring (done), first deploy to a real VPS (still open)
+- [x] Phase 3b — FastAPI as a tested stack, Sentry wiring (a real server has run only the `dev` environment of one project)
 - [x] Phase 3c — Expo as a tested stack (released in 0.8.0; no build has run on EAS yet)
 - [x] Phase 3d — Vue + Vite and Nuxt as tested stacks (from 0.9.0)
 - [ ] Phase 5a — AWS ECS Fargate + Terraform as a tested target (code done; first run on a real AWS account still open)
 - [x] Phase 5b — Spring Boot as a tested stack (from 0.12.0)
 - [x] Phase 5c — Go with Gin, GORM and goose as a tested stack (from 0.13.0)
 - [x] Phase 4a/4b — releases from GitHub Actions, `add`/`update`
-- [ ] Phase 6 — npm release `v1.0`, parallel agents
+- [x] Phase 6 — status line, `incident` / `postmortem`, other coding agents, sign-in, parallel sessions, web and mobile UI, backend conventions, two languages (0.14.0 and 0.15.0)
+- [ ] Still open: usage metrics, npm release `v1.0`
 
 ## License
 

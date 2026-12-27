@@ -60,3 +60,16 @@ test('[ER-03] the health check keeps its own body', async ({ request }) => {
   expect(response.status()).toBe(200);
   expect(await response.json()).toEqual({ status: 'ok', database: 'up' });
 });
+
+// The documentation may answer with a redirect, and names its files relative to the address the browser ends up on.
+test('[HD-04] the API documentation loads its own files', async ({ request }) => {
+  const page = await request.get('/api/docs');
+  expect(page.status()).toBe(200);
+  const address = new URL(page.url());
+  const tags = (await page.text()).matchAll(/<(?:script[^>]*?\ssrc|link[^>]*?\shref)=["']([^"']+)["']/g);
+  for (const [, file] of tags) {
+    const url = new URL(file, address);
+    // Files of a CDN are not ours to check.
+    if (url.origin === address.origin) expect((await request.get(url.href)).status(), url.href).toBe(200);
+  }
+});

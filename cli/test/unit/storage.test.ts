@@ -1,4 +1,4 @@
-// Phase 6j: where a project keeps its files (docs/plan-phase-6j-file-storage.md, FS-01 to FS-06).
+// Phase 6j: where a project keeps its files (cases FS-01 to FS-06).
 import { describe, expect, it } from 'vitest';
 import { QUESTIONS } from '../../src/catalog/catalog';
 import { confirmDetection } from '../../src/commands/adopt';

@@ -31,8 +31,9 @@ Optional parts, on top of any combination:
 | Part | What you get |
 |---|---|
 | **Expo** (React Native) | `apps/mobile`, EAS build workflow; the API enables CORS for it |
+| **Vietnamese / English** | Translations and a language switcher in the web app; the Expo app follows the device |
 | **Sentry** | Error reporting in the API and the web app, private by default (no headers, bodies or user data); off while `SENTRY_DSN` is empty |
-| **Deploy: Docker Compose on a VPS** (default) | Production compose file, Caddy, deploy / backup / rollback scripts, a GitHub Actions deploy workflow, a runbook |
+| **Deploy: Docker Compose on a VPS** (default) | Production compose file, Caddy, deploy / backup / rollback scripts, a database account of its own for the API, optional daily encrypted backups, a GitHub Actions deploy workflow, a runbook |
 | **Deploy: AWS** | ECS Fargate and Terraform, with a migration task that runs before each update |
 | **Dependency bot** | Renovate or Dependabot configuration for the stack |
 
@@ -47,9 +48,12 @@ the questions of `init`.
 **Tools each backend needs on your machine** (`doctor` checks them): Node.js and pnpm for everything; `uv` for FastAPI;
 a JDK 25 for Spring Boot; Go 1.27.5 or newer for Gin. Docker is needed to run the database and the containers.
 
-**Not generated yet:** authentication (the manifest records `self-jwt`, but no code is produced), databases other than
-PostgreSQL, and other frameworks. You can still choose them in `init`; `scaffold` then stops before writing anything,
-lists what it has no tested pack for, and points you to `/cc:scaffold` in Claude Code.
+**Also built:** sign-in (`auth: self-jwt`, the default of every preset) with register, sign in, refresh and sign out, on
+every backend, web app and Expo; Vietnamese and English when you ask for both.
+
+**Not generated yet:** other kinds of sign-in, databases other than PostgreSQL, file storage, and other frameworks. You
+can still choose them in `init`; `scaffold` names what it has no tested pack for, and points you to `/cc:scaffold` in
+Claude Code.
 
 ## Set up a project
 
@@ -101,7 +105,8 @@ Your files are only extended with a marked block or new JSON entries, never over
 ```bash
 npx cc-ai-stack@latest update --dry-run     # newer versions of the files this tool manages
 npx cc-ai-stack@latest add                  # list the modules
-npx cc-ai-stack@latest add sentry           # or: add mobile expo | add agent codex | add dependency-bot renovate
+npx cc-ai-stack@latest add auth self-jwt    # or: add sentry | add mobile expo | add agent codex | add dependency-bot renovate | add deploy aws-ecs
+npx cc-ai-stack@latest add slots            # then: worktree new <name>, one git worktree per session with its own ports and databases
 ```
 
 Optional status line for Claude Code: `npx cc-ai-stack@latest statusline install` shows the current document, the next step and the suggested model
@@ -109,8 +114,8 @@ Optional status line for Claude Code: `npx cc-ai-stack@latest statusline install
 
 Both need a clean git working tree, work on their own branch, merge your edits and commit nothing. Where your edit
 and the new version overlap, conflict markers are left and the exit code is `2`. A file that cannot be merged is left
-as it is, and the new version is put in `.claude-stack/pending/` for you to merge. `add sentry` and `add mobile expo`
-need a project built by `scaffold`. Add `--yes` to skip the question.
+as it is, and the new version is put in `.claude-stack/pending/` for you to merge. `add auth`, `add sentry` and
+`add mobile expo` need a project built by `scaffold`. Add `--yes` to skip the question.
 
 Two optional fields of `.claude-stack/project.yaml` change what is written: `update.keep: [<path>]` lists files you have
 made your own (new versions only go to `.claude-stack/pending/`; read them, one may hold a security fix), and
@@ -144,6 +149,8 @@ Call a skill by name, or just describe what you want in English or Vietnamese.
 | `/cc:onboard` | Describes an existing project, takes a test baseline and reports gaps, without changing code |
 | `/cc:discovery` | Turns an idea into `docs/prd.md` for your approval |
 | `/cc:architecture` | Records decisions as ADRs with C4 diagrams |
+| `/cc:infra` | Designs environments, secrets, deployment, backup and cost in `docs/infra.md` |
+| `/cc:backlog` | Breaks the approved design into tasks and GitHub issues |
 | `/cc:scaffold` | Generates the base code and proves it installs, tests and builds |
 | `/cc:next` | Reads the project state and tells you what to do next |
 | `/cc:dev-project-setup` | Records the project's stack, test commands and environments in `CLAUDE.md` |
@@ -151,6 +158,8 @@ Call a skill by name, or just describe what you want in English or Vietnamese.
 | `/cc:dev-test-matrix` | Builds a test case matrix and lists unclear requirements for your approval |
 | `/cc:dev-implement` | Writes tests first, implements until green, explores in the browser |
 | `/cc:dev-review` | Independent read-only review by a sub-agent |
+| `/cc:ui` | Builds web and Expo screens with the project's components, every state covered |
+| `/cc:incident`, `/cc:postmortem` | Handles a production incident, then writes a blameless postmortem |
 | `/cc:dev-bugfix` | Reproduces with a failing test, fixes, records the missed case |
 | `/cc:dev-deploy` | Safe deployment with a confirmation gate at every step |
 | `/cc:dev-token-efficiency` | Keeps context and cost low in long sessions |

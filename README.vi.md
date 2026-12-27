@@ -2,8 +2,8 @@
 
 Tiếng Việt · [English](README.md)
 
-> **Trạng thái: pre-alpha.** Hiện dùng được: CLI (`init`, `adopt`, `detect`, `remove`, `scaffold`, `update`, `add`, `backlog sync`, `doctor`) và plugin `cc` (`/cc:kickoff`, `/cc:onboard`,
-> `/cc:discovery`, `/cc:architecture`, `/cc:scaffold`, `/cc:next`, `/cc:dev-*`). Mọi mục ghi _(planned)_ là thiết kế mục tiêu,
+> **Trạng thái: pre-alpha.** Hiện dùng được: CLI (`init`, `adopt`, `detect`, `remove`, `scaffold`, `update`, `add`, `backlog sync`, `worktree`, `statusline`, `doctor`) và plugin `cc` (`/cc:kickoff`, `/cc:onboard`,
+> `/cc:discovery`, `/cc:architecture`, `/cc:scaffold`, `/cc:backlog`, `/cc:next`, `/cc:dev-*`) cùng hook an toàn. Mọi mục ghi _(planned)_ là thiết kế mục tiêu,
 > chưa có (xem [`docs/plan-claude-stack-ai.md`](docs/plan-claude-stack-ai.md)).
 
 Bộ **skill, workflow, sub-agent và template dự án** để vận hành dự án phần mềm với AI coding agent
@@ -139,7 +139,7 @@ App có bộ component riêng (`src/components/ui`, viết bằng `StyleSheet`),
 | `scaffold [--dry-run]` | Sinh base code cho stack khuyên dùng bằng generator đã ghim version và overlay đã kiểm thử |
 | `backlog sync [--apply] [--repo owner/name]` | Tạo label, milestone và issue trên GitHub từ `docs/backlog.md` đã duyệt. Mặc định chạy thử; ghi số issue ngược vào file nên chạy lần hai không tạo trùng |
 | `doctor` | Kiểm tra công cụ và đăng nhập cần thiết |
-| `add [module] [id]` | Thêm Sentry, app Expo, agent khác hoặc dependency bot vào dự án đã có; không có module thì liệt kê. Cờ: `--dir`, `--dry-run`, `--yes`, `--no-branch` |
+| `add [module] [id]` | Thêm đăng nhập, Sentry, app Expo, agent khác, dependency bot, target AWS hoặc slot cổng vào dự án đã có; không có module thì liệt kê. Cờ: `--dir`, `--dry-run`, `--yes`, `--no-branch` |
 | `update [dir]` | Đưa file do tool quản lý lên version này, giữ chỗ bạn đã sửa. Cờ: `--dry-run`, `--yes`, `--no-branch` |
 | `worktree <new\|adopt\|list\|remove> [tên]` | Chạy nhiều phiên cùng lúc, mỗi phiên một git worktree có cổng và database riêng (xem [Chạy song song](#chạy-song-song)). Cờ: `--from`, `--branch`, `--force`, `--yes` |
 | `statusline <install\|uninstall\|status>` | Hiện bước hiện tại và model gợi ý trên thanh trạng thái Claude Code (xem [Statusline](#statusline)). Cờ: `--project`, `--force`, `--dry-run`, `--yes` |
@@ -279,7 +279,7 @@ Hiện chỉ T1 có overlay đã kiểm thử. Tài liệu tham chiếu cho T2 l
 
 | Mức | Ý nghĩa | Ví dụ |
 |---|---|---|
-| **T1** ★ | Overlay + preset đã kiểm thử, CI chạy thử scaffold hằng đêm | Python: FastAPI, PostgreSQL/SQLAlchemy + Alembic, pytest. Java 25: Spring Boot, PostgreSQL/JPA + Flyway, JUnit, Maven. Go 1.27: Gin, PostgreSQL/GORM + goose, go test, staticcheck. TypeScript: NestJS, Next.js, React + Vite, Nuxt, Vue + Vite, PostgreSQL/Prisma, pnpm + Turborepo, Docker Compose trên VPS (Caddy, GHCR, script deploy và rollback, workflow deploy trên GitHub Actions), AWS ECS Fargate + RDS bằng Terraform (workflow deploy OIDC, snapshot trước mỗi lần migrate, script rollback; đã kiểm chứng không cần tài khoản AWS, chưa chạy trên tài khoản thật), GitHub Actions, Expo (React Native) đi cùng web, có workflow build EAS chạy tay, Sentry (API, web và mobile) |
+| **T1** ★ | Overlay + preset đã kiểm thử, CI chạy thử scaffold hằng đêm | Mọi stack T1 đều có thể kèm đăng nhập (`self-jwt`) và tiếng Việt, tiếng Anh. Python: FastAPI, PostgreSQL/SQLAlchemy + Alembic, pytest. Java 25: Spring Boot, PostgreSQL/JPA + Flyway, JUnit, Maven. Go 1.27: Gin, PostgreSQL/GORM + goose, go test, staticcheck. TypeScript: NestJS, Next.js, React + Vite, Nuxt, Vue + Vite, PostgreSQL/Prisma, pnpm + Turborepo, Docker Compose trên VPS (Caddy, GHCR, script deploy và rollback, tài khoản database riêng cho API, backup hằng ngày được mã hoá khi chép ra ngoài server, workflow deploy trên GitHub Actions), AWS ECS Fargate + RDS bằng Terraform (workflow deploy OIDC, snapshot trước mỗi lần migrate, script rollback; đã kiểm chứng không cần tài khoản AWS, chưa chạy trên tài khoản thật), GitHub Actions, Expo (React Native) đi cùng web, có workflow build EAS chạy tay, Sentry (API, web và mobile) |
 | **T2** (beta) | Có tài liệu tham chiếu cho skill; overlay đang làm | Echo/chi, Fastify/Hono, Drizzle, AWS Lambda, Pulumi |
 | **T3** (AI dẫn dắt) | Chọn được; dựng bằng generator chính chủ | Django, ASP.NET Core, Laravel, Rails, Rust/Axum, Angular, SvelteKit, Flutter, Kubernetes, Cloud Run, Vercel, … |
 
@@ -287,14 +287,15 @@ Hiện chỉ T1 có overlay đã kiểm thử. Tài liệu tham chiếu cho T2 l
 
 ```
 cli/                 # gói npm cc-ai-stack
-  src/               # init, adopt, detect, remove, scaffold, doctor
+  src/               # init, adopt, detect, remove, scaffold, update, add, worktree, backlog, statusline, doctor
   assets/            # stack pack, preset, template dự án (vi/en)
 plugins/cc/          # plugin Claude Code: skills và agents
   evals/             # eval hành vi cho skill
 plugins/cc-quality/  # plugin tuỳ chọn: security-audit, web-quality
-ci/                  # test deploy end-to-end trên VPS giả (A5b)
-scripts/             # validate.sh, validate.py, stacks-check.mjs
-docs/                # plan và tài liệu thiết kế của repo
+ci/                  # test end-to-end dự án sinh ra: chạy, nâng cấp, deploy lên VPS giả, Terraform, AWS
+packages/            # create-cc-ai-stack, tên thay thế cho `npm create`
+scripts/             # validate.sh, validate.py, stacks-check.mjs, script phát hành
+docs/                # plan còn mở, việc còn lại, hướng dẫn
 ```
 
 ## Phát triển
@@ -317,14 +318,15 @@ Chiến lược kiểm thử (unit → integration → scaffold E2E hằng đêm
 - [x] Giai đoạn 1b — CLI `adopt` / `detect` / `remove`, `/cc:onboard`
 - [x] Giai đoạn 2 — backlog → GitHub Issues, template GitHub, hook an toàn
 - [x] Giai đoạn 3 — `/cc:infra`, pipeline deploy VPS thật, plugin `cc-quality`, luật guard chống mất dữ liệu, eval cho mọi skill (Sentry và thêm stack chuyển sang giai đoạn 3b)
-- [ ] Giai đoạn 3b — FastAPI lên T1, Sentry (đã xong), lần deploy đầu lên VPS thật (chưa làm)
+- [x] Giai đoạn 3b — FastAPI lên T1, Sentry (server thật mới chạy môi trường `dev` của một dự án)
 - [x] Giai đoạn 3c — Expo lên T1 (phát hành ở 0.8.0; chưa build thử trên EAS)
 - [x] Giai đoạn 3d — Vue + Vite và Nuxt lên T1 (từ 0.9.0)
 - [ ] Giai đoạn 5a — AWS ECS Fargate + Terraform là target đã kiểm thử (code xong; chưa chạy thử trên tài khoản AWS thật)
 - [x] Giai đoạn 5b — Spring Boot là stack đã kiểm thử (từ 0.12.0)
 - [x] Giai đoạn 5c — Go với Gin, GORM và goose là stack đã kiểm thử (từ 0.13.0)
 - [x] Giai đoạn 4a/4b — phát hành qua GitHub Actions, `add`/`update`
-- [ ] Giai đoạn 6 — phát hành npm `v1.0`, agent song song
+- [x] Giai đoạn 6 — statusline, `incident` / `postmortem`, agent khác, đăng nhập, chạy song song, giao diện web và mobile, quy ước backend, hai ngôn ngữ (0.14.0 và 0.15.0)
+- [ ] Còn mở: số liệu sử dụng, phát hành npm `v1.0`
 
 ## Giấy phép
 

@@ -3,7 +3,7 @@
 - **Trạng thái:** Đang chạy (bắt đầu 2026-12-15); bản `dev` đã deploy lên server thật ngày 2026-12-16; còn bước 6 và 7 (cập nhật 2026-12-26)
 - **Ngày tạo:** 2026-12-15
 - **Bản kiểm:** CLI và plugin `cc` `0.14.1` lúc bắt đầu; `0.14.2` (sửa F-01) đã phát hành, dùng `npx cc-ai-stack@latest update`
-- **Nguồn:** mục A7 trong [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md), [`remaining-work.md`](remaining-work.md) #4, C-VPS-01 trong [`plan-phase-3b.md`](plan-phase-3b.md), [`guide-new-project.md`](guide-new-project.md)
+- **Nguồn:** mục A7 trong [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md), [`remaining-work.md`](remaining-work.md) #4, C-VPS-01 trong `plan-phase-3b.md`, [`guide-new-project.md`](guide-new-project.md)
 
 ## 1. Mục tiêu và phạm vi
 
@@ -204,11 +204,11 @@ Cập nhật 2026-12-26 theo xác nhận của người dùng, `git log` và `do
 
 | Phát hiện | Loại | Mức độ | Test / eval / việc theo dõi | Bản vá |
 |---|---|---|---|---|
-| F-01: `deploy.yml`, skill `infra` và runbook giả định có environment secret và required reviewers. Với secret ở mức repository, chạy `prod` sẽ deploy vào server của `dev` | SỬA-CODE | lớn | Đã sửa, có test: [`plan-deploy-prod-guard.md`](plan-deploy-prod-guard.md) | Đã phát hành `0.14.2` (2026-12-15) |
-| F-02: `docker-compose.prod.yml` cho API dùng chung tài khoản superuser với migration | SỬA-CODE | lớn | Dự án pilot đã tách tài khoản (2026-12-16). Đã làm cho pack `deploy-vps-compose` ([`plan-db-runtime-role.md`](plan-db-runtime-role.md)); AWS: [`plan-db-runtime-role-aws.md`](plan-db-runtime-role-aws.md) | Đã merge (PR #121, #137), chưa phát hành |
-| F-03: `backup.sh` không mã hoá, không hẹn giờ, chỉ chép ra ngoài bằng `rsync` | Yêu cầu thêm | nhỏ | Đã làm cho pack `deploy-vps-compose`: [`plan-backup-encrypt-schedule.md`](plan-backup-encrypt-schedule.md) | Đã code, chưa merge |
-| F-04: ngưỡng coverage sinh sẵn chỉ có lines và statements; web chỉ đo `src/items/**` | SỬA-CODE | nhỏ | Đã sửa (PR #120): [`plan-ci-artifact-coverage.md`](plan-ci-artifact-coverage.md) | Chưa phát hành |
-| F-05: `ci.yml` sinh sẵn tải artifact lên; dự án bỏ vì hết quota artifact của tài khoản | SỬA-CODE | nhỏ | Đã sửa (PR #120): [`plan-ci-artifact-coverage.md`](plan-ci-artifact-coverage.md) | Chưa phát hành |
+| F-01: `deploy.yml`, skill `infra` và runbook giả định có environment secret và required reviewers. Với secret ở mức repository, chạy `prod` sẽ deploy vào server của `dev` | SỬA-CODE | lớn | Đã sửa, có test: `plan-deploy-prod-guard.md` | Đã phát hành `0.14.2` (2026-12-15) |
+| F-02: `docker-compose.prod.yml` cho API dùng chung tài khoản superuser với migration | SỬA-CODE | lớn | Dự án pilot đã tách tài khoản (2026-12-16). Đã làm cho `deploy-vps-compose` và `aws-ecs` | Đã merge (PR #121, #137), phát hành cùng `0.15.0` |
+| F-03: `backup.sh` không mã hoá, không hẹn giờ, chỉ chép ra ngoài bằng `rsync` | Yêu cầu thêm | nhỏ | Đã làm cho `deploy-vps-compose`; còn thử trên server thật (BK-14) | Đã merge (PR #138), phát hành cùng `0.15.0` |
+| F-04: ngưỡng coverage sinh sẵn chỉ có lines và statements; web chỉ đo `src/items/**` | SỬA-CODE | nhỏ | Đã sửa (PR #120): `plan-ci-artifact-coverage.md` | Phát hành cùng `0.15.0` |
+| F-05: `ci.yml` sinh sẵn tải artifact lên; dự án bỏ vì hết quota artifact của tài khoản | SỬA-CODE | nhỏ | Đã sửa (PR #120): `plan-ci-artifact-coverage.md` | Phát hành cùng `0.15.0` |
 
 Deploy vào server dùng chung (đã có proxy giữ cổng 80 và 443) cũng buộc dự án sửa nhiều ở workflow, compose và `Caddyfile`. Tool chỉ hỗ trợ server riêng, nên đây là giới hạn phạm vi, chưa tính là lỗi.
 

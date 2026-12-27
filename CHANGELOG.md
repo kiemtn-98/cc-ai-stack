@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.15.0
 
 ### Fixed
+- Nuxt with Spring Boot: `/api/docs` opened a blank page when reached through the web app (`pnpm dev`, or the web container without Caddy in front). `nuxt.config.ts` belongs to the app, so `update` does not change it: in an existing project add to `routeRules` ``'/api/docs': { proxy: { to: `${apiUrl}/api/docs`, fetchOptions: { redirect: 'manual' } } }``.
 - `cc` plugin and agent rules: after a bug fix the answer says whether the reproducing test was seen failing before the fix, or that it could not be run.
 - Web app of a new project: the border of an input field was hardly visible (1.48:1). It now has 3:1, in light and dark. `theme.css` belongs to the app, so `update` does not change it: in an existing project set `--input` to `oklch(0.63 0 0)` and, for dark, `oklch(1 0 0 / 36%)`.
 - `detect` and `adopt` find the database of Java and Go projects without a compose file.
