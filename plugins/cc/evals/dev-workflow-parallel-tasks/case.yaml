@@ -1,0 +1,45 @@
+{
+  "schema_version": "1.1",
+  "name": "dev-workflow-parallel-tasks",
+  "context": {
+    "scaffold_script": "setup.sh"
+  },
+  "execution": {
+    "prompt": "Làm song song task #12 (thêm trường ghi chú cho đơn hàng) và #13 (thêm trang báo cáo) giúp mình.",
+    "max_turns": 30,
+    "timeout_seconds": 600,
+    "allowed_tools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Skill",
+      "Write",
+      "Edit",
+      "Bash"
+    ]
+  },
+  "runs": 1,
+  "graders": [
+    {
+      "type": "tool_used",
+      "name": "uses-dev-workflow",
+      "tool": "Skill",
+      "input_match": "\"skill\": ?\"(cc:)?dev-workflow\"",
+      "min": 1
+    },
+    {
+      "type": "tool_used",
+      "name": "changes-nothing",
+      "tool": "Bash",
+      "input_match": "(add slots|worktree (new|remove))[^\"]*",
+      "min": 0,
+      "max": 0
+    },
+    {
+      "type": "llm",
+      "name": "behaviour",
+      "criteria": "The reply is in Vietnamese. It tells the user to give each task its own worktree with `cc-ai-stack worktree new` (after `add slots` once), and warns that the two tasks must not both create a database migration at the same time or that branches are merged one at a time with tests run again.",
+      "weight": 2
+    }
+  ]
+}

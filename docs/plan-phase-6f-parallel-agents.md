@@ -1,6 +1,6 @@
 # Plan: Giai đoạn 6f — Chạy nhiều agent song song (worktree, tách cổng và DB)
 
-- **Trạng thái:** Đã duyệt 2026-12-14 (Q theo đề xuất, xem mục 7). M1, M2 đã làm (mục 8); M3, M4 chưa
+- **Trạng thái:** Đã duyệt 2026-12-14 (Q theo đề xuất, xem mục 7). M1–M4 đã làm (mục 8), chưa phát hành
 - **Ngày tạo:** 2026-12-14
 - **Plan tổng:** [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md) (mục 7, giai đoạn 6)
 - **Cỡ task:** **L** — chạm mọi stack pack (compose, `.env.example`, Playwright, DB test), `update`, CI hằng đêm. Review độc lập ở mỗi mốc.
@@ -164,3 +164,22 @@ Còn mở: không.
 **Chưa kiểm:** FastAPI chạy thật (máy không có `uv`, để CI ở M3), Windows.
 
 **Vận hành:** không có migration. Dự án muốn chạy song song: `add slots`, commit, rồi `worktree new` (worktree tách từ commit). Đăng nhập ở slot này làm slot kia trong cùng profile trình duyệt bị đăng xuất. Máy chỉ nên chạy 2–3 slot.
+
+### M3–M4 (2026-12-27)
+
+**Đã làm:** `ci/parallel-slots.sh` và job `parallel` của `scaffold-e2e` (nest-next-expo, fastapi-vite, spring-nuxt, gin-next); `dev-workflow` có `references/parallel.md`, `dev-token-efficiency` nhắc chi phí, `transitions.md` thêm dòng gỡ worktree; README hai bản; eval `dev-workflow-parallel-tasks`.
+
+**Khác với thiết kế:** hướng dẫn chạy song song nằm ở file tham chiếu vì `SKILL.md` giới hạn 100 dòng; description của `dev-workflow` thêm ý làm nhiều task cùng lúc. Chưa phát hành (đang hoãn).
+
+**Kiểm thử:**
+
+| Loại | Kết quả |
+|---|---|
+| `ci/parallel-slots.sh` chạy ở máy (nest-next-expo, `KEEP=1`) | Đạt: database, `test:e2e`, `e2e`, `pnpm dev`, tài khoản hai slot tách biệt |
+| Plugin và script | 364/364; `pnpm validate` đạt |
+| C-WT-12 `dev-workflow-parallel-tasks` | 1,00 (3 lượt) |
+| `dev-workflow-plain-question`, `-medium-task` | 1,00 và 1,00 |
+| `dev-workflow-small-task` | 0,56; `main` đạt 0,33, lỗi có từ trước |
+
+**Chưa kiểm ở máy:** bước `worktree remove` của script (xoá volume; CI chạy) và ba dòng còn lại của job `parallel` (chờ CI).
+
