@@ -47,7 +47,7 @@ exports[`[C-PL-01] NestJS output is unchanged > fastapi-next-pg: same packs, ste
     "apps/api/src/serve.py 1878dd71e63a179be0a15755c08c7689e8dd631872b5bcc5a2870903f92eaed1",
     "apps/api/tests/e2e/conftest.py 4f8dc67a8a61691aaf501466b6a3d2b41349707f3f677ac93c86115b401aea3e",
     "apps/api/tests/e2e/test_api.py 3f0d233fb0aace33350d51db349edf2dcf63b6a22f77bdef920aa7541ab04b49",
-    "apps/api/tests/e2e/test_auth.py 247c71192f20a1fafda4f2219b129bd1ee457180338886656c01c635ba12efe2",
+    "apps/api/tests/e2e/test_auth.py 1ddd83e6bd72050741cd17fdc0878ce39fc6200e99276b658465b5dec6644978",
     "apps/api/tests/unit/conftest.py e52b350abf6fbeed0e6e7fa19e7f168cb5faf7eddfc2034ad6fb048f86545ea0",
     "apps/api/tests/unit/test_auth.py e0980d7c208c15a981a3cc297dc0c06cea5208b50cc3914d431d27aca3815be6",
     "apps/api/tests/unit/test_config.py 28cb0e06756e786eefacd6087543a9ccb70509b0a12503f58551822f012746e0",
