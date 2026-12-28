@@ -2,7 +2,7 @@
 
 Tiếng Việt · [English](README.md)
 
-> **Trạng thái: 1.0.** Chưa chạy thật: deploy `prod` lên VPS riêng với chứng chỉ do Caddy cấp, AWS, build trên EAS, app Expo trên iOS, và Windows; CI kiểm script VPS và AWS bằng server giả lập. Hiện dùng được: CLI (`init`, `adopt`, `detect`, `remove`, `scaffold`, `update`, `add`, `backlog sync`, `worktree`, `statusline`, `doctor`) và plugin `cc` (`/cc:kickoff`, `/cc:onboard`,
+> **Trạng thái: 1.0.** Chưa chạy thật: deploy `prod` lên VPS riêng với chứng chỉ do Caddy cấp, AWS, build trên EAS, app Expo bản build (đã thử bằng Expo Go trên Android và iPhone), và Windows; CI kiểm script VPS và AWS bằng server giả lập. Hiện dùng được: CLI (`init`, `adopt`, `detect`, `remove`, `scaffold`, `update`, `add`, `backlog sync`, `worktree`, `statusline`, `doctor`) và plugin `cc` (`/cc:kickoff`, `/cc:onboard`,
 > `/cc:discovery`, `/cc:architecture`, `/cc:scaffold`, `/cc:backlog`, `/cc:next`, `/cc:dev-*`) cùng hook an toàn. Mọi mục ghi _(planned)_ là thiết kế mục tiêu,
 > chưa có (xem [`docs/plan-claude-stack-ai.md`](docs/plan-claude-stack-ai.md)).
 

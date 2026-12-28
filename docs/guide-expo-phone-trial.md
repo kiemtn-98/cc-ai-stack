@@ -217,6 +217,8 @@ Mỗi lỗi sẽ được viết test tái hiện trong repo này rồi mới s�
 
 ## 9. Kết quả lần thử 2026-12-28
 
+**Bổ sung:** case 21 đạt trên điện thoại Android sau khi sửa (`1 items (other)`). Kết quả iPhone ở [`guide-expo-ios-trial.md`](guide-expo-ios-trial.md).
+
 Android, Expo Go, dự án sinh bằng `cc-ai-stack` `0.15.0` (`nest-next-expo-pg`, `en` và `vi`). iOS chưa thử.
 
 | Case | Kết quả |

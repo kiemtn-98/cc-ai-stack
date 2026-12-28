@@ -13,7 +13,8 @@ export default function Layout() {
     <ThemeProvider value={useNavigationTheme()}>
       <StatusBar style="auto" />
       <AuthGate>
-        <Stack screenOptions={{ title: '__PROJECT_NAME__' }} />
+        {/* iOS 26 draws the header over the screen unless it is told not to. */}
+        <Stack screenOptions={{ title: '__PROJECT_NAME__', headerTransparent: false }} />
       </AuthGate>
     </ThemeProvider>
   );

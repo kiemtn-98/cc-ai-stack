@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.0.1
+
+### Fixed
+- Expo app on iOS 26 or later: the header and the status bar covered the top of the screen, including the field for a new item and its button. `apps/mobile/src` is yours, so `update` does not change it: in an existing project add `headerTransparent: false` to the `screenOptions` of the `Stack` in `src/app/_layout.tsx`. Found on an iPhone.
+
+### Known limits
+- Expo Go on iPhone, SDK 58: a deep link that starts a closed app opens `/` instead of the linked screen ([expo#52832](https://github.com/expo/expo/issues/52832)). A build of the app was not tried.
+
+### Not yet run for real
+- VPS: a `prod` deploy, a dedicated server, certificates issued by Caddy, and the daily backup with the cron of Ubuntu and a real S3 bucket. `deploy.sh` does not check the certificate (`curl -k`): after setting `DOMAIN`, open `https://<domain>` yourself.
+- AWS (`aws-ecs`), EAS builds, and Windows. The Expo app was tried in Expo Go on Android and on iPhone, not as a build.
+
+The `cc` plugin did not change and stays at 0.15.0.
+
 ## 1.0.0
 
 The first stable release. Apart from the fixes below, the code is that of 0.15.0; what changed is the status. A real project went from an empty repository to a deployed `dev` environment, with a rollback and a trial restore on the server, without a change to a skill on the way.
