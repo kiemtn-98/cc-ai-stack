@@ -19,6 +19,7 @@ import { slotScript } from '../worktree/scripts';
 import type { Note } from './adopted';
 import { appsOf, matchMessages, messagesOf } from './i18n';
 import { placeMigration } from './migrations';
+import { moveRoutes } from './next-routes';
 import type { Change } from './modules';
 import { planUpdate, type Item, type UpdatePlan } from './plan';
 import { renderManaged } from './render';
@@ -270,8 +271,24 @@ function planTranslations(input: AddInput, items: Item[]): { items: Item[]; note
   return { items: result, notes };
 }
 
+/** Next.js keeps the language in the address, so the routes of the project move under it. */
+async function planNextRoutes(input: AddInput, plan: UpdatePlan): Promise<UpdatePlan & { notes: Note[] }> {
+  if (input.edit?.path[0] !== 'i18n' || input.to.frontend.framework !== 'nextjs') return { ...plan, notes: [] };
+  const files = (manifest: Manifest, built: string[]) =>
+    new Map(rendered(manifest, input.code, built).map((file) => [file.path, Buffer.from(file.content)]));
+  const { items, managed, links } = await moveRoutes(input.root, {
+    ...plan,
+    recorded: input.managed,
+    previous: files(input.from, input.built),
+    next: files(input.to, input.nextBuilt),
+  });
+  return { items, managed, notes: links.length ? [{ key: 'add.i18nLinks', values: { files: links.join(', ') } }] : [] };
+}
+
 export async function planAdd(input: AddInput): Promise<AddPlan> {
-  const files = input.adopted ? await planAdopted(input) : { ...(await planFiles(input)), notes: [] };
+  const planned = input.adopted ? await planAdopted(input) : { ...(await planFiles(input)), notes: [] };
+  const routes = await planNextRoutes(input, planned);
+  const files = { ...planned, items: routes.items, managed: routes.managed, notes: [...planned.notes, ...routes.notes] };
   const managed = files.managed;
   const manifest = input.edit ? [manifestItem(input.root, managed, input.edit)] : [];
   const merges = planMerges(input, managed);

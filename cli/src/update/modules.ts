@@ -9,6 +9,7 @@ import { planScaffold } from '../scaffold/plan';
 import { BACKENDS, MOBILES, WEBS } from '../scaffold/stacks';
 import { missingSeam, ownLibraries } from './i18n';
 import { alembicHeads } from './migrations';
+import { routeObstacles } from './next-routes';
 
 export const MODULES: Record<string, readonly string[]> = {
   sentry: [],
@@ -143,11 +144,12 @@ function i18nChange(project: Project, id: 'vi'): Change {
     edit: { path: ['i18n'], value: i18n },
   });
   if (result.kind !== 'change') return result;
-  if (manifest.frontend.framework === 'nextjs') return refused('add.i18nNextjs');
   const missing = missingSeam(root, manifest);
   if (missing.length) return refused('add.i18nSeam', { files: missing.join(', ') });
   const own = ownLibraries(root, manifest);
-  return own.length ? refused('add.i18nOwn', { found: own.join(', ') }) : result;
+  if (own.length) return refused('add.i18nOwn', { found: own.join(', ') });
+  const obstacles = manifest.frontend.framework === 'nextjs' ? routeObstacles(root) : [];
+  return obstacles.length ? refused('add.i18nRoutes', { found: obstacles.join(', ') }) : result;
 }
 
 /** `id` has been checked against MODULES. */
