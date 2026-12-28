@@ -90,7 +90,7 @@ The deploy stops before the new containers start, so the old release keeps runni
 They are on the `files-data` volume of the server, **not in the database backup**: copy the volume as well. Removing the volume removes every file.
 
 - Limits: `FILES_MAX_BYTES` (one file, 10 MB when empty) and `FILES_QUOTA_BYTES` (one account, 500 MB when empty) in `.env`.
-- Leftovers of cut off uploads and failed deletions: `docker compose -f docker-compose.prod.yml exec api node dist/storage/clean --dry-run`, then without `--dry-run`.
+- Leftovers of cut off uploads and failed deletions: `docker compose -f docker-compose.prod.yml exec api {{filesClean}} --dry-run`, then without `--dry-run`.
 
 {{/if}}{{#if authModule}}## Sign-in
 

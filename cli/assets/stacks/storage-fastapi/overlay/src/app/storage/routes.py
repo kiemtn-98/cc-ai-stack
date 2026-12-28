@@ -114,6 +114,8 @@ def list_files(
 @router.get("/{value}/content")
 def content(value: str, user: UserDep, session: SessionDep, settings: SettingsDep) -> FileResponse:
     file = service.find(session, user.id, file_id(value))
+    # The connection goes back to the pool before the file is sent, however slowly it is read.
+    session.close()
     # Always saved, never shown: a browser must not run what somebody uploaded.
     return FileResponse(
         settings.files_dir / file.key,

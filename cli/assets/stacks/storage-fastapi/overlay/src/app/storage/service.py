@@ -52,7 +52,8 @@ async def _receive(body: AsyncIterator[bytes], path: Path, limit: int) -> tuple[
                 # Reading on lets the client see the answer; past this point it is not worth it.
                 break
     if size > limit:
-        raise HTTPException(413, f"A file may have at most {limit} bytes")
+        # The server would go on reading what the client sends: closing the connection ends that.
+        raise HTTPException(413, f"A file may have at most {limit} bytes", {"Connection": "close"})
     return size, head
 
 
@@ -71,12 +72,13 @@ def _store(
         temporary.rename(path)
         session.add(file)
         session.commit()
-        session.refresh(file)
-        return file
     except BaseException:
         session.rollback()
         path.unlink(missing_ok=True)
         raise
+    # Outside of the "try": the row is saved, so from here on the file has to stay.
+    session.refresh(file)
+    return file
 
 
 async def upload(
@@ -93,7 +95,10 @@ async def upload(
     temporary = settings.files_dir / "tmp" / str(uuid.uuid4())
     try:
         # An account that is full sends nothing to the disk.
-        if await run_in_threadpool(used, session, owner_id) >= settings.files_quota_bytes:
+        full = await run_in_threadpool(used, session, owner_id) >= settings.files_quota_bytes
+        # The connection goes back to the pool: a slow upload must not hold one all along.
+        session.rollback()
+        if full:
             raise _full()
         temporary.parent.mkdir(parents=True, exist_ok=True)
         size, head = await _receive(body, temporary, settings.files_max_bytes)

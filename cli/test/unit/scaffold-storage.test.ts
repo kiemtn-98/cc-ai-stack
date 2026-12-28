@@ -46,6 +46,13 @@ describe('the storage module', () => {
   });
 
   it.each([
+    ['nest-react-pg', 'node dist/storage/clean'],
+    ['fastapi-next-pg', 'python -m app.storage.clean'],
+  ])('names the clean-up command of %s in the runbook', (name, command) => {
+    expect(templates(local(name)).read('docs/runbook-deploy.md')).toContain(`exec api ${command} --dry-run`);
+  });
+
+  it.each([
     ['no sign-in', local('nest-react-pg', (m) => void (m.auth = 'none'))],
     ['a backend without a pack', local('gin-next-pg')],
     ['a target whose disk does not last', local('nest-react-pg', (m) => { m.infra.target = 'aws-ecs'; m.infra.iac = 'terraform'; })],

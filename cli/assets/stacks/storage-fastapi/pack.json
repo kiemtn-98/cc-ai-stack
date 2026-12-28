@@ -1,1 +1,8 @@
-{ "target": "apps/api" }
+{
+  "target": "apps/api",
+  "package": {
+    "scripts": {
+      "files:clean": "PYTHONPATH=src uv run python -m app.storage.clean"
+    }
+  }
+}

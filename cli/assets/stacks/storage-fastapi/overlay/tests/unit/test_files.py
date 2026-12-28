@@ -96,6 +96,30 @@ def test_st_03_04_refuses_and_keeps_nothing(
     assert stored(folder) == [] and temporary(folder) == []
 
 
+def test_holds_no_connection_while_a_file_arrives(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen: list[bool] = []
+    receive = service._receive
+
+    async def watch(body, path, limit):
+        seen.append(session.in_transaction())
+        return await receive(body, path, limit)
+
+    upload = service.upload
+
+    async def keep(current, *arguments):
+        nonlocal session
+        session = current
+        return await upload(current, *arguments)
+
+    session: Session
+    monkeypatch.setattr(service, "_receive", watch)
+    monkeypatch.setattr(service, "upload", keep)
+    assert send(client, pdf()).status_code == 201
+    assert seen == [False]
+
+
 def test_st_06_stops_at_the_limit_of_the_account(client: TestClient, folder: Path) -> None:
     assert send(client, pdf(100)).status_code == 201
     assert send(client, pdf(51)).status_code == 409

@@ -90,7 +90,7 @@ Deploy dừng trước khi container mới được chạy, nên bản cũ vẫn
 Tệp nằm trên volume `files-data` của server, **không có trong bản backup database**: phải sao lưu volume riêng. Xoá volume là mất toàn bộ tệp.
 
 - Giới hạn: `FILES_MAX_BYTES` (một tệp, để trống là 10 MB) và `FILES_QUOTA_BYTES` (một tài khoản, để trống là 500 MB) trong `.env`.
-- Dọn tệp thừa do tải lên dở dang hoặc xoá lỗi: `docker compose -f docker-compose.prod.yml exec api node dist/storage/clean --dry-run`, sau đó chạy lại không có `--dry-run`.
+- Dọn tệp thừa do tải lên dở dang hoặc xoá lỗi: `docker compose -f docker-compose.prod.yml exec api {{filesClean}} --dry-run`, sau đó chạy lại không có `--dry-run`.
 
 {{/if}}{{#if authModule}}## Đăng nhập
 
