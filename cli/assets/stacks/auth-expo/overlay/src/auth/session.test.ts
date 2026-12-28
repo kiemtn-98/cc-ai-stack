@@ -51,6 +51,17 @@ describe('authFetch', () => {
     expect(fetch.mock.calls[0]![1]).toBe(init);
   });
 
+  // [RT-13] The stream of changes is sent this way.
+  it('sends through what it is given, also after renewing, with the same signal', async () => {
+    const fetch = server();
+    stale();
+    const send = jest.fn((url: string, init?: RequestInit) => fetch(url, init));
+    const { signal } = new AbortController();
+    expect((await authFetch(ITEMS, { signal }, send)).status).toBe(200);
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(send.mock.calls[1]![1]).toMatchObject({ signal, headers: { authorization: 'Bearer fresh' } });
+  });
+
   it('[MUI-07] renews an expired access token for "api" too, and sends the request again', async () => {
     const fetch = server();
     stale();

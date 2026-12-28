@@ -51,13 +51,13 @@ export function follow(topic: string, reload: () => Promise<unknown>): () => voi
       wait = FIRST_WAIT_MS;
       // What changed while the app was not listening is unknown.
       changed();
-      const decoder = new TextDecoder();
       let rest = '';
       for (;;) {
         const { done, value } = await reader.read();
         if (done) return;
         alive();
-        const lines = (rest + decoder.decode(value, { stream: true })).split('\n');
+        // The lines name a list of the API and nothing else: plain ASCII, one byte per character.
+        const lines = (rest + String.fromCharCode(...(value ?? []))).split('\n');
         rest = lines.pop() ?? '';
         for (const line of lines) {
           if (!line.startsWith('data:')) continue;
@@ -78,7 +78,14 @@ export function follow(topic: string, reload: () => Promise<unknown>): () => voi
     void listen(current).then(() => {
       // Closed on purpose: another one may be open already.
       if (stream !== current || stopped) return;
-      retry = setTimeout(open, wait / 2 + (Math.random() * wait) / 2);
+      retry = setTimeout(
+        () => {
+          // Read also while the stream is refused, as with too many of them open: the list stays fresh by itself.
+          changed();
+          open();
+        },
+        wait / 2 + (Math.random() * wait) / 2,
+      );
       wait = Math.min(wait * 2, LONGEST_WAIT_MS);
     });
   };
@@ -93,7 +100,12 @@ export function follow(topic: string, reload: () => Promise<unknown>): () => voi
   // A phone stops the app in the background: the stream is closed then and opened again on return.
   const state = AppState.addEventListener('change', (next) => {
     if (next === 'background') close();
-    else if (next === 'active' && !stream) open();
+    else if (next === 'active' && !stream) {
+      // The phone has been away: read now, and do not wait as long as after the last failure.
+      wait = FIRST_WAIT_MS;
+      changed();
+      open();
+    }
   });
   open();
 

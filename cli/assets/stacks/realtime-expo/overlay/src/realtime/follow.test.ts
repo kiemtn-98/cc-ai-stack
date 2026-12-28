@@ -101,15 +101,22 @@ describe('follow', () => {
     await pass(1);
     expect(fetched).toHaveBeenCalledTimes(3);
     await pass(500);
-    expect(reload).toHaveBeenCalledTimes(1);
+    // Before each new try, so also while every one is refused.
+    expect(reload).toHaveBeenCalledTimes(2);
     stop();
   });
 
   it('gives up a connection that says nothing and opens another', async () => {
-    fetched.mockImplementation(async () => server().response);
+    // As the real one does: a read on its way fails when the request is aborted.
+    fetched.mockImplementation(async (_url: string, { signal }: { signal: AbortSignal }) => ({
+      ok: true,
+      body: { getReader: () => ({ read: () => new Promise((_, reject) => signal.addEventListener('abort', () => reject(new Error('aborted')))) }) },
+    }));
     const stop = follow('items', async () => {});
     await pass(60_000);
     expect(signals()[0]!.aborted).toBe(true);
+    await pass(1_000);
+    expect(fetched).toHaveBeenCalledTimes(2);
     stop();
   });
 

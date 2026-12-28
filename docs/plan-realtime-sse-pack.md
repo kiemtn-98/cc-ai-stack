@@ -156,3 +156,5 @@ Mỗi bản API giữ **một** kết nối `LISTEN` riêng, tự nối lại kh
 **Test:** CLI đạt 100%; project Expo sinh ra đạt lint, typecheck, test (coverage dòng 100% cho phần realtime). RT-19 chỉ chạy trên CI.
 
 **Chưa kiểm:** `expo/fetch` trên máy thật hoặc giả lập (P0 của plan còn mở cho mobile); ALB thật.
+
+**Sửa sau review độc lập:** RT-19 sẽ fail trên NestJS (API này lắng nghe từ lúc khởi động nên không gửi `*`); app không đọc lại danh sách khi luồng bị từ chối; thiếu test cho `send` sau khi gia hạn phiên; bỏ phụ thuộc `TextDecoder` (dòng sự kiện chỉ có ASCII).

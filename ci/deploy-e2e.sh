@@ -127,7 +127,7 @@ signed -X POST "${json[@]}" -d '{"title":"e2e-keep-me"}' "$base/api/items" > /de
 
 # RT-19
 if grep -q '^    - realtime$' .claude-stack/project.yaml; then
-  say "a change reaches an open stream through the proxy at once, compression and all"
+  say "a change reaches an open stream through the proxy at once"
   items > /dev/null
   who=()
   if [ "$auth" = true ]; then who=(--cookie "$work/cookies"); fi
@@ -142,8 +142,8 @@ if grep -q '^    - realtime$' .claude-stack/project.yaml; then
     return 1
   }
   arrived 'connected' 100 || fail "the stream did not open through the proxy"
-  # The listening connection of the API is made with the first stream.
-  arrived '^data: *\*' 100 || fail "the api did not start to listen"
+  # Most APIs start to listen with the first stream and then say "*"; NestJS listens from its start and says nothing.
+  arrived '^data: *\*' 30 || true
   signed -X POST "${json[@]}" -d '{"title":"e2e-live"}' "$base/api/items" > /dev/null
   arrived '^data: *items' 30 || { cat "$work/events.txt"; fail "the change did not come through the proxy within 3 seconds"; }
   kill "$stream" 2> /dev/null || true
