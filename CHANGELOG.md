@@ -2,10 +2,11 @@
 
 ## 1.0.0
 
-The first stable release. Apart from the fix below, the code is that of 0.15.0; what changed is the status. A real project went from an empty repository to a deployed `dev` environment, with a rollback and a trial restore on the server, without a change to a skill on the way.
+The first stable release. Apart from the fixes below, the code is that of 0.15.0; what changed is the status. A real project went from an empty repository to a deployed `dev` environment, with a rollback and a trial restore on the server, without a change to a skill on the way.
 
 ### Fixed
 - Expo app with Vietnamese: a plural message took its `one` branch for 0 and 1, but Vietnamese has one form for every count. The data of `@formatjs/intl-pluralrules` is wrong there. `apps/mobile/src` is yours, so `update` does not change it: in an existing project copy the end of `src/i18n/plural.ts` from a new one. Found on an Android phone.
+- A browser test of a web app with sign-in (`e2e/auth.spec.ts`) failed now and then: it reloaded the page while the new item was still being saved. It now waits for the item. `apps/web` is yours, so in an existing project add `await expect(page.getByText(title)).toBeVisible();` before that `page.reload()`.
 
 ### Not yet run for real
 - VPS: a `prod` deploy, a dedicated server, certificates issued by Caddy, and the daily backup with the cron of Ubuntu and a real S3 bucket. `deploy.sh` does not check the certificate (`curl -k`): after setting `DOMAIN`, open `https://<domain>` yourself.
