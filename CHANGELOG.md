@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.0
+
+The first stable release. The code is that of 0.15.0; what changed is the status. A real project went from an empty repository to a deployed `dev` environment, with a rollback and a trial restore on the server, without a change to a skill on the way.
+
+### Not yet run for real
+- VPS: a `prod` deploy, a dedicated server, certificates issued by Caddy, and the daily backup with the cron of Ubuntu and a real S3 bucket. `deploy.sh` does not check the certificate (`curl -k`): after setting `DOMAIN`, open `https://<domain>` yourself.
+- AWS (`aws-ecs`), EAS builds, the Expo app on a device, and Windows.
+
+CI runs the VPS and AWS scripts against simulated servers.
+
+Operation notes: no action needed when coming from 0.15.0. Coming from 0.14.x, read "Security (action needed)" of 0.15.0 first. The `cc` plugin did not change and stays at 0.15.0.
+
 ## 0.15.0
 
 ### Fixed
