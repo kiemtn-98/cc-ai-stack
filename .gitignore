@@ -13,3 +13,6 @@ __pycache__/
 **/evals/results/
 .playwright-mcp/
 cli/assets/statusline/
+cli/assets/agent-guard/guard.mjs
+cli/assets/agent-guard/run.sh
+cli/assets/agent-guard/lib/

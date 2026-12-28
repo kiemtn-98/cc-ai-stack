@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'd=$PWD; while [ -n \"$d\" ]; do f=\"$d/scripts/agent-guard/run.sh\"; [ -f \"$f\" ] && exec sh \"$f\" codex.mjs; d=${d%/*}; done'",
+            "timeout": 10,
+            "statusMessage": "Checking the command"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- Projects with `codex` or `cursor` among their agents get a command guard: `scripts/agent-guard/` with `.codex/hooks.json` or `.cursor/hooks.json`. It denies the commands the Claude Code guard denies or asks about (deleting volumes, resetting a database, discarding work, force pushing `main`), because these agents cannot be relied on to ask. `.env` commands are left alone. `update` adds the files to an existing project; your own `hooks.json` is not overwritten. In Codex, approve the hook once with `/hooks`. **Not yet tried with a real Codex or Cursor**; the Cursor format comes from third-party descriptions.
 - `detect` reads a Gradle version catalog (`gradle/libs.versions.toml`): the libraries, plugins and bundles that a build file uses count, in the module that uses them.
 - Spring: `jacoco:check` now also holds branch coverage to the project's ratio. In an existing project `update` brings the change to `apps/api/pom.xml`; a project whose branch coverage is below its ratio will then fail `test`.
 

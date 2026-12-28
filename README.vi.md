@@ -226,7 +226,48 @@ docs/                          # prd.md, adr/, architecture.md, plan-*.md, test-
 
 ### Agent khác
 
-Khi có Codex, Cursor, Copilot, Gemini CLI hoặc Windsurf trong danh sách agent, quy trình cốt lõi (cổng duyệt, test trước, ma trận case, test tái hiện trước khi sửa bug, cổng xác nhận khi deploy) được viết một lần trong `docs/ai-rules/`, và mỗi agent nhận một file nhỏ để đọc các quy tắc đó. Chỉ Claude Code có skill `cc` và hook an toàn; agent khác làm theo quy tắc bằng ngôn ngữ tự nhiên ("lên plan cho X" sẽ viết `docs/plan-x.md` và ma trận rồi chờ duyệt). `add agent <id>` thêm các file vào dự án đã có, `update` giữ chúng mới (sửa đổi của bạn được ghép), và với dự án adopt thì file quy tắc của bạn không bị đổi (`GEMINI.md` và `.github/copilot-instructions.md` chỉ được thêm một khối đánh dấu). Các định dạng này đổi nhanh; chúng được đối chiếu với tài liệu của từng hãng ngày 2026-12-14.
+Khi có Codex, Cursor, Copilot, Gemini CLI hoặc Windsurf trong danh sách agent, quy trình cốt lõi (cổng duyệt, test trước, ma trận case, test tái hiện trước khi sửa bug, cổng xác nhận khi deploy) được viết một lần trong `docs/ai-rules/`, và mỗi agent nhận một file nhỏ để đọc các quy tắc đó. Chỉ Claude Code có skill `cc` và đầy đủ hook an toàn; agent khác làm theo quy tắc bằng ngôn ngữ tự nhiên ("lên plan cho X" sẽ viết `docs/plan-x.md` và ma trận rồi chờ duyệt). `add agent <id>` thêm các file vào dự án đã có, `update` giữ chúng mới (sửa đổi của bạn được ghép), và với dự án adopt thì file quy tắc của bạn không bị đổi (`GEMINI.md` và `.github/copilot-instructions.md` chỉ được thêm một khối đánh dấu). Các định dạng này đổi nhanh; chúng được đối chiếu với tài liệu của từng hãng ngày 2026-12-14.
+
+Codex và Cursor còn có lớp chặn lệnh trong `scripts/agent-guard/`, đăng ký ở `.codex/hooks.json` hoặc `.cursor/hooks.json`. Lớp này dùng chung logic với guard của Claude Code, nhưng **chặn hẳn** ở chỗ Claude Code sẽ hỏi: Codex không hỗ trợ hỏi từ hook, còn Cursor được báo là đang lỗi. Khi thật sự cần thì bạn tự chạy lệnh trong terminal. Lệnh đụng `.env` không bị kiểm. Cần lưu ý:
+
+- Codex chỉ chạy hook của dự án sau khi bạn duyệt bằng `/hooks`, và phải duyệt lại khi hook đổi.
+- Hook cần Node. Thiếu Node hoặc thiếu `scripts/agent-guard/` thì lệnh chạy không được kiểm: đây là lớp nhắc, không phải ranh giới bảo mật.
+- Tắt bằng `CC_AI_STACK_GUARD=off` trong môi trường của app (viết trước lệnh thì không có tác dụng).
+- Đã có `hooks.json` của bạn thì tự thêm mục mẫu bên dưới vào.
+- Định dạng được đọc ngày 2026-12-28 (Codex từ tài liệu chính thức, Cursor từ mô tả của bên thứ ba) và **chưa thử trên agent thật**.
+
+`.codex/hooks.json`:
+
+```json
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'd=$PWD; while [ -n \"$d\" ]; do f=\"$d/scripts/agent-guard/run.sh\"; [ -f \"$f\" ] && exec sh \"$f\" codex.mjs; d=${d%/*}; done'",
+            "timeout": 10,
+            "statusMessage": "Checking the command"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+`.cursor/hooks.json`:
+
+```json
+{
+  "version": 1,
+  "hooks": {
+    "beforeShellExecution": [{ "command": "sh -c 'd=$PWD; while [ -n \"$d\" ]; do f=\"$d/scripts/agent-guard/run.sh\"; [ -f \"$f\" ] && exec sh \"$f\" cursor.mjs; d=${d%/*}; done'" }]
+  }
+}
+```
 
 ## Hook
 

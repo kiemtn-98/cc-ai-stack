@@ -146,7 +146,7 @@ export function planAdoption(input: {
         if (path === COPILOT_FILE) block(path, copilotBody(lang), 'html');
         else if (path === GEMINI_FILE) block(path, geminiBody(lang), 'html');
         else {
-          if (managed.files[path] === undefined && read(path)?.text !== undefined) notes.push(t('adopt.kept', { path }));
+          if (managed.files[path] === undefined && read(path)?.text !== undefined) notes.push(t(path.endsWith('/hooks.json') ? 'adopt.guardKept' : 'adopt.kept', { path }));
           file(path, () => String(content));
         }
       }

@@ -18,6 +18,11 @@ import { asOlder, commit, git, gitEnv, has, managedOf, project, read, write } fr
 const RULES = ['bugfix', 'deploy', 'implement', 'next-step', 'plan', 'review', 'test-matrix', 'ui', 'workflow'].map((n) => `docs/ai-rules/${n}.md`);
 const cc = (dir: string, ext: string) => ['bugfix', 'deploy', 'implement', 'next-step', 'plan', 'review', 'test-matrix', 'ui', 'workflow'].map((n) => `${dir}/cc-${n}.${ext}`);
 
+const guard = (agent: 'codex' | 'cursor') => [
+  `.${agent}/hooks.json`,
+  ...[`${agent}.mjs`, 'deny.mjs', 'guard.mjs', 'lib/hook.mjs', 'lib/shell.mjs', 'run.sh'].map((f) => `scripts/agent-guard/${f}`),
+];
+
 const manifestWith = (agents: Manifest['ai']['agents'], lang: 'en' | 'vi' = 'en'): Manifest => {
   const manifest = loadPreset('nest-next-pg', { name: 'demo', lang }) as Manifest;
   manifest.ai.agents = agents;
@@ -28,8 +33,8 @@ const agentPaths = (manifest: Manifest) => agentFiles(manifest).map((f) => f.pat
 
 describe('[C-AG-01] files per agent', () => {
   it.each([
-    ['codex', ['AGENTS.md', ...RULES]],
-    ['cursor', ['AGENTS.md', ...RULES, ...cc('.cursor/rules', 'mdc')]],
+    ['codex', ['AGENTS.md', ...RULES, ...guard('codex')]],
+    ['cursor', ['AGENTS.md', ...RULES, ...cc('.cursor/rules', 'mdc'), ...guard('cursor')]],
     ['copilot', ['AGENTS.md', ...RULES, '.github/copilot-instructions.md']],
     ['gemini-cli', ['AGENTS.md', ...RULES, 'GEMINI.md']],
     ['windsurf', ['AGENTS.md', ...RULES, ...cc('.windsurf/rules', 'md')]],
@@ -48,7 +53,7 @@ describe('[C-AG-01] files per agent', () => {
 
   it.each(['en', 'vi'] as const)('the pointer files match their snapshot (%s)', (lang) => {
     const files = agentFiles(manifestWith(['cursor', 'windsurf', 'copilot', 'gemini-cli'], lang)).filter(
-      (f) => !f.path.startsWith('docs/ai-rules/') && f.path !== 'AGENTS.md' && !/cc-(?!workflow|plan)/.test(f.path),
+      (f) => !f.path.startsWith('docs/ai-rules/') && !/(^|\/)(agent-guard\/|hooks\.json$)/.test(f.path) && f.path !== 'AGENTS.md' && !/cc-(?!workflow|plan)/.test(f.path),
     );
     expect(files.map((f) => `=== ${f.path}\n${f.content}`).join('\n')).toMatchSnapshot();
   });

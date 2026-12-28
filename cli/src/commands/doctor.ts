@@ -14,6 +14,8 @@ export type Check = {
   hint: string;
   /** Translated text for a check of the manifest itself; it replaces the hint and never fails the run. */
   warning?: { key: string; values: Record<string, string> };
+  /** Translated text shown instead of the detail of a passing check. */
+  note?: string;
 };
 
 export const MIN_NODE = '20.12.0';
@@ -148,6 +150,11 @@ export async function runDoctor(options: {
     checks.push({ name: 'storage', ok: false, required: false, detail: '', hint: '', warning });
   }
 
+  // Codex skips a hook of a project until the user has approved it, and nothing tells the tool whether they did.
+  if (manifest?.ai.agents.includes('codex')) {
+    checks.push({ name: 'codex hook', ok: true, required: false, detail: '', hint: '', note: 'doctor.codexHook' });
+  }
+
   // Nice to have, never required.
   if (statusline !== undefined) {
     checks.push({ name: 'statusline', ok: statusline, required: false, detail: 'installed', hint: 'npx cc-ai-stack@latest statusline install' });
@@ -164,7 +171,7 @@ export function formatReport({ ok, checks }: { ok: boolean; checks: Check[] }, l
     const problem = c.warning
       ? `${t('doctor.warning')}: ${t(c.warning.key, c.warning.values)}`
       : `${t(c.required ? 'doctor.required' : 'doctor.optional')}: ${c.hint}`;
-    const info = c.ok ? c.detail : problem;
+    const info = c.ok ? (c.note ? t(c.note) : c.detail) : problem;
     return `${mark} ${c.name.padEnd(width)}  ${info}`.trimEnd();
   });
   return [...lines, '', t(ok ? 'doctor.ok' : 'doctor.missing')].join('\n');
