@@ -143,11 +143,12 @@ describe('scaffold-e2e matrix', () => {
 describe('scaffold-e2e matrix: files', () => {
   it('builds the storage packs', () => {
     const rows = (scaffoldJob.strategy.matrix.include as Row[]).filter((row) => row.storage);
-    expect(rows.map((row) => [variant(row).frontend.framework, planFor(variant(row)).built.includes('storage')])).toEqual([
-      ['nextjs', true],
-      ['vue-vite', true],
-      ['nuxt', true],
-      ['react-vite', true],
+    expect(rows.map((row) => [variant(row).backend.framework, variant(row).frontend.framework, planFor(variant(row)).built.includes('storage')])).toEqual([
+      ['nestjs', 'nextjs', true],
+      ['nestjs', 'vue-vite', true],
+      ['nestjs', 'nuxt', true],
+      ['fastapi', 'nextjs', true],
+      ['nestjs', 'react-vite', true],
     ]);
   });
 });

@@ -324,6 +324,21 @@ describe('cc-ai-stack add mobile expo', () => {
     expect(has(root, setup)).toBe(true);
   });
 
+  it('[C-ADD-15] brings storage_setup.py to a FastAPI project generated before it existed', async () => {
+    const root = await project({ manifest: preset('fastapi-next-pg', (m) => void (m.auth = 'none')) });
+    const main = 'apps/api/src/app/main.py';
+    const setup = 'apps/api/src/app/storage_setup.py';
+    asOlder(root, main, (current) => current.replace(', storage_setup', '').replace('    storage_setup.register(api)\n', ''));
+    expect(read(root, main)).not.toContain('storage_setup');
+    rmSync(join(root, setup));
+    const managed = managedOf(root);
+    delete managed.files[setup];
+    write(root, '.claude-stack/managed.json', `${JSON.stringify(managed, null, 2)}\n`);
+    commit(root);
+    expect(await run(root, 'mobile', 'expo')).toBe(0);
+    expect(has(root, setup)).toBe(true);
+  });
+
   it('works after add sentry', async () => {
     const root = await plain();
     await run(root, 'sentry');

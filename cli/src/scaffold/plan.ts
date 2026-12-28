@@ -144,7 +144,9 @@ export function modulesToBuild(manifest: Manifest): string[] {
 }
 
 /** Wiring of the uploaded files into the files shared by every project; every value is empty without them. */
-function storageValues(enabled: boolean): Record<string, string> {
+function storageValues(enabled: boolean, framework: string): Record<string, string> {
+  // The Node image runs as "node", the others as "app".
+  const user = framework === 'nestjs' ? 'node:node' : 'app';
   const variables = [
     '', '',
     '# Uploaded files: the largest one, and what one account may hold, in bytes. Empty: 10 MB and 500 MB.',
@@ -156,7 +158,7 @@ function storageValues(enabled: boolean): Record<string, string> {
     STORAGE_MOUNT: "\n    # The uploaded files. Removing this volume removes them.\n    volumes: ['files-data:/data/files']",
     STORAGE_VOLUME: '\n  files-data:',
     // A new volume takes over the owner of the folder it is mounted on, so the user of the app can write.
-    STORAGE_DOCKERFILE: '\nRUN mkdir -p /data/files && chown node:node /data/files',
+    STORAGE_DOCKERFILE: `\nRUN mkdir -p /data/files && chown ${user} /data/files`,
     ENV_STORAGE: variables,
     // nginx refuses bodies over 1 MB by itself; the API has the real limit and counts while it reads.
     STORAGE_NGINX: '\n    # Uploads: the API has the size limit (FILES_MAX_BYTES), and reads the file as it arrives.\n    client_max_body_size 0;\n    proxy_request_buffering off;',
@@ -337,7 +339,7 @@ export function planScaffold(manifest: Manifest, { built }: { built: readonly st
 
   const release = github ? mobile?.release : undefined;
   const { AUTH_COMPOSE_ENV = '', ...authWiring } = authValues(auth);
-  const { STORAGE_COMPOSE_ENV = '', ...storageWiring } = storageValues(storage);
+  const { STORAGE_COMPOSE_ENV = '', ...storageWiring } = storageValues(storage, backend.framework);
 
   return {
     unsupported,

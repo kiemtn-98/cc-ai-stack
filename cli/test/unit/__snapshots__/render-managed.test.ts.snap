@@ -97,6 +97,7 @@ exports[`ownership of rendered files > the seed files of all stacks are the revi
   "apps/api/src/app/models.py",
   "apps/api/src/app/observability.py",
   "apps/api/src/app/request_log.py",
+  "apps/api/src/app/storage_setup.py",
   "apps/api/src/auth/auth.controller.ts",
   "apps/api/src/auth/auth.guard.ts",
   "apps/api/src/auth/auth.module.ts",

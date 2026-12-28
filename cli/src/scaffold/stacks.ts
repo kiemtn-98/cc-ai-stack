@@ -202,6 +202,7 @@ export const BACKENDS: Record<string, BackendPack> = {
     },
   },
   fastapi: {
+    storage: 'storage-fastapi',
     language: 'python',
     orm: 'sqlalchemy',
     unit: 'pytest',

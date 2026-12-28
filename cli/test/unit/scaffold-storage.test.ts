@@ -35,6 +35,23 @@ describe('the storage module', () => {
     expect(plan.later.join()).not.toContain('data.storage');
   });
 
+  it('is built for FastAPI, after its sign-in', () => {
+    const plan = planOf(local('fastapi-next-pg'));
+    expect(plan.built).toEqual(['auth', 'storage']);
+    expect(plan.packs.indexOf('storage-fastapi')).toBeGreaterThan(plan.packs.indexOf('auth-fastapi'));
+  });
+
+  it('gives the folder of the volume to the user of the image', () => {
+    expect(templates(local('fastapi-next-pg')).read('apps/api/Dockerfile')).toContain('mkdir -p /data/files && chown app /data/files');
+  });
+
+  it.each([
+    ['nest-react-pg', 'node dist/storage/clean'],
+    ['fastapi-next-pg', 'python -m app.storage.clean'],
+  ])('names the clean-up command of %s in the runbook', (name, command) => {
+    expect(templates(local(name)).read('docs/runbook-deploy.md')).toContain(`exec api ${command} --dry-run`);
+  });
+
   it.each([
     ['no sign-in', local('nest-react-pg', (m) => void (m.auth = 'none'))],
     ['a backend without a pack', local('gin-next-pg')],

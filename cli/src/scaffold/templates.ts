@@ -54,6 +54,9 @@ const deployValues = (manifest: Manifest): Record<string, string> => {
 };
 
 /** What the deploy runbook asks about prod. The templates have no "else", so both answers have a name. */
+// How the container of each backend is asked to remove leftover files.
+const FILES_CLEAN: Record<string, string> = { nestjs: 'node dist/storage/clean', fastapi: 'python -m app.storage.clean', gin: '/app/api clean-files' };
+
 const runbookFlags = (manifest: Manifest): Record<string, boolean> => {
   const prodByHand = manifest.infra.envs.includes('prod');
   const prodPipeline = pipelineEnvs(manifest).includes('prod');
@@ -91,6 +94,6 @@ export function applyTemplates(directory: string, manifest: Manifest, plan: Plan
   if (manifest.infra.target === 'vps-compose' || manifest.infra.target === 'aws-ecs') {
     // Next to the generic runbook, which the user may already have edited.
     mkdirSync(join(directory, 'docs'), { recursive: true });
-    writeFileSync(join(directory, 'docs/runbook-deploy.md'), render(readAsset(`templates/${manifest.ai.lang}/docs/runbook-deploy${manifest.infra.target === 'aws-ecs' ? '-aws' : ''}.md`), { ...manifest, ...runbookFlags(manifest), goose: manifest.backend.framework === 'gin', authModule: plan.built.includes('auth'), storageModule: plan.built.includes('storage') }));
+    writeFileSync(join(directory, 'docs/runbook-deploy.md'), render(readAsset(`templates/${manifest.ai.lang}/docs/runbook-deploy${manifest.infra.target === 'aws-ecs' ? '-aws' : ''}.md`), { ...manifest, ...runbookFlags(manifest), goose: manifest.backend.framework === 'gin', authModule: plan.built.includes('auth'), storageModule: plan.built.includes('storage'), filesClean: FILES_CLEAN[manifest.backend.framework] ?? '' }));
   }
 }

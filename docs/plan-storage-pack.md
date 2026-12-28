@@ -153,3 +153,13 @@ PR 2 tách đôi: phần web Vue/Nuxt làm trước; FastAPI, Spring, Gin làm �
 **Test:** CLI 1989/1989; project sinh ra `nest-vue-pg` và `nest-nuxt-pg`: lint, typecheck, unit, build đạt; trình duyệt 26 và 27 pass, 3 bỏ qua.
 
 **Chưa test:** không chạy riêng vòng Claude in Chrome và Playwright MCP cho giao diện Vue; chỉ có test trình duyệt tự động (gồm màn 360 px).
+
+### PR 2b: FastAPI (2026-12-28)
+
+PR 2b tách tiếp: FastAPI làm trước, Gin và Spring theo sau.
+
+**Đã làm:** pack `storage-fastapi`, chỗ nối `storage_setup.py`, dòng ma trận `fastapi-next-storage`.
+
+**Test:** CLI 1995/1995; project sinh ra: ruff, mypy, unit 126 pass (2 bỏ qua), API e2e 11/11, web lint/typecheck/unit/build đạt, trình duyệt 27 pass (3 bỏ qua). Máy chỉ có Python 3.14 nên chạy thử bằng 3.14; 3.13 do CI kiểm.
+
+**Lỗi review độc lập tìm ra, đã sửa:** giữ kết nối database suốt lúc truyền file (cạn pool); `add mobile expo` làm project FastAPI cũ thiếu `storage_setup.py`; có thể còn dòng mà mất file khi `refresh` lỗi; runbook ghi lệnh dọn của Node cho project Python; sau 413 server vẫn đọc tiếp.
