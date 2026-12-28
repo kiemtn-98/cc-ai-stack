@@ -1,7 +1,7 @@
 'use client';
 
 import { QueryClient, QueryClientProvider, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState, type ChangeEvent } from 'react';
+import { useState, useSyncExternalStore, type ChangeEvent } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -25,8 +25,13 @@ async function save({ id, name }: StoredFile): Promise<void> {
   URL.revokeObjectURL(url);
 }
 
+const never = () => () => {};
+/** A server-rendered page is visible before it works: a file chosen then would be lost. */
+const useRunning = () => useSyncExternalStore(never, () => true, () => false);
+
 function Files() {
   const t = useT();
+  const running = useRunning();
   const queryClient = useQueryClient();
   const files = useInfiniteQuery({
     queryKey: ['files'],
@@ -67,7 +72,7 @@ function Files() {
         <input
           type="file"
           accept="image/png,image/jpeg,image/webp,application/pdf"
-          disabled={upload.isPending}
+          disabled={!running || upload.isPending}
           onChange={choose}
           className="min-h-11 text-sm font-normal"
         />
