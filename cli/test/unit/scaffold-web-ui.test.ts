@@ -124,6 +124,17 @@ describe('realtime', () => {
     expect(plan.later).toContain('backend.api: realtime');
   });
 
+  it('[RT-21] reaches the mobile app too, and only with realtime', () => {
+    const manifest = loadPreset('nest-next-expo-pg', { name: 'demo', lang: 'en' });
+    manifest.backend.api = ['rest', 'realtime'];
+    const plan = planFor(manifest);
+    expect(plan.packs).toContain('realtime-expo');
+    expect(plan.values.MOBILE_LIVE_HOOK).toContain('useLiveItems');
+    manifest.backend.api = ['rest'];
+    expect(planFor(manifest).packs).not.toContain('realtime-expo');
+    expect(planFor(manifest).values.MOBILE_LIVE_HOOK).toBe('');
+  });
+
   it('is built for Spring Boot, with the trigger in the first migration', () => {
     const manifest = manifestFor('nextjs');
     manifest.backend = { ...manifest.backend, framework: 'spring-boot', api: ['rest', 'realtime'] };

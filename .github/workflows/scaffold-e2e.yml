@@ -98,6 +98,7 @@ jobs:
           - { name: gin-next-realtime-add-auth, preset: gin-next-pg, realtime: true, noauth: true, add: auth self-jwt }
           - { name: spring-next-realtime, preset: spring-next-pg, realtime: true }
           - { name: spring-next-realtime-add-auth, preset: spring-next-pg, realtime: true, noauth: true, add: auth self-jwt }
+          - { name: nest-expo-realtime, preset: nest-next-expo-pg, realtime: true }
           - { name: nest-react-storage-i18n, preset: nest-react-pg, storage: local-volume, i18n: vi }
           # AI-01: the second language added to a project that already has its code.
           - { name: nest-next-add-i18n, preset: nest-next-pg, add: i18n vi }
@@ -607,9 +608,12 @@ jobs:
       matrix:
         preset: [nest-next-pg, nest-nuxt-pg, fastapi-next-pg, spring-next-pg, gin-next-pg]
         # ST-09 and ST-10: two of them with uploaded files, whose images run the API as different users.
+        # RT-19: all but one with live updates, so the streams of every backend go through Caddy.
         include:
-          - { preset: nest-next-pg, storage: local-volume }
-          - { preset: gin-next-pg, storage: local-volume }
+          - { preset: nest-next-pg, storage: local-volume, realtime: true }
+          - { preset: gin-next-pg, storage: local-volume, realtime: true }
+          - { preset: fastapi-next-pg, realtime: true }
+          - { preset: spring-next-pg, realtime: true }
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -654,6 +658,7 @@ jobs:
         env:
           PRESET: ${{ matrix.preset }}
           STORAGE: ${{ matrix.storage }}
+          REALTIME: ${{ matrix.realtime }}
         run: |
           set -euo pipefail
           git config --global user.name ci
@@ -664,6 +669,10 @@ jobs:
           if [ -n "$STORAGE" ]; then
             sed -i "s/^  storage: none$/  storage: $STORAGE/" .claude-stack/project.yaml
             grep -q "^  storage: $STORAGE$" .claude-stack/project.yaml
+          fi
+          if [ -n "$REALTIME" ]; then
+            sed -i 's/^    - rest$/    - rest\n    - realtime/' .claude-stack/project.yaml
+            grep -q '^    - realtime$' .claude-stack/project.yaml
           fi
           node "$GITHUB_WORKSPACE/cli/dist/index.js" scaffold
           # The Dockerfiles install with --frozen-lockfile, so the lockfile has to exist.

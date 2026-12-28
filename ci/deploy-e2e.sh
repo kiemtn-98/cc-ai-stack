@@ -124,6 +124,31 @@ deploy t1
 curl --fail --silent "$base/api/health" | jq -e '.status == "ok"' > /dev/null
 curl --fail --silent --output /dev/null "$base/"
 signed -X POST "${json[@]}" -d '{"title":"e2e-keep-me"}' "$base/api/items" > /dev/null
+
+# RT-19
+if grep -q '^    - realtime$' .claude-stack/project.yaml; then
+  say "a change reaches an open stream through the proxy at once, compression and all"
+  items > /dev/null
+  who=()
+  if [ "$auth" = true ]; then who=(--cookie "$work/cookies"); fi
+  curl --silent --no-buffer --compressed --max-time 30 "${who[@]}" "$base/api/events" > "$work/events.txt" &
+  stream=$!
+  # arrived <line> <tenths of a second>
+  arrived() {
+    for _ in $(seq 1 "$2"); do
+      if grep -q "$1" "$work/events.txt"; then return 0; fi
+      sleep 0.1
+    done
+    return 1
+  }
+  arrived 'connected' 100 || fail "the stream did not open through the proxy"
+  # The listening connection of the API is made with the first stream.
+  arrived '^data: *\*' 100 || fail "the api did not start to listen"
+  signed -X POST "${json[@]}" -d '{"title":"e2e-live"}' "$base/api/items" > /dev/null
+  arrived '^data: *items' 30 || { cat "$work/events.txt"; fail "the change did not come through the proxy within 3 seconds"; }
+  kill "$stream" 2> /dev/null || true
+  wait "$stream" 2> /dev/null || true
+fi
 if [ "$auth" = true ]; then
   [ "$(curl --silent --output /dev/null --write-out '%{http_code}' "$base/api/items")" = 401 ] || fail "the items are open without a sign-in"
   # C-API-20: a server without a domain serves plain HTTP, so its cookies must not be "Secure".

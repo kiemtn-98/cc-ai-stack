@@ -103,13 +103,16 @@ const renew = (refused: string): Promise<Tokens | undefined> =>
     return next;
   }).catch(() => undefined);
 
+/** What sends a request: "fetch", or one that can read the answer while it arrives. */
+export type Send = (url: string, init?: RequestInit) => Promise<Response>;
+
 /** How a request to the API is sent: with who is calling, and once more after the access token was renewed. */
-export async function authFetch(url: string, init?: RequestInit): Promise<Response> {
+export async function authFetch(url: string, init?: RequestInit, send: Send = fetch): Promise<Response> {
   const tokens = await read();
-  const response = await fetch(url, signed(init, tokens));
+  const response = await send(url, signed(init, tokens));
   if (response.status !== 401 || !tokens) return response;
   const renewed = await renew(tokens.accessToken);
-  return renewed ? fetch(url, signed(init, renewed)) : response;
+  return renewed ? send(url, signed(init, renewed)) : response;
 }
 
 /** "unreachable" is not signed out: asking for the password then would be wrong. */
