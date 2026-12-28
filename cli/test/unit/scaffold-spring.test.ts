@@ -127,6 +127,10 @@ describe('Spring Boot generated project', () => {
     const pom = read(root, 'apps/api/pom.xml');
     expect(pom).toContain(`<java.version>${versions().java}</java.version>`);
     expect(pom).toContain('<jacoco.minimum>0.85</jacoco.minimum>');
+    // CA-11: branches are held to the same ratio as lines.
+    for (const counter of ['LINE', 'BRANCH']) {
+      expect(pom).toMatch(new RegExp(`<counter>${counter}</counter>\\s*<value>COVEREDRATIO</value>\\s*<minimum>\\$\\{jacoco.minimum\\}</minimum>`));
+    }
     const dockerfile = read(root, 'apps/api/Dockerfile');
     expect(dockerfile).toContain(`FROM eclipse-temurin:${versions().temurin}-jdk-alpine AS build`);
     expect(dockerfile).toContain(`FROM eclipse-temurin:${versions().temurin}-jre-alpine`);

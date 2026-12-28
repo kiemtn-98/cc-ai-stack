@@ -249,3 +249,64 @@ describe('static sites', () => {
     expect(run({ 'docs/page.html': '' }).manifest.language).toBe('auto');
   });
 });
+
+describe('Gradle version catalog', () => {
+  const catalog = [
+    '[versions]',
+    'boot = "3.5.0"',
+    '[libraries]',
+    'boot-web = { module = "org.springframework.boot:spring-boot-starter-web", version.ref = "boot" }',
+    'boot-jpa = { group = "org.springframework.boot", name = "spring-boot-starter-data-jpa" }',
+    'pg_driver = "org.postgresql:postgresql:42.7.0" # driver',
+    'mysql = { module = "com.mysql:mysql-connector-j" }',
+    'mariadb = { module = "org.mariadb.jdbc:mariadb-java-client" }',
+    '[bundles]',
+    'db = [',
+    '  "pg-driver",',
+    ']',
+    '[plugins]',
+    'spring-boot = { id = "org.springframework.boot", version.ref = "boot" }',
+    'kotlin-jvm = "org.jetbrains.kotlin.jvm:2.2.0"',
+  ].join('\n');
+  const gradle = (build: string, extra: Record<string, string> = {}) =>
+    run({ 'gradle/libs.versions.toml': catalog, 'build.gradle.kts': build, ...extra });
+
+  it('[GC-01] reads the libraries a build file uses, in every notation', () => {
+    const { fields } = gradle('dependencies { implementation(libs.boot.web); implementation(libs.boot.jpa); runtimeOnly(libs.pg.driver) }');
+    expect(fields['backend.framework']!.value).toBe('spring-boot');
+    expect(fields['data.orm']!.value).toBe('hibernate');
+    expect(fields['data.db']!.value).toBe('postgres');
+  });
+
+  it('[GC-02] counts plugin aliases and bundles', () => {
+    const { fields, manifest } = gradle('plugins { alias(libs.plugins.spring.boot); alias(libs.plugins.kotlin.jvm) }\ndependencies { runtimeOnly(libs.bundles.db) }');
+    expect(fields['backend.framework']!.value).toBe('spring-boot');
+    expect(fields['data.db']!.value).toBe('postgres');
+    expect(manifest.language).toBe('kotlin');
+  });
+
+  it('[GC-03] ignores a catalog entry that no build file uses', () => {
+    const { fields } = gradle('dependencies { runtimeOnly(libs.pg.driver) }');
+    expect(fields['data.db']!.value).toBe('postgres');
+    expect(fields['backend.framework']!.value).not.toBe('spring-boot');
+    expect(fields['data.orm']!.value).not.toBe('hibernate');
+  });
+
+  it('[GC-04] gives the entry to the module that uses it', () => {
+    const { apps } = run({
+      'gradle/libs.versions.toml': catalog,
+      'settings.gradle.kts': 'include("api", "lib")',
+      'api/build.gradle': 'dependencies { implementation libs.boot.web }',
+      'lib/build.gradle': 'dependencies { }',
+    });
+    expect(apps.find((a) => a.path === 'api')!.frameworks).toEqual(['spring-boot']);
+    expect(apps.find((a) => a.path === 'lib')!.frameworks).toEqual([]);
+  });
+
+  it('[GC-05] is not affected by a missing or broken catalog', () => {
+    for (const files of [{}, { 'gradle/libs.versions.toml': '[libraries\n= {{{' }] as Record<string, string>[]) {
+      const { fields } = run({ 'build.gradle.kts': 'dependencies { runtimeOnly(libs.pg.driver) }', ...files });
+      expect(fields['data.db']!.value).toBe('auto');
+    }
+  });
+});

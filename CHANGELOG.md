@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- `detect` reads a Gradle version catalog (`gradle/libs.versions.toml`): the libraries, plugins and bundles that a build file uses count, in the module that uses them.
+- Spring: `jacoco:check` now also holds branch coverage to the project's ratio. In an existing project `update` brings the change to `apps/api/pom.xml`; a project whose branch coverage is below its ratio will then fail `test`.
+
+### Fixed
+- `statusline`: a command of yours that wraps or extends the one the tool writes is no longer taken for the tool's own, so `install` does not replace it without `--force` and `uninstall` leaves it.
+- Status line (CLI and `cc` plugin): a reftable repository showed the branch `.invalid`; it now shows no branch.
+
 ## 1.0.1
 
 ### Fixed

@@ -1,7 +1,7 @@
 # Việc còn lại và độ ưu tiên
 
 - **Trạng thái:** Danh sách việc chưa xong, chờ người dùng chọn
-- **Ngày tạo:** 2026-12-14. **Rà toàn bộ plan và viết lại:** 2026-12-27. **Cập nhật:** 2026-12-28 (phát hành `1.0.0`, thử Expo trên Android và iPhone)
+- **Ngày tạo:** 2026-12-14. **Rà toàn bộ plan và viết lại:** 2026-12-27. **Cập nhật:** 2026-12-28 (phát hành `1.0.0`, thử Expo trên Android và iPhone, xong 4 việc nhỏ P3 theo [`plan-p3-small-fixes.md`](plan-p3-small-fixes.md))
 - **Plan còn mở:** [`plan-vps-prod-trial.md`](plan-vps-prod-trial.md) (chờ duyệt), [`plan-phase-6e-metrics.md`](plan-phase-6e-metrics.md) (đã duyệt, chưa code). Plan tổng: [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md)
 
 Plan đã triển khai xong được xoá khỏi repo ngày 2026-12-27, vẫn còn trong git: `git show cbfa26e:docs/<tên file>`. Việc chưa kiểm trên môi trường thật của các plan đó được ghi ở dưới.
@@ -13,7 +13,7 @@ Plan đã triển khai xong được xoá khỏi repo ngày 2026-12-27, vẫn c�
 | Bản trên npm | CLI `1.0.0` (2026-12-28), plugin `cc` `0.15.0`. `1.0.1` chờ phát hành: tiêu đề che màn hình trên iOS 26 |
 | Mức độ | Phát hành `1.0.0` theo quyết định của người dùng (2026-12-28), trước khi thử `prod` trên VPS riêng; phần chưa chạy thật được ghi trong README và `CHANGELOG` |
 | Nội dung `0.15.0` | Đăng nhập `self-jwt`, chạy song song, UI và form web/mobile, nền tảng backend, đa ngôn ngữ, khảo sát lưu file, tài khoản database riêng cho API (VPS, AWS), backup mã hoá hằng ngày, `pipelineEnvs`, `update.keep` |
-| CI hằng đêm | Chạy tay trên `main` xanh ngày 2026-12-28 sau khi chạy lại 1 job, issue #107 đã đóng. Lịch hằng đêm chưa có lượt xanh từ 2026-12-14; hai lỗi mới nhất do registry (Docker Hub `502`, `public.ecr.aws` `Data limit exceeded`) |
+| CI hằng đêm | Chạy tay trên `main` sau PR #147 ngày 2026-12-28: 55 job đạt, 1 job bỏ qua. Lịch hằng đêm chưa có lượt xanh từ 2026-12-14; theo dõi 3 đêm (mục 3) |
 | Pilot A7 | Đóng ngày 2026-12-28, đạt 8/8 tiêu chí trên `dev`; `prod` và server riêng chưa chạy thật ([chi tiết](plan-pilot-a7.md)) |
 | Chưa từng kiểm trên môi trường thật | AWS, EAS, bản build của app Expo, Windows |
 
@@ -41,16 +41,12 @@ Plan đã triển khai xong được xoá khỏi repo ngày 2026-12-27, vẫn c�
 | Workflow sinh ra có `pipelineEnvs` chưa chạy trên GitHub Actions thật | P2 | Kiểm ở pilot khi lên `0.15.0` |
 | Sentry chưa gửi tới tài khoản thật; source map của mobile chưa được upload | P3 | |
 | `environment:` trên repo private gói Free chạy thế nào | P3 | Mục M0 của plan chặn deploy `prod` |
-| Spring: đo coverage branch trên JDK 25 rồi thêm limit `BRANCH` (CA-11) | P3 | |
 | Diễn tập skill `incident` trên dự án chạy compose local; chạy lại các eval `infra-*` | P3 | Sandbox eval trên máy chạy không chạy được Bash |
 | Kiểm tay quy tắc trên Copilot, Gemini CLI, Windsurf; đánh giá `.devin/rules/` và Antigravity CLI | P3 | Cách kiểm: [`manual-test-6d-agents.md`](manual-test-6d-agents.md) |
 | Hook chặn xoá volume cho Cursor và Codex | P3 | Hiện chỉ Claude Code có hook |
 | Pack storage (upload, volume hoặc bucket, sao lưu file) | P3 | Cần plan riêng |
 | Pack realtime, bắt đầu bằng SSE | P3 | Cần plan riêng |
 | `add i18n` cho dự án đã sinh; nút đổi ngôn ngữ trong app mobile | P3 | |
-| `detect` chưa đọc Gradle version catalog | P3 | |
-| Kiểm `rm -sf db-test` trên Compose mới hơn v2.3.3 | P3 | |
-| Status line: lệnh tự viết bọc script của tool bị coi là của tool; repo reftable hiện nhánh `.invalid` | P3 | |
 
 ## 4. Thứ tự đề xuất
 

@@ -114,7 +114,8 @@ export function readBranch(start) {
         }
         const head = readFileSync(join(gitDir, 'HEAD'), 'utf8').trim();
         const ref = head.match(/^ref:\s*refs\/heads\/(.+)$/);
-        if (ref) return ref[1];
+        // A reftable repository keeps this placeholder in HEAD; the real branch is in binary tables, not read here.
+        if (ref) return ref[1] === '.invalid' ? '' : ref[1];
         return /^[0-9a-f]{7,}$/i.test(head) ? head.slice(0, 7) : '';
       }
       if (dir === dirname(dir)) return '';

@@ -70,6 +70,26 @@ describe('statusline install', () => {
     expect(backups()).toHaveLength(1);
   });
 
+  it('[SL-01/02] a command of the user that wraps our script is theirs', async () => {
+    await run('install');
+    const ours = readJson(settingsPath()).statusLine.command as string;
+    const wrapper = { type: 'command', command: `echo "me: $(${ours})"` };
+    writeSettings(JSON.stringify({ statusLine: wrapper }, null, 2));
+
+    expect(await run('install')).toBe(1);
+    expect(readJson(settingsPath()).statusLine).toEqual(wrapper);
+    expect(await run('uninstall')).toBe(1);
+    expect(readJson(settingsPath()).statusLine).toEqual(wrapper);
+  });
+
+  it.each(['linux', 'win32'] as const)('[SL-03] recognises the command it writes on %s', async (platform) => {
+    writeSettings('{}\n');
+    await run('install', { platform });
+    expect(await run('install', { platform })).toBe(0);
+    expect(await run('uninstall', { platform })).toBe(0);
+    expect(readJson(settingsPath()).statusLine).toBeUndefined();
+  });
+
   it('[C-SLI-03] a second install changes no settings but refreshes the scripts', async () => {
     await run('install');
     const before = readFileSync(settingsPath(), 'utf8');

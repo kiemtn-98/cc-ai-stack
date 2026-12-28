@@ -130,6 +130,10 @@ describe('statusline: branch', () => {
     assert.equal(readBranch(join(main, 'docs')), 'feat/x');
   });
 
+  it('[RT-01] shows no branch for a reftable repository rather than its placeholder', () => {
+    assert.equal(readBranch(project({}, { git: 'ref: refs/heads/.invalid\n' })), '');
+  });
+
   it('a broken .git file gives no branch', () => {
     assert.equal(readBranch(project({ '.git': 'nonsense' }, { git: null })), '');
   });

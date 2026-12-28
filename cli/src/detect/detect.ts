@@ -2,6 +2,7 @@
 import { QUESTIONS, type Lang } from '../catalog/catalog';
 import { translate } from '../i18n/i18n';
 import { parseManifest, type Manifest } from '../manifest/schema';
+import { withVersionCatalog } from './gradle';
 import { findPackages, type Package } from './packages';
 import type { RepoView } from './repo';
 import { AGENT_FILES, OTHER_STACKS, RULES, SUPERSEDES, type Confidence } from './rules';
@@ -77,7 +78,8 @@ function primaryDir(matches: Match[], field: string, names: string[]): string | 
   return unique(candidates.map((m) => m.dir)).sort((a, b) => score(b) - score(a))[0];
 }
 
-export function detect(repo: RepoView, options: { name: string; lang: Lang }): Detection {
+export function detect(source: RepoView, options: { name: string; lang: Lang }): Detection {
+  const repo = withVersionCatalog(source);
   const t = translate(options.lang);
   const { packages, broken } = findPackages(repo);
   const matches = matchRules(repo, packages);
