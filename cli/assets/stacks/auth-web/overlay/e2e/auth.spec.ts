@@ -53,6 +53,8 @@ test.describe('without a session', () => {
     await page.getByRole('button', { name: '__T_AUTH_CREATE_ACCOUNT__', exact: true }).dblclick();
     await page.getByLabel('__T_ITEMS_NEW_ITEM__').fill(title);
     await page.getByRole('button', { name: '__T_ITEMS_ADD__' }).click();
+    // Saved first: a reload while the request is still on its way cancels it.
+    await expect(page.getByText(title)).toBeVisible();
     await page.reload();
     await expect(page.getByText(title)).toBeVisible();
 
