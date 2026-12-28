@@ -1,8 +1,8 @@
 # Việc còn lại và độ ưu tiên
 
 - **Trạng thái:** Danh sách việc chưa xong, chờ người dùng chọn
-- **Ngày tạo:** 2026-12-14. **Rà toàn bộ plan và viết lại:** 2026-12-27. **Cập nhật:** 2026-12-28
-- **Plan còn mở:** [`plan-pilot-a7.md`](plan-pilot-a7.md) (đang chạy), [`plan-phase-6e-metrics.md`](plan-phase-6e-metrics.md) (đã duyệt, chưa code). Plan tổng: [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md)
+- **Ngày tạo:** 2026-12-14. **Rà toàn bộ plan và viết lại:** 2026-12-27. **Cập nhật:** 2026-12-28 (đóng pilot A7)
+- **Plan còn mở:** [`plan-phase-6e-metrics.md`](plan-phase-6e-metrics.md) (đã duyệt, chưa code). Plan tổng: [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md)
 
 Plan đã triển khai xong được xoá khỏi repo ngày 2026-12-27, vẫn còn trong git: `git show cbfa26e:docs/<tên file>`. Việc chưa kiểm trên môi trường thật của các plan đó được ghi ở dưới.
 
@@ -11,10 +11,10 @@ Plan đã triển khai xong được xoá khỏi repo ngày 2026-12-27, vẫn c�
 | Hạng mục | Trạng thái |
 |---|---|
 | Bản trên npm | `0.15.0` (CLI và plugin `cc`, 2026-12-27) |
-| Mức độ | Alpha. Lên beta khi đóng pilot A7 và CI hằng đêm xanh ổn định |
+| Mức độ | Alpha. Pilot A7 đã đóng; lên beta khi CI hằng đêm xanh ổn định |
 | Nội dung `0.15.0` | Đăng nhập `self-jwt`, chạy song song, UI và form web/mobile, nền tảng backend, đa ngôn ngữ, khảo sát lưu file, tài khoản database riêng cho API (VPS, AWS), backup mã hoá hằng ngày, `pipelineEnvs`, `update.keep` |
 | CI hằng đêm | Chạy tay trên `main` xanh ngày 2026-12-28 sau khi chạy lại 1 job, issue #107 đã đóng. Lịch hằng đêm chưa có lượt xanh từ 2026-12-14; hai lỗi mới nhất do registry (Docker Hub `502`, `public.ecr.aws` `Data limit exceeded`) |
-| Pilot A7 | Bản `dev` chạy trên server thật từ 2026-12-16; chưa đóng |
+| Pilot A7 | Đóng ngày 2026-12-28, đạt 8/8 tiêu chí trên `dev`; `prod` và server riêng chưa chạy thật ([chi tiết](plan-pilot-a7.md)) |
 | Chưa từng kiểm trên môi trường thật | AWS, EAS, Expo trên thiết bị, Windows |
 
 ## 2. Bảng ưu tiên
@@ -24,12 +24,11 @@ Plan đã triển khai xong được xoá khỏi repo ngày 2026-12-27, vẫn c�
 | # | Việc | Ưu tiên | Ngày | Cần người |
 |---|---|---|---|---|
 | — | Thử Expo trên máy thật: giao diện, bàn phím, TalkBack/VoiceOver, cỡ chữ, vùng an toàn (MUI-20); số nhiều, ngày, số trên Hermes và đổi ngôn ngữ máy (I18N-22) | **P1** | 0,5 | Có (điện thoại) |
-| 4 | Đóng pilot A7: rollback trên server, diễn tập khôi phục, kiểm không mất dữ liệu và không lộ secret | **P1** | 0,5–1 | Có (server) |
 | — | Backup trên server thật: cron của Debian/Ubuntu, `rclone` tới S3 thật, khoá chỉ có quyền ghi, dump nhiều GB (BK-14) | **P2** | 0,5 | Có (server, bucket) |
 | 7 | Chạy thật trên AWS sandbox theo [`aws-sandbox-checklist.md`](aws-sandbox-checklist.md), gồm tài khoản `app_api` trên RDS (DA-18) | **P2** | 1–1,5 | Có (tài khoản AWS, ≈ 20 USD) |
 | 8 | Build thử trên EAS, gồm cài workspace pnpm và phần native của Sentry | **P2** | 0,5 | Có (`EXPO_TOKEN`, thiết bị) |
 | 12 | 6e: `cc-ai-stack metrics`, sau khi A7 có dữ liệu thật | **P3** | 2,5 | Không |
-| 13 | Tag `v1.0`, khi #4 đạt đủ tiêu chí | **P3** | 0,1 | Có |
+| 13 | Tag `v1.0` (#4 đã đạt, chờ quyết định) | **P2** | 0,1 | Có |
 | 14 | Windows: `core.autocrlf=true`, `.gitattributes`, regex `\/` ở `documentFiles` của `session-start`, hook và status line | **P3** | 1 | Có (máy Windows) |
 
 ## 3. Việc nhỏ
@@ -55,10 +54,11 @@ Plan đã triển khai xong được xoá khỏi repo ngày 2026-12-27, vẫn c�
 ## 4. Thứ tự đề xuất
 
 1. Đưa pilot lên `0.15.0` (kèm hai việc pilot ở mục 3).
-2. Đóng pilot A7 (#4) và thử backup trên chính server đó (BK-14), rồi quyết định `v1.0` (#13).
+2. Thử backup trên server thật (BK-14), rồi quyết định `v1.0` (#13).
 3. Khi có điện thoại: MUI-20 và I18N-22 cùng lúc.
 4. #7, #8 khi có tài khoản.
 
 ## 5. Việc cần bạn quyết định
 
 1. Có tài khoản AWS sandbox và `EXPO_TOKEN` cho #7, #8 không?
+2. Gắn `v1.0` ngay, hay sau khi thử `prod` trên một server riêng?
