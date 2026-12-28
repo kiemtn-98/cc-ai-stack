@@ -16,7 +16,7 @@ project_dir=$PWD
 for app in api web; do
   # The label makes t1 and t2 different images, so a rollback can be told apart from a no-op.
   for tag in t1 t2; do
-    docker build -q --label "e2e.tag=$tag" -f "apps/$app/Dockerfile" -t "localhost:$registry_port/app-$app:$tag" . > /dev/null
+    retry 3 docker build -q --label "e2e.tag=$tag" -f "apps/$app/Dockerfile" -t "localhost:$registry_port/app-$app:$tag" . > /dev/null
   done
   docker push -q "localhost:$registry_port/app-$app:t1" > /dev/null
   docker push -q "localhost:$registry_port/app-$app:t2" > /dev/null

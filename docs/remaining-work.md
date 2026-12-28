@@ -36,7 +36,7 @@ Plan đã triển khai xong được xoá khỏi repo ngày 2026-12-27, vẫn c�
 
 | Việc | Ưu tiên | Ghi chú |
 |---|---|---|
-| CI: kéo image có retry | P2 | Lỗi registry làm đỏ `scaffold-e2e`; cần khảo sát và plan ngắn trước |
+| CI: theo dõi 3 đêm sau khi thêm retry kéo image | P2 | [`plan-ci-image-pull-retry.md`](plan-ci-image-pull-retry.md) |
 | Pilot: đổi `data.storage: local` thành `local-volume` trong manifest | P2 | Làm ở repo pilot khi lên `0.15.0`; giá trị `local` làm `update` dừng |
 | Workflow sinh ra có `pipelineEnvs` chưa chạy trên GitHub Actions thật | P2 | Kiểm ở pilot khi lên `0.15.0` |
 | Sentry chưa gửi tới tài khoản thật; source map của mobile chưa được upload | P3 | |

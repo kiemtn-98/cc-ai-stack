@@ -6,6 +6,8 @@
 # a script must not delete Docker volumes. Remove them by hand: docker volume ls -q | grep cc-e2e-vps-docker-
 
 vps_context=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+# shellcheck source=../retry.sh
+. "$vps_context/../retry.sh"
 work=$(mktemp -d)
 ssh_port=${E2E_SSH_PORT:-2222}
 http_port=${E2E_HTTP_PORT:-8080}
@@ -30,9 +32,11 @@ start_vps() {
   trap cleanup EXIT
   say "registry and fake VPS"
   ssh-keygen -q -t ed25519 -N '' -f "$work/key"
+  pull_image registry:2
+  pull_image docker:dind
   docker network create cc-e2e-net > /dev/null
   docker run -d --name cc-e2e-registry --network cc-e2e-net --network-alias registry -p "127.0.0.1:$registry_port:5000" registry:2 > /dev/null
-  docker build -q -t cc-e2e-vps "$vps_context" > /dev/null
+  retry 3 docker build -q -t cc-e2e-vps "$vps_context" > /dev/null
   docker run -d --name cc-e2e-vps --privileged --network cc-e2e-net -v "$vps_volume:/var/lib/docker" \
     -p "127.0.0.1:$ssh_port:22" -p "127.0.0.1:$http_port:80" -e AUTHORIZED_KEY="$(cat "$work/key.pub")" cc-e2e-vps > /dev/null
 

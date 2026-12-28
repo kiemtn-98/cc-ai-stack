@@ -3,6 +3,8 @@
 # of RDS: not a superuser, allowed to create roles. Needs docker.
 # Usage: ci/aws-db-role-e2e.sh <generated-project-dir>
 set -euo pipefail
+# shellcheck source=retry.sh
+. "$(dirname "${BASH_SOURCE[0]}")/retry.sh"
 
 project=$(cd "${1:?usage: aws-db-role-e2e.sh <generated-project-dir>}" && pwd)
 script=$project/infra/terraform/modules/app/db-role.sh
@@ -16,6 +18,7 @@ trap cleanup EXIT
 say() { printf '\n==> %s\n' "$*"; }
 fail() { echo "FAIL: $*" >&2; exit 1; }
 
+pull_image "$image"
 docker network create "$name" > /dev/null
 docker run -d --name "$name" --network "$name" -e POSTGRES_PASSWORD=root "$image" -c log_statement=all > /dev/null
 for _ in $(seq 1 60); do docker exec "$name" pg_isready -q -h "$name" -U postgres && break; sleep 0.5; done
