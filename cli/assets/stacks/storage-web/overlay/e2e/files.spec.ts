@@ -23,7 +23,8 @@ test('[ST-01] uploads a file, downloads the same bytes and deletes it', async ({
 test('[ST-04] refuses a page named like a picture', async ({ page }) => {
   await page.goto('/');
   await page.locator('input[type="file"]').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from('<html></html>') });
-  await expect(page.getByRole('alert')).toBeVisible();
+  // Inside the section: Next.js has an alert of its own, which announces page changes.
+  await expect(page.locator('section[aria-labelledby="files-title"]').getByRole('alert')).toBeVisible();
 });
 
 test('[ST-03] a file of several megabytes reaches the API whole through the web server', async ({ page }) => {
