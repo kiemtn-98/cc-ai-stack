@@ -59,7 +59,8 @@ func Run(ctx context.Context, args []string, o Options) int {
 	if len(args) > 0 {
 		command = args[0]
 	}
-	if command != "serve" && command != "migrate" {
+	tool := commands[command]
+	if command != "serve" && command != "migrate" && tool == nil {
 		fmt.Fprintf(o.Stderr, "unknown command %q: use \"serve\" or \"migrate\"\n", command)
 		return 2
 	}
@@ -79,6 +80,13 @@ func Run(ctx context.Context, args []string, o Options) int {
 	}
 	defer database.Close()
 
+	if tool != nil {
+		if err := tool(ctx, cfg, database, o, args[1:]); err != nil {
+			failures.Error(err.Error())
+			return 1
+		}
+		return 0
+	}
 	if command == "migrate" {
 		// The server never migrates: this is the step the deploy pipeline runs on its own, after a backup.
 		if err := database.Migrate(ctx); err != nil {
@@ -105,7 +113,11 @@ func serve(ctx context.Context, cfg config.Config, database Database, o Options,
 	}
 	defer flush()
 
-	routes, err := protect(cfg, database, o.Getenv, items.Routes(database.Items()))
+	resources, err := uploads(database, o.Getenv, items.Routes(database.Items()))
+	if err != nil {
+		return err
+	}
+	routes, err := protect(cfg, database, o.Getenv, resources...)
 	if err != nil {
 		return err
 	}

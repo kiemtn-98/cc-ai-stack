@@ -41,6 +41,13 @@ describe('the storage module', () => {
     expect(plan.packs.indexOf('storage-fastapi')).toBeGreaterThan(plan.packs.indexOf('auth-fastapi'));
   });
 
+  it('documents the file routes of Gin, which a test of the project compares with its routes', () => {
+    const { read } = templates(local('gin-next-pg'));
+    expect(read('apps/api/openapi/openapi.yaml')).toContain('  /api/files/{id}/content:');
+    expect(read('apps/api/main_test.go')).toContain('files.Routes(nil)');
+    expect(templates(preset('gin-next-pg')).read('apps/api/openapi/openapi.yaml')).not.toContain('/api/files');
+  });
+
   it('gives the folder of the volume to the user of the image', () => {
     expect(templates(local('fastapi-next-pg')).read('apps/api/Dockerfile')).toContain('mkdir -p /data/files && chown app /data/files');
   });
@@ -48,13 +55,14 @@ describe('the storage module', () => {
   it.each([
     ['nest-react-pg', 'node dist/storage/clean'],
     ['fastapi-next-pg', 'python -m app.storage.clean'],
+    ['gin-next-pg', '/app/api clean-files'],
   ])('names the clean-up command of %s in the runbook', (name, command) => {
     expect(templates(local(name)).read('docs/runbook-deploy.md')).toContain(`exec api ${command} --dry-run`);
   });
 
   it.each([
     ['no sign-in', local('nest-react-pg', (m) => void (m.auth = 'none'))],
-    ['a backend without a pack', local('gin-next-pg')],
+    ['a backend without a pack', local('spring-next-pg')],
     ['a target whose disk does not last', local('nest-react-pg', (m) => { m.infra.target = 'aws-ecs'; m.infra.iac = 'terraform'; })],
     ['another storage', preset('nest-react-pg', (m) => void (m.data.storage = 's3'))],
   ])('is not built with %s, and says so', (_, manifest) => {

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	__API_SPEC_IMPORT__"api/internal/items"
+	__API_SPEC_IMPORT____API_SPEC_IMPORT_STORAGE__"api/internal/items"
 	"api/internal/server"
 	"api/openapi"
 
@@ -18,10 +18,11 @@ func (database) Ping(context.Context) error { return nil }
 
 // serverRoutes lists "METHOD /path" for every route the server registers.
 func serverRoutes() []string {
-	engine := server.New(server.Options{Pinger: database{}, Routes: []func(*gin.RouterGroup){items.Routes(nil)__API_SPEC_ROUTES__}})
+	engine := server.New(server.Options{Pinger: database{}, Routes: []func(*gin.RouterGroup){items.Routes(nil)__API_SPEC_ROUTES____API_SPEC_ROUTES_STORAGE__}})
 	var list []string
 	for _, route := range engine.Routes() {
-		list = append(list, route.Method+" "+route.Path)
+		// The spec writes a parameter as {id}, Gin as :id.
+		list = append(list, route.Method+" "+strings.ReplaceAll(route.Path, ":id", "{id}"))
 	}
 	return list
 }

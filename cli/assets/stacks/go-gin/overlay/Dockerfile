@@ -13,7 +13,7 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/api .
 FROM alpine:__ALPINE_VERSION__
 # Alpine brings the wget the compose health check uses; the certificates and the time zones are for TLS and time.
 RUN apk add --no-cache ca-certificates tzdata && adduser -D app
-COPY --from=build /out/api /app/api
+COPY --from=build /out/api /app/api__STORAGE_DOCKERFILE__
 USER app
 ENV LOG_FORMAT=json
 EXPOSE 3001

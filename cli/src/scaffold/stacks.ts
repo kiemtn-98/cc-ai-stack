@@ -300,6 +300,7 @@ export const BACKENDS: Record<string, BackendPack> = {
     },
   },
   gin: {
+    storage: 'storage-gin',
     language: 'go',
     orm: 'gorm',
     unit: 'go-test',

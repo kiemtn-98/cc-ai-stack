@@ -21,6 +21,7 @@ exports[`ownership of rendered files > the seed files of all stacks are the revi
   "apps/api/internal/app/auth_e2e_test.go",
   "apps/api/internal/app/auth_start_test.go",
   "apps/api/internal/app/e2e_test.go",
+  "apps/api/internal/app/files.go",
   "apps/api/internal/app/sign_in_test.go",
   "apps/api/internal/app/signal_unix_test.go",
   "apps/api/internal/auth/auth_test.go",
