@@ -2,7 +2,7 @@
 
 - **Trạng thái:** Danh sách việc chưa xong, chờ người dùng chọn
 - **Ngày tạo:** 2026-12-14. **Rà toàn bộ plan và viết lại:** 2026-12-27. **Cập nhật:** 2026-12-28 (phát hành `1.0.0`, thử Expo trên Android và iPhone, xong 4 việc nhỏ P3 theo [`plan-p3-small-fixes.md`](plan-p3-small-fixes.md))
-- **Plan còn mở:** [`plan-vps-prod-trial.md`](plan-vps-prod-trial.md) (chờ duyệt), [`plan-phase-6e-metrics.md`](plan-phase-6e-metrics.md) (đã duyệt, chưa code). Plan tổng: [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md)
+- **Plan còn mở:** [`plan-vps-prod-trial.md`](plan-vps-prod-trial.md) (chờ duyệt), [`plan-phase-6e-metrics.md`](plan-phase-6e-metrics.md) (đã duyệt, chưa code); chờ duyệt từ 2026-12-28: [`plan-agent-guard-hooks.md`](plan-agent-guard-hooks.md), [`plan-i18n-add-and-mobile-switch.md`](plan-i18n-add-and-mobile-switch.md), [`plan-storage-pack.md`](plan-storage-pack.md), [`plan-realtime-sse-pack.md`](plan-realtime-sse-pack.md). Plan tổng: [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md)
 
 Plan đã triển khai xong được xoá khỏi repo ngày 2026-12-27, vẫn còn trong git: `git show cbfa26e:docs/<tên file>`. Việc chưa kiểm trên môi trường thật của các plan đó được ghi ở dưới.
 
@@ -43,10 +43,10 @@ Plan đã triển khai xong được xoá khỏi repo ngày 2026-12-27, vẫn c�
 | `environment:` trên repo private gói Free chạy thế nào | P3 | Mục M0 của plan chặn deploy `prod` |
 | Diễn tập skill `incident` trên dự án chạy compose local; chạy lại các eval `infra-*` | P3 | Sandbox eval trên máy chạy không chạy được Bash |
 | Kiểm tay quy tắc trên Copilot, Gemini CLI, Windsurf; đánh giá `.devin/rules/` và Antigravity CLI | P3 | Cách kiểm: [`manual-test-6d-agents.md`](manual-test-6d-agents.md) |
-| Hook chặn xoá volume cho Cursor và Codex | P3 | Hiện chỉ Claude Code có hook |
-| Pack storage (upload, volume hoặc bucket, sao lưu file) | P3 | Cần plan riêng |
-| Pack realtime, bắt đầu bằng SSE | P3 | Cần plan riêng |
-| `add i18n` cho dự án đã sinh; nút đổi ngôn ngữ trong app mobile | P3 | |
+| Hook chặn xoá volume cho Cursor và Codex | P3 | [Plan](plan-agent-guard-hooks.md), chờ duyệt; cần máy có Codex và Cursor |
+| Pack storage (upload, volume hoặc bucket, sao lưu file) | P3 | [Plan](plan-storage-pack.md), chờ duyệt |
+| Pack realtime, bắt đầu bằng SSE | P3 | [Plan](plan-realtime-sse-pack.md), chờ duyệt |
+| `add i18n` cho dự án đã sinh; nút đổi ngôn ngữ trong app mobile | P3 | [Plan](plan-i18n-add-and-mobile-switch.md), chờ duyệt |
 
 ## 4. Thứ tự đề xuất
 

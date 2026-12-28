@@ -1,0 +1,94 @@
+# Plan: pack realtime bằng SSE
+
+- **Trạng thái:** Đã duyệt ngày 2026-12-28, đang triển khai (câu hỏi mở chọn theo phương án đề xuất)
+- **Ngày tạo:** 2026-12-28
+- **Nguồn:** mục 3 của [`remaining-work.md`](remaining-work.md); mục 3.6 của plan 6g (`git show cbfa26e:docs/plan-phase-6g-web-ui.md`)
+- **Cỡ task:** L, 3 PR, mỗi PR có review độc lập
+
+## 1. Mục tiêu
+
+Dự án chọn `backend.api: [rest, realtime]` có danh sách tự cập nhật khi tab khác hoặc người khác thêm mục, chạy được với nhiều bản API.
+
+**Ngoài phạm vi:** WebSocket, chat, soạn thảo chung, thông báo đẩy khi app đã đóng, `add realtime` (xét sau PR 3).
+
+## 2. Hiện trạng
+
+- `realtime` đã chọn được nhưng `scaffold` chỉ báo "không được sinh".
+- Web gọi API cùng nguồn gốc bằng cookie, nên `EventSource` của trình duyệt dùng được luôn. Mobile dùng Bearer token và không có `EventSource`.
+- Access token sống 15 phút.
+- Hàm `api()` có giới hạn 15 giây, không dùng cho luồng dài được.
+- Đường đi qua proxy: Next.js `rewrites`, Nuxt `routeRules`, Vite khi dev; Caddy hoặc ALB khi chạy thật.
+
+## 3. Thiết kế
+
+### 3.1 Sự kiện chỉ là tín hiệu
+
+Server gửi "danh sách `items` đã đổi", client **tải lại qua REST**. Không gửi dữ liệu trong sự kiện.
+
+- Lỡ sự kiện không mất dữ liệu: nối lại thì tải lại một lần. Không cần bảng lưu sự kiện hay `Last-Event-ID`.
+- Quyền đọc vẫn chỉ kiểm ở REST.
+- Đổi lại, mỗi sự kiện tốn thêm một request. Client gộp sự kiện trong 500 ms.
+
+### 3.2 Phát tới nhiều bản API: PostgreSQL `LISTEN/NOTIFY`
+
+| Phương án | Nhận xét | Chọn |
+|---|---|---|
+| Trong RAM của mỗi bản API | Sai khi có từ 2 bản | Không |
+| **`LISTEN/NOTIFY`** | Không thêm dịch vụ; gửi trong cùng transaction nên chỉ phát khi đã commit | **Có** |
+| Redis | Thêm dịch vụ phải vận hành | Khi tải lớn |
+
+Mỗi bản API giữ **một** kết nối `LISTEN` riêng, tự nối lại khi đứt; nối lại xong thì báo mọi client tải lại. Nội dung `NOTIFY` chỉ có tên chủ đề (giới hạn của PostgreSQL là 8000 byte).
+
+### 3.3 `GET /api/events`
+
+- Cần đăng nhập nếu dự án có auth. Hết hạn token thì server đóng luồng; client gia hạn phiên rồi nối lại.
+- Gửi dòng giữ kết nối mỗi 25 giây, vì ALB mặc định cắt sau 60 giây im lặng.
+- `Cache-Control: no-cache, no-transform`.
+- Tối đa 5 luồng mỗi tài khoản. Không có auth thì giới hạn tổng số luồng.
+- Khi tắt server, đóng luồng ngay để deploy không phải chờ.
+- Client chậm bị ngắt, không giữ hàng đợi vô hạn.
+
+### 3.4 Client
+
+- **Web:** một `EventSource` cho cả app, gắn vào TanStack Query để tải lại đúng danh sách. Đọc phiên hết hạn qua một request thường, vì `EventSource` không cho biết mã 401.
+- **Mobile:** `fetch` của `expo/fetch` (đọc được luồng) với Bearer token. Đóng khi app xuống nền, mở lại và tải lại khi quay về.
+- Mất kết nối thì nối lại với thời gian chờ tăng dần có ngẫu nhiên, app vẫn dùng bình thường.
+
+## 4. Các phần
+
+| Phần | Nội dung |
+|---|---|
+| P0 | Thử luồng qua từng proxy: Next.js, Nuxt, Vite, Caddy có `encode`, và `expo/fetch` trên máy thật. **Proxy nào gom dữ liệu lại thì phải có cách khắc phục trước khi làm tiếp** |
+| PR 1 | NestJS, React + Vite và Next.js, điểm nối, test hợp đồng |
+| PR 2 | FastAPI, Spring, Gin; Vue, Nuxt |
+| PR 3 | Expo, kiểm qua Caddy trong `deploy-e2e`, `idle_timeout` của ALB, skill, README |
+
+## 5. Case
+
+| ID | Case | Lớp |
+|---|---|---|
+| RT-10 | Hai trình duyệt: một bên thêm mục, bên kia thấy trong 2 giây | E2E |
+| RT-11 | Hai bản API: ghi ở bản A, client của bản B nhận được | Integration |
+| RT-12 | Transaction bị huỷ: không phát | Integration |
+| RT-13 | Chưa đăng nhập: 401. Token hết hạn: luồng đóng, client nối lại | E2E |
+| RT-14 | Đăng xuất: luồng đóng, không tự nối lại | E2E |
+| RT-15 | Database khởi động lại: API tự nối lại, client tải lại | Integration |
+| RT-16 | Mất mạng rồi có lại: thấy mục được thêm trong lúc mất mạng | E2E |
+| RT-17 | Tắt server khi còn 50 luồng: thoát trong thời gian cho phép | Integration |
+| RT-18 | Quá số luồng: từ chối. Đóng tab: tài nguyên được giải phóng | Integration |
+| RT-19 | Qua Caddy có nén: sự kiện tới ngay, không bị gom | `deploy-e2e` |
+| RT-20 | Im lặng 90 giây: luồng vẫn sống | Integration |
+| RT-21 | Mobile: xuống nền rồi quay lại thì danh sách mới | Unit, máy thật |
+| RT-22 | Không chọn `realtime`: snapshot không đổi | Snapshot |
+
+## 6. Rủi ro
+
+- **HTTP/1.1 chỉ cho khoảng 6 kết nối mỗi tên miền:** nhiều tab trên server chưa có HTTPS sẽ nghẽn. Có HTTPS thì Caddy dùng HTTP/2 nên không gặp; ghi trong README.
+- **Spring giữ một luồng xử lý cho mỗi kết nối** nếu không cấu hình đúng: đo ở PR 2 với 200 kết nối.
+- **PgBouncer chế độ transaction** không chạy được `LISTEN`: ghi trong tài liệu.
+- **Chưa kiểm được:** ALB thật cần tài khoản AWS.
+
+## 7. Cần bạn quyết
+
+1. Có sản phẩm nào cần cập nhật tức thì không? Đề xuất: **chưa có thì hoãn**. Tải lại theo chu kỳ (`refetchInterval`) đủ cho phần lớn app và không cần pack.
+2. Đồng ý dùng PostgreSQL thay vì Redis? Đề xuất: **có**.
