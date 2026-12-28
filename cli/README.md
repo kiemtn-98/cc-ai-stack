@@ -4,7 +4,7 @@
 [Claude Code](https://claude.com/claude-code). It guides each task through analysis, planning, tests,
 implementation, review and deployment, with human approval at the decisions that matter.
 
-> **Status: 1.0.** Not yet run for real: a `prod` deploy to a dedicated VPS with certificates from Caddy, AWS, EAS builds, the Expo app on a device, and Windows; CI covers the VPS and AWS scripts with simulated servers. `init` writes the configuration; `scaffold` generates the application code for
+> **Status: 1.0.** Not yet run for real: a `prod` deploy to a dedicated VPS with certificates from Caddy, AWS, EAS builds, the Expo app on iOS, and Windows; CI covers the VPS and AWS scripts with simulated servers. `init` writes the configuration; `scaffold` generates the application code for
 > the tested stacks listed below.
 
 ## What `scaffold` can generate

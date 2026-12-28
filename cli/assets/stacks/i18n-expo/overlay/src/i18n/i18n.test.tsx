@@ -48,6 +48,9 @@ it('[I18N-22] has plural rules on an engine without them', () => {
     expect([1, 2].map((n) => new Intl.PluralRules('en').select(n))).toEqual(['one', 'other']);
     // Vietnamese rules are loaded, not the ones of another language standing in.
     expect(new Intl.PluralRules('vi').resolvedOptions().locale).toBe('vi');
+    // Vietnamese has one form for every count; the data of the library said "one" for 0 and 1.
+    expect([0, 1, 2].map((n) => new Intl.PluralRules('vi').select(n))).toEqual(['other', 'other', 'other']);
+    expect([1, 2].map((n) => new Intl.PluralRules('vi', { type: 'ordinal' }).select(n))).toEqual(['one', 'other']);
   } finally {
     Object.defineProperty(Intl, 'PluralRules', { value: native, configurable: true, writable: true });
   }

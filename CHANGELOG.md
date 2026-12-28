@@ -2,11 +2,14 @@
 
 ## 1.0.0
 
-The first stable release. The code is that of 0.15.0; what changed is the status. A real project went from an empty repository to a deployed `dev` environment, with a rollback and a trial restore on the server, without a change to a skill on the way.
+The first stable release. Apart from the fix below, the code is that of 0.15.0; what changed is the status. A real project went from an empty repository to a deployed `dev` environment, with a rollback and a trial restore on the server, without a change to a skill on the way.
+
+### Fixed
+- Expo app with Vietnamese: a plural message took its `one` branch for 0 and 1, but Vietnamese has one form for every count. The data of `@formatjs/intl-pluralrules` is wrong there. `apps/mobile/src` is yours, so `update` does not change it: in an existing project copy the end of `src/i18n/plural.ts` from a new one. Found on an Android phone.
 
 ### Not yet run for real
 - VPS: a `prod` deploy, a dedicated server, certificates issued by Caddy, and the daily backup with the cron of Ubuntu and a real S3 bucket. `deploy.sh` does not check the certificate (`curl -k`): after setting `DOMAIN`, open `https://<domain>` yourself.
-- AWS (`aws-ecs`), EAS builds, the Expo app on a device, and Windows.
+- AWS (`aws-ecs`), EAS builds, the Expo app on iOS, and Windows. On Android the app was tried in Expo Go, not as a build.
 
 CI runs the VPS and AWS scripts against simulated servers.
 
