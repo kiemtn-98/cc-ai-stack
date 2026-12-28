@@ -127,7 +127,8 @@ describe('file storage', () => {
   });
 
   it('[FS-06] reports the server disk as not generated and keeps the rest of the plan', () => {
-    const plan = planFor(manifest('local-volume'));
+    // Without sign-in the files have no owner, so no pack is applied.
+    const plan = planFor({ ...manifest('local-volume'), auth: 'none' });
     expect(plan.unsupported).toEqual([]);
     expect(plan.later).toContain('data.storage: local-volume');
   });

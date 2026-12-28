@@ -1,0 +1,8 @@
+{
+  "target": "apps/api",
+  "package": {
+    "scripts": {
+      "files:clean": "node dist/storage/clean"
+    }
+  }
+}

@@ -85,7 +85,14 @@ Deploy dừng trước khi container mới được chạy, nên bản cũ vẫn
 - Flyway (Spring Boot): trên PostgreSQL migration chạy trong transaction nên được hoàn tác và không ghi nhận gì, không cần `repair`. Sửa file rồi deploy lại. Ngoại lệ là câu lệnh không chạy được trong transaction (như `CREATE INDEX CONCURRENTLY`): kiểm tra tay. Không sửa migration đã áp dụng (checksum lệch và các lần deploy sau bị từ chối): thêm file `V<n>__ten.sql` mới.
 {{#if goose}}- goose (Gin): trên PostgreSQL mỗi migration chạy trong transaction nên được hoàn tác và không ghi nhận gì vào `goose_db_version`, không cần sửa bảng đó. Sửa file rồi deploy lại. Câu lệnh không chạy được trong transaction (như `CREATE INDEX CONCURRENTLY`) cần `-- +goose NO TRANSACTION` và là ngoại lệ: kiểm tra tay. goose không so nội dung migration đã áp dụng nên không được sửa nó: thêm file `<số>_ten.sql` mới (số kế tiếp, năm chữ số). Migration chỉ đi tới, không có `Down`.
 {{/if}}
-{{#if authModule}}## Đăng nhập
+{{#if storageModule}}## Tệp người dùng tải lên
+
+Tệp nằm trên volume `files-data` của server, **không có trong bản backup database**: phải sao lưu volume riêng. Xoá volume là mất toàn bộ tệp.
+
+- Giới hạn: `FILES_MAX_BYTES` (một tệp, để trống là 10 MB) và `FILES_QUOTA_BYTES` (một tài khoản, để trống là 500 MB) trong `.env`.
+- Dọn tệp thừa do tải lên dở dang hoặc xoá lỗi: `docker compose -f docker-compose.prod.yml exec api node dist/storage/clean --dry-run`, sau đó chạy lại không có `--dry-run`.
+
+{{/if}}{{#if authModule}}## Đăng nhập
 
 API ký access token bằng `JWT_SECRET` và không khởi động khi thiếu; `deploy.sh` dừng trước khi đổi bất cứ gì nếu `.env` thiếu biến này, giá trị ngắn hơn 32 ký tự hoặc là giá trị phát triển trong `.env.example`.
 

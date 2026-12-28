@@ -79,6 +79,9 @@ jobs:
           - { name: nest-nuxt-i18n, preset: nest-nuxt-pg, i18n: vi }
           # I18N-23: the language pack of the mobile app, next to Sentry.
           - { name: nest-next-expo-i18n-sentry, preset: nest-next-expo-pg, observability: sentry, i18n: vi }
+          # Uploaded files on the disk of the server, with sign-in.
+          - { name: nest-next-storage, preset: nest-next-pg, storage: local-volume }
+          - { name: nest-react-storage-i18n, preset: nest-react-pg, storage: local-volume, i18n: vi }
           # AI-01: the second language added to a project that already has its code.
           - { name: nest-next-add-i18n, preset: nest-next-pg, add: i18n vi }
           - { name: nest-react-add-i18n, preset: nest-react-pg, add: i18n vi }
@@ -137,6 +140,7 @@ jobs:
           I18N: ${{ matrix.i18n }}
           LOCALES: ${{ matrix.locales }}
           ADD: ${{ matrix.add }}
+          STORAGE: ${{ matrix.storage }}
         run: |
           set -euo pipefail
           cli="$PWD/cli/dist/index.js"
@@ -171,6 +175,10 @@ jobs:
             if [ -n "$NOAUTH" ]; then
               sed -i 's/^auth: self-jwt$/auth: none/' "$manifest"
               grep -q '^auth: none$' "$manifest"
+            fi
+            if [ -n "$STORAGE" ]; then
+              sed -i "s/^  storage: none$/  storage: $STORAGE/" "$manifest"
+              grep -q "^  storage: $STORAGE$" "$manifest"
             fi
             if [ -n "$NOFORMS" ]; then
               sed -i 's/^  forms: .*/  forms: none/' "$manifest"

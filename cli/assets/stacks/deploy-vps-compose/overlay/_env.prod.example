@@ -8,7 +8,7 @@ DEPLOY_ENV=
 # Leave empty for plain HTTP. Point DNS at the server first, then set the domain.
 DOMAIN=
 # Empty disables error reporting.
-SENTRY_DSN=__ENV_PROD_AUTH__
+SENTRY_DSN=__ENV_PROD_AUTH____ENV_STORAGE__
 # How many database dumps of deploys and manual runs to keep in backups/.
 BACKUP_KEEP=7
 # How many daily dumps to keep, counted apart. Turn the daily backup on with: bash scripts/backup-cron.sh install

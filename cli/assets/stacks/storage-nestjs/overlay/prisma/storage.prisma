@@ -1,0 +1,15 @@
+// The uploaded files; their content is on the disk under "key".
+
+model File {
+  id        Int      @id @default(autoincrement())
+  /// The account the file belongs to (users.id).
+  ownerId   Int      @map("owner_id")
+  key       String   @unique
+  name      String
+  type      String
+  size      Int
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([ownerId, id])
+  @@map("files")
+}

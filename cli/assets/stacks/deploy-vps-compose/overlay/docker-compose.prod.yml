@@ -36,7 +36,7 @@ services:
       # Not ":?": compose reads the whole file for every command, and backup.sh must work before the variable is added.
       DATABASE_URL: postgresql://app_api:${API_DB_PASSWORD:-unset}@db:5432/app
       PORT: 3001
-      SENTRY_DSN: ${SENTRY_DSN:-}__API_PROD_ENV__
+      SENTRY_DSN: ${SENTRY_DSN:-}__API_PROD_ENV____STORAGE_MOUNT__
     depends_on:
       db: { condition: service_healthy }
     healthcheck:
@@ -74,6 +74,6 @@ services:
       web: { condition: service_healthy }
 
 volumes:
-  db-data:
+  db-data:__STORAGE_VOLUME__
   caddy-data:
   caddy-config:

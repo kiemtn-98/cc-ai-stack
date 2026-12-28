@@ -100,7 +100,7 @@ describe('web forms', () => {
   });
 });
 
-type Row = { name: string; preset: string; web?: string; mobile?: string; observability?: string; plain?: boolean; noforms?: boolean; noauth?: boolean; i18n?: string; locales?: string };
+type Row = { name: string; preset: string; web?: string; mobile?: string; observability?: string; plain?: boolean; noforms?: boolean; noauth?: boolean; i18n?: string; locales?: string; storage?: string };
 const workflow = parse(readFileSync(join(__dirname, '../../../.github/workflows/scaffold-e2e.yml'), 'utf8'));
 const scaffoldJob = workflow.jobs.scaffold;
 
@@ -122,6 +122,7 @@ const variant = (row: Row): Manifest => {
       NOAUTH: row.noauth ? 'true' : '',
       I18N: row.i18n ?? '',
       LOCALES: row.locales ?? '',
+      STORAGE: row.storage ?? '',
     },
   });
   const parsed = parseManifest(parse(readFileSync(join(root, MANIFEST_PATH), 'utf8')));
@@ -138,10 +139,21 @@ describe('scaffold-e2e matrix', () => {
   });
 });
 
+// ST-01: CI builds the file uploads in both web frameworks that have a pack.
+describe('scaffold-e2e matrix: files', () => {
+  it('builds the storage packs', () => {
+    const rows = (scaffoldJob.strategy.matrix.include as Row[]).filter((row) => row.storage);
+    expect(rows.map((row) => [variant(row).frontend.framework, planFor(variant(row)).built.includes('storage')])).toEqual([
+      ['nextjs', true],
+      ['react-vite', true],
+    ]);
+  });
+});
+
 // I18N-16: CI builds the language pack of every web stack.
 describe('scaffold-e2e matrix: languages', () => {
   it('builds each web stack with a language pack once', () => {
-    const rows = (scaffoldJob.strategy.matrix.include as Row[]).filter((row) => row.i18n && !row.locales && !row.preset.includes('expo'));
+    const rows = (scaffoldJob.strategy.matrix.include as Row[]).filter((row) => row.i18n && !row.locales && !row.storage && !row.preset.includes('expo'));
     const built = rows.map((row) => planFor(variant(row)).packs.find((pack) => pack.startsWith('i18n-')));
     expect(built.sort()).toEqual(Object.values(WEBS).map((web) => web.i18n.pack).sort());
   });
