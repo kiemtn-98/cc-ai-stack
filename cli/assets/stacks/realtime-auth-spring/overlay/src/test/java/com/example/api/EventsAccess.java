@@ -39,6 +39,8 @@ final class EventsAccess {
         var head = HttpRequest.newBuilder(URI.create(url + "/api/events"))
                 .header("Cookie", cookies)
                 .method("HEAD", HttpRequest.BodyPublishers.noBody())
+                // A held stream would never answer.
+                .timeout(java.time.Duration.ofSeconds(10))
                 .build();
         for (int i = 0; i < 6; i++) {
             assertThat(EventsIT.HTTP
