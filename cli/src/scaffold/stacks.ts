@@ -258,6 +258,7 @@ export const BACKENDS: Record<string, BackendPack> = {
   },
   'spring-boot': {
     storage: 'storage-spring',
+    realtime: { pack: 'realtime-spring', authPack: 'realtime-auth-spring' },
     language: 'java',
     orm: 'hibernate',
     unit: 'junit',

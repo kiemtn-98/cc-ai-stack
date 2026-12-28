@@ -136,3 +136,11 @@ Mỗi bản API giữ **một** kết nối `LISTEN` riêng, tự nối lại kh
 **Sửa sau review độc lập:** thêm test cho việc đóng luồng khi token hết hạn và giải phóng chỗ khi client ngắt; nới hạn ghi trong test để khỏi chập chờn; bỏ kiểm tra lỗi `Flush` vốn không bao giờ xảy ra.
 
 **Chưa kiểm:** Caddy/ALB; mất mạng thật; RT-17 với ít luồng hơn 50.
+
+### PR 2d: Spring Boot (2026-12-29)
+
+**Đã làm:** pack `realtime-spring` (`events/`), `realtime-auth-spring`; trigger trong `V1__init.sql`; driver `postgresql` chuyển sang scope compile khi có realtime; `SecurityConfig` cho phép dispatch `ASYNC`; 2 dòng ma trận CI.
+
+**Test:** CLI đạt 100%. Project sinh ra (có đăng nhập, không đăng nhập, thêm đăng nhập sau): spotless, unit kèm ngưỡng coverage 80%, IT với hai bản API trên PostgreSQL thật, build, trình duyệt. Chạy tay file jar: client ngắt giữa chừng không sinh lỗi, tắt server khi còn luồng mở mất 0,5 giây.
+
+**Chưa kiểm:** Caddy/ALB; mất mạng thật; RT-17 với ít luồng hơn 50.

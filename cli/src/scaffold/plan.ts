@@ -154,6 +154,19 @@ function realtimeValues(enabled: boolean, hook: string): Record<string, string> 
     EVENTS_MODULE: ', EventsModule',
     LIVE_ITEMS_IMPORT: "\nimport { useLiveItems } from '../realtime/use-live-items';",
     LIVE_ITEMS_HOOK: hook,
+    // The driver announces through its own classes, so the code needs it to compile.
+    PG_DRIVER_SCOPE: '',
+    // The end of a stream is dispatched once more, on a thread that no longer knows who asked.
+    SPRING_ASYNC_PERMIT: '.dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ASYNC)\n                        .permitAll()\n                        ',
+    FLYWAY_REALTIME: [
+      '',
+      '',
+      '-- Tells every copy of the API which list changed, on commit. The message holds no data.',
+      "CREATE FUNCTION notify_change() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM pg_notify('app_events', TG_ARGV[0]); RETURN NULL; END $$;",
+      '-- For another list: the same trigger on its table, with its own name.',
+      'CREATE TRIGGER item_notify AFTER INSERT OR UPDATE OR DELETE ON item',
+      "    FOR EACH STATEMENT EXECUTE FUNCTION notify_change('items');",
+    ].join('\n'),
     GOOSE_REALTIME: [
       '',
       '',
@@ -184,7 +197,9 @@ function realtimeValues(enabled: boolean, hook: string): Record<string, string> 
     ].join('\n'),
     ALEMBIC_REALTIME_DOWN: '\n    op.execute("DROP FUNCTION notify_change()")',
   };
-  return enabled ? wiring : Object.fromEntries(Object.keys(wiring).map((key) => [key, '']));
+  if (enabled) return wiring;
+  const blank = Object.fromEntries(Object.keys(wiring).map((key) => [key, '']));
+  return { ...blank, PG_DRIVER_SCOPE: '\n      <scope>runtime</scope>' };
 }
 
 /** Wiring of the uploaded files into the files shared by every project; every value is empty without them. */

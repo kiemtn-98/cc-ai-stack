@@ -116,15 +116,28 @@ describe('realtime', () => {
     return planFor(manifest);
   };
 
-  it('[RT-01] next to REST it is left for later where no pack has it, and does not stop the scaffold', () => {
+  it('[RT-01] is not built without a web app to show the changes', () => {
+    const manifest = manifestFor('none');
+    manifest.backend.api = ['rest', 'realtime'];
+    const plan = planFor(manifest);
+    expect(plan.built).not.toContain('realtime');
+    expect(plan.later).toContain('backend.api: realtime');
+  });
+
+  it('is built for Spring Boot, with the trigger in the first migration', () => {
     const manifest = manifestFor('nextjs');
     manifest.backend = { ...manifest.backend, framework: 'spring-boot', api: ['rest', 'realtime'] };
     manifest.language = 'java';
     manifest.data.orm = 'hibernate';
     manifest.workflow.unit = 'junit';
     const plan = planFor(manifest);
-    expect(plan.unsupported).toEqual([]);
-    expect(plan.later).toContain('backend.api: realtime');
+    expect(plan.packs.indexOf('realtime-auth-spring')).toBeGreaterThan(plan.packs.indexOf('realtime-spring'));
+    expect(plan.values.FLYWAY_REALTIME).toContain('$$ BEGIN');
+    expect(plan.values.PG_DRIVER_SCOPE).toBe('');
+    manifest.backend.api = ['rest'];
+    expect(planFor(manifest).values.FLYWAY_REALTIME).toBe('');
+    expect(planFor(manifest).values.SPRING_ASYNC_PERMIT).toBe('');
+    expect(planFor(manifest).values.PG_DRIVER_SCOPE).toContain('<scope>runtime</scope>');
   });
 
   it.each(['nextjs', 'react-vite', 'vue-vite', 'nuxt'] as const)('is built for NestJS with %s, with the sign-in variant', (web) => {
