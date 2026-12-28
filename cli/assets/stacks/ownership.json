@@ -24,6 +24,8 @@
     ".claude/settings.json",
     "docs/ai-rules/**",
     ".cursor/rules/cc-*.mdc",
+    ".codex/hooks.json",
+    ".cursor/hooks.json",
     ".windsurf/rules/cc-*.md"
   ]
 }

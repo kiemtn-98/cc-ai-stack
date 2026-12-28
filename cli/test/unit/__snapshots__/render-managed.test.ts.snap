@@ -383,6 +383,7 @@ exports[`ownership of rendered files > the seed files of all stacks are the revi
 exports[`ownership of rendered files > the tracked files of all stacks are the reviewed ones 1`] = `
 [
   ".claude/settings.json",
+  ".codex/hooks.json",
   ".dockerignore",
   ".env.example",
   ".env.prod.example",
@@ -418,6 +419,12 @@ exports[`ownership of rendered files > the tracked files of all stacks are the r
   "docs/ai-rules/ui.md",
   "docs/ai-rules/workflow.md",
   "docs/runbook-deploy.md",
+  "scripts/agent-guard/codex.mjs",
+  "scripts/agent-guard/deny.mjs",
+  "scripts/agent-guard/guard.mjs",
+  "scripts/agent-guard/lib/hook.mjs",
+  "scripts/agent-guard/lib/shell.mjs",
+  "scripts/agent-guard/run.sh",
   "scripts/backup-cron.sh",
   "scripts/backup.sh",
   "scripts/ci-deploy.sh",

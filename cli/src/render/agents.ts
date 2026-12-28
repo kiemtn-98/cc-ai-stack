@@ -15,6 +15,20 @@ export const BLOCK_FILES = [AGENTS_FILE, GEMINI_FILE, COPILOT_FILE];
 type Lang = Manifest['ai']['lang'];
 type Index = { files: Record<string, Record<Lang, string>> };
 
+const GUARD_DIR = 'scripts/agent-guard';
+const GUARD_SCRIPTS = ['run.sh', 'guard.mjs', 'deny.mjs', 'lib/hook.mjs', 'lib/shell.mjs'];
+/** Agents whose shell commands a hook of theirs can stop, and the file that registers it. */
+const GUARDED = { codex: '.codex/hooks.json', cursor: '.cursor/hooks.json' } as const;
+
+function guardFiles(agents: Manifest['ai']['agents']): OutputFile[] {
+  const guarded = (Object.keys(GUARDED) as (keyof typeof GUARDED)[]).filter((agent) => agents.includes(agent));
+  if (!guarded.length) return [];
+  return [
+    ...[...GUARD_SCRIPTS, ...guarded.map((agent) => `${agent}.mjs`)].map((file) => ({ path: `${GUARD_DIR}/${file}`, content: readAsset(`agent-guard/${file}`) })),
+    ...guarded.map((agent) => ({ path: GUARDED[agent], content: readAsset(`agent-guard/hooks/${agent}.json`) })),
+  ];
+}
+
 const index = (): Index => JSON.parse(readAsset('agent-rules/index.json')) as Index;
 const ALWAYS = 'workflow';
 
@@ -66,7 +80,7 @@ export function agentExtraFiles(manifest: Manifest): OutputFile[] {
   }
   if (others.includes('copilot')) files.push({ path: COPILOT_FILE, content: `# Copilot\n\n${copilotBody(lang)}\n` });
   if (others.includes('gemini-cli')) files.push({ path: GEMINI_FILE, content: `# Gemini CLI\n\n${geminiBody(lang)}\n` });
-  return files;
+  return [...files, ...guardFiles(others)];
 }
 
 export function agentFiles(manifest: Manifest): OutputFile[] {

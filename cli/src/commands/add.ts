@@ -115,6 +115,7 @@ export async function add(options: AddOptions, generate: Generate = execGenerate
   const { conflicts } = reportLeftovers(plan.items, t, 'add.kept');
   const { commands, variables } = followUp(input);
   if (variables.length) console.log(t('add.variables', { names: variables.join(', ') }));
+  if (name === 'agent' && id === 'codex') console.log(t('doctor.codexHook'));
   if (result.built.includes('auth') && !built.includes('auth')) console.log(t(input.to.infra.target === 'aws-ecs' ? 'add.authNextAws' : 'add.authNext'));
   console.log(`\n${addNextStep(lang, { dir: options.dir, branch, conflicts, commands })}`);
   return conflicts ? 2 : 0;

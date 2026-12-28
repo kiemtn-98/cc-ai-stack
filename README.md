@@ -226,7 +226,15 @@ docs/                          # prd.md, adr/, architecture.md, plan-*.md, test-
 
 ### Other coding agents
 
-With Codex, Cursor, Copilot, Gemini CLI or Windsurf among the agents, the same core workflow (approval gates, tests first, case matrix, a failing test before a bug fix, confirmed deploy gates) is written once in `docs/ai-rules/` and each agent gets a small file that makes it read those rules. Only Claude Code has the `cc` skills and the safety hooks; the other agents follow the rules in plain language ("plan X" writes `docs/plan-x.md` and the matrix, then waits for approval). `add agent <id>` adds the files to an existing project, `update` keeps them current (your edits are merged), and in an adopted project your own rule files are never changed (`GEMINI.md` and `.github/copilot-instructions.md` only get a marked block). These formats change often; they were checked against each vendor's documentation on 2026-12-14.
+With Codex, Cursor, Copilot, Gemini CLI or Windsurf among the agents, the same core workflow (approval gates, tests first, case matrix, a failing test before a bug fix, confirmed deploy gates) is written once in `docs/ai-rules/` and each agent gets a small file that makes it read those rules. Only Claude Code has the `cc` skills and the full safety hooks; the other agents follow the rules in plain language ("plan X" writes `docs/plan-x.md` and the matrix, then waits for approval). `add agent <id>` adds the files to an existing project, `update` keeps them current (your edits are merged), and in an adopted project your own rule files are never changed (`GEMINI.md` and `.github/copilot-instructions.md` only get a marked block). These formats change often; they were checked against each vendor's documentation on 2026-12-14.
+
+Codex and Cursor also get a command guard in `scripts/agent-guard/`, registered in `.codex/hooks.json` or `.cursor/hooks.json`. It uses the logic of the Claude Code guard, but **denies** where Claude Code would ask: Codex does not support asking from a hook, and asking is reported broken in Cursor. Run such a command yourself in a terminal when you really mean it. `.env` commands are not checked. Things to know:
+
+- Codex runs a project hook only after you approve it with `/hooks`, and again after the hook changes.
+- The hook needs Node and a git repository. Without them it does nothing: it is a reminder, not a security boundary.
+- Turn it off with `CC_AI_STACK_GUARD=off` in the environment of the app (writing it before the command has no effect).
+- If you already had a `hooks.json`, add the hook to it yourself: after `add agent` the proposed file is in `.claude-stack/pending/`.
+- The formats were read on 2026-12-28 (Codex from its documentation, Cursor from third-party descriptions) and were **not tried with the real agents**.
 
 ## Hooks
 

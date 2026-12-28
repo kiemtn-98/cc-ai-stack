@@ -11,6 +11,9 @@ const STATUSLINE_FILES = [
   'hooks/scripts/lib/project.mjs',
 ];
 
+// The command guard of the plugin, which projects using Codex or Cursor carry in scripts/agent-guard/.
+const GUARD_FILES = ['guard.mjs', 'run.sh', 'lib/hook.mjs', 'lib/shell.mjs'];
+
 export default defineConfig({
   entry: ['src/index.ts'],
   format: ['esm'],
@@ -24,5 +27,7 @@ export default defineConfig({
       mkdirSync(`assets/statusline/${file.replace(/\/[^/]+$/, '')}`, { recursive: true });
       cpSync(`../plugins/cc/${file}`, `assets/statusline/${file}`);
     }
+    mkdirSync('assets/agent-guard/lib', { recursive: true });
+    for (const file of GUARD_FILES) cpSync(`../plugins/cc/hooks/scripts/${file}`, `assets/agent-guard/${file}`);
   },
 });

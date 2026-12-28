@@ -228,7 +228,7 @@ function gitWorkLoss(subcommand, rest) {
   return undefined;
 }
 
-function checkCommand(command, { cwd, home, info }) {
+function checkCommand(command, { cwd, home, info, envFiles }) {
   let dir = cwd;
   let branch;
   let ask;
@@ -259,7 +259,7 @@ function checkCommand(command, { cwd, home, info }) {
     }
     const loss = volumeLoss(item) ?? databaseReset(item, command, here) ?? infrastructureLoss(item);
     if (loss) ask ??= decision('ask', loss);
-    if (touchesEnvFile(item)) ask ??= decision('ask', 'This command reads or writes a .env file, which usually holds secrets.');
+    if (envFiles && touchesEnvFile(item)) ask ??= decision('ask', 'This command reads or writes a .env file, which usually holds secrets.');
   }
   return ask;
 }
@@ -267,8 +267,11 @@ function checkCommand(command, { cwd, home, info }) {
 const decision = (permissionDecision, reason) => ({ permissionDecision, permissionDecisionReason: `cc guard: ${reason} ${OFF_HINT}` });
 const deny = (reason) => decision('deny', reason);
 
-/** Returns { permissionDecision, permissionDecisionReason } or undefined to stay out of the way. */
-export function decide(input, { env = process.env, home = homedir(), info = gitInfo } = {}) {
+/**
+ * Returns { permissionDecision, permissionDecisionReason } or undefined to stay out of the way.
+ * envFiles: false leaves out the .env question of shell commands, for agents that can only deny.
+ */
+export function decide(input, { env = process.env, home = homedir(), info = gitInfo, envFiles = true } = {}) {
   if (env.CC_AI_STACK_GUARD === 'off') return undefined;
   const { tool_name: tool, tool_input: params = {}, cwd = process.cwd() } = input;
   if (FILE_TOOLS.has(tool)) {
@@ -276,7 +279,7 @@ export function decide(input, { env = process.env, home = homedir(), info = gitI
     return isEnvFile(path) ? deny(`"${basename(path)}" usually holds secrets; use .env.example instead.`) : undefined;
   }
   if (tool !== 'Bash' || typeof params.command !== 'string') return undefined;
-  return checkCommand(params.command, { cwd, home, info });
+  return checkCommand(params.command, { cwd, home, info, envFiles });
 }
 
 await runHook(import.meta.url, (input) => {
