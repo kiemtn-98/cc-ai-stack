@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app import auth_setup, health, items, observability, storage_setup
 from app.config import get_settings
-from app.errors import register_error_handlers
+from app.errors import register_error_handlers__PY_EVENTS_IMPORT__
 
 
 def create_app() -> FastAPI:
@@ -18,7 +18,7 @@ def create_app() -> FastAPI:
     api.include_router(health.router)
     auth_setup.register(api)
     api.include_router(items.router, dependencies=auth_setup.protected())
-    storage_setup.register(api)
+    storage_setup.register(api)__PY_EVENTS_ROUTE__
     app.include_router(api)
     return app
 
