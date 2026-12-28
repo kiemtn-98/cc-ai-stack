@@ -3,6 +3,7 @@ import './plural';
 import { useLocales } from 'expo-localization';
 import { useCallback } from 'react';
 import { createTranslator } from 'use-intl/core';
+import { useChoice } from './choice';
 import { defaultLocale, locales, type Locale } from './config';
 import en from './messages/en.json';
 import vi from './messages/vi.json';
@@ -36,6 +37,7 @@ export function pickLocale(preferred: { languageCode: string | null }[]): Locale
 
 /** Renders again when the language of the device changes: Android does not restart the app for that. */
 export function useT() {
-  const current = pickLocale(useLocales());
+  const device = pickLocale(useLocales());
+  const current = useChoice() ?? device;
   return useCallback((key: MessageKey, values?: Values) => translate(current, key, values), [current]);
 }

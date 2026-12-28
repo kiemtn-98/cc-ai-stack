@@ -10,7 +10,7 @@ import { planScaffold } from '../../src/scaffold/plan';
 import { MOBILES } from '../../src/scaffold/stacks';
 import { renderManaged } from '../../src/update/render';
 
-const PACKS = ['ts-expo', 'auth-expo', 'sentry-expo', 'i18n-expo', 'forms-expo'];
+const PACKS = ['ts-expo', 'auth-expo', 'sentry-expo', 'i18n-expo', 'i18n-expo-switch', 'forms-expo'];
 const sources = (pack: string) => {
   const root = fileURLToPath(assetUrl(`stacks/${pack}/overlay`));
   return existsSync(join(root, 'src'))

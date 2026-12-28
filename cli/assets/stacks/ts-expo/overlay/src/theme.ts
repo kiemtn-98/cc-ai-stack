@@ -27,4 +27,7 @@ export const colors = {
 
 export type Colors = typeof colors.light;
 
+/** Dims the screen behind a dialog, in both themes. */
+export const backdrop = 'rgba(0, 0, 0, 0.5)';
+
 export const useTheme = (): Colors => colors[useColorScheme() === 'dark' ? 'dark' : 'light'];
