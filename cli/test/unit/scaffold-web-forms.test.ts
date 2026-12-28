@@ -145,6 +145,8 @@ describe('scaffold-e2e matrix: files', () => {
     const rows = (scaffoldJob.strategy.matrix.include as Row[]).filter((row) => row.storage);
     expect(rows.map((row) => [variant(row).frontend.framework, planFor(variant(row)).built.includes('storage')])).toEqual([
       ['nextjs', true],
+      ['vue-vite', true],
+      ['nuxt', true],
       ['react-vite', true],
     ]);
   });

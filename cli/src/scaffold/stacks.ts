@@ -412,6 +412,7 @@ export const WEBS: Record<string, WebPack> = {
     port: '80',
   },
   'vue-vite': {
+    storage: 'storage-web-vue',
     // Without a router and a store; the pack drops the extra linter and the dev tools.
     generator: { name: 'create-vue', args: ['web', '--ts', '--eslint', '--vitest', '--bare'] },
     pack: 'ts-vue-vite',
@@ -425,6 +426,7 @@ export const WEBS: Record<string, WebPack> = {
     allowBuilds: "\n  # Only needed for Vue 2.\n  vue-demi: false",
   },
   nuxt: {
+    storage: 'storage-web-vue',
     // No extra modules: the pack adds what the tests and the lint need.
     generator: {
       name: 'create-nuxt',
