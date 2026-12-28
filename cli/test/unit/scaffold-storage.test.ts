@@ -1,0 +1,82 @@
+import { describe, expect, it } from 'vitest';
+import { applyTemplates } from '../../src/scaffold/templates';
+import { modulesToBuild, planScaffold } from '../../src/scaffold/plan';
+import type { Manifest } from '../../src/manifest/schema';
+import { loadPreset } from '../../src/presets';
+import { listFiles } from '../../src/scaffold/overlay';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { tempDir } from './helpers';
+
+const preset = (name = 'nest-react-pg', change: (m: Manifest) => void = () => {}) => {
+  const manifest = loadPreset(name, { name: 'demo', lang: 'en' }) as Manifest;
+  change(manifest);
+  return manifest;
+};
+const local = (name?: string, change: (m: Manifest) => void = () => {}) =>
+  preset(name, (m) => {
+    m.data.storage = 'local-volume';
+    change(m);
+  });
+const planOf = (manifest: Manifest) => planScaffold(manifest, { built: modulesToBuild(manifest) });
+
+function templates(manifest: Manifest) {
+  const root = tempDir();
+  applyTemplates(root, manifest, planOf(manifest));
+  return { files: listFiles(root), read: (path: string) => readFileSync(join(root, path), 'utf8') };
+}
+
+describe('the storage module', () => {
+  it.each(['nest-next-pg', 'nest-react-pg'])('is built for %s with local-volume, after the sign-in', (name) => {
+    const plan = planOf(local(name));
+    expect(plan.built).toEqual(['auth', 'storage']);
+    expect(plan.packs.indexOf('storage-nestjs')).toBeGreaterThan(plan.packs.indexOf('auth-nestjs'));
+    expect(plan.packs).toEqual(expect.arrayContaining(['storage-web', 'storage-web-react']));
+    expect(plan.later.join()).not.toContain('data.storage');
+  });
+
+  it.each([
+    ['no sign-in', local('nest-react-pg', (m) => void (m.auth = 'none'))],
+    ['a backend without a pack', local('gin-next-pg')],
+    ['a web app without a pack', local('nest-vue-pg')],
+    ['a target whose disk does not last', local('nest-react-pg', (m) => { m.infra.target = 'aws-ecs'; m.infra.iac = 'terraform'; })],
+    ['another storage', preset('nest-react-pg', (m) => void (m.data.storage = 's3'))],
+  ])('is not built with %s, and says so', (_, manifest) => {
+    const plan = planOf(manifest);
+    expect(plan.built).not.toContain('storage');
+    expect(plan.later.join()).toContain('data.storage');
+  });
+
+  it('[ST-14] leaves no trace in a project without storage', () => {
+    const { files, read } = templates(preset());
+    expect(files.filter((path) => /\/(files|storage)\//.test(path))).toEqual(
+      expect.arrayContaining(['apps/api/src/storage/storage.module.ts', 'apps/web/src/files/files-panel.tsx']),
+    );
+    expect(files.filter((path) => path.includes('files.controller'))).toEqual([]);
+    for (const path of ['docker-compose.yml', 'docker-compose.prod.yml', '.env.example', 'apps/api/Dockerfile', '.gitignore', '.dockerignore']) {
+      expect(read(path), path).not.toMatch(/FILES_|files-data|data\/files/);
+    }
+    expect(read('apps/web/nginx.conf')).not.toMatch(/client_max_body_size|__/);
+    expect(read('docs/runbook-deploy.md')).not.toContain('files-data');
+  });
+
+  it('mounts the volume, passes the variables and keeps the files out of git and the image', () => {
+    const { read } = templates(local());
+    for (const path of ['docker-compose.yml', 'docker-compose.prod.yml']) {
+      expect(read(path), path).toContain("volumes: ['files-data:/data/files']");
+      expect(read(path), path).toContain('FILES_DIR: /data/files');
+      expect(read(path), path).toMatch(/\nvolumes:\n {2}db-data:\n {2}files-data:/);
+    }
+    expect(read('apps/api/Dockerfile')).toContain('mkdir -p /data/files && chown node:node /data/files');
+    expect(read('.env.example')).toContain('FILES_MAX_BYTES=');
+    expect(read('.gitignore')).toContain('apps/api/data/');
+    expect(read('.dockerignore')).toContain('**/data/files');
+    expect(read('apps/web/nginx.conf')).toContain('client_max_body_size 0;');
+    expect(read('docs/runbook-deploy.md')).toContain('node dist/storage/clean');
+  });
+
+  it('is reported when a project has it and the manifest no longer allows it', () => {
+    const plan = planScaffold(preset(), { built: ['auth', 'storage'] });
+    expect(plan.unsupported.join()).toContain('storage (part of this project)');
+  });
+});

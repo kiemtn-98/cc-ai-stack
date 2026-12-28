@@ -13,7 +13,7 @@ RUN pnpm --filter api build
 FROM node:24-alpine
 WORKDIR /app
 ENV NODE_ENV=production LOG_FORMAT=json
-COPY --from=build --chown=node:node /app ./
+COPY --from=build --chown=node:node /app ./__STORAGE_DOCKERFILE__
 WORKDIR /app/apps/api
 USER node
 EXPOSE 3001

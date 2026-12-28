@@ -111,3 +111,35 @@ Web: ô chọn file, tiến trình, danh sách, tải về, xoá có hỏi lại
 1. Có sản phẩm nào sắp cần tải file không? Đề xuất: **chưa có thì chỉ làm PR 1–3**, S3 và mobile khi cần.
 2. Giới hạn mặc định 10 MB mỗi file, 500 MB mỗi tài khoản, bốn loại file ở 3.3 đã hợp lý chưa?
 3. File đã xoá trong app vẫn còn ở bản sao lưu. Đề xuất: **giữ**, và ghi trong runbook cách xoá hẳn khi có yêu cầu về dữ liệu cá nhân.
+
+## 8. Kết quả
+
+### PR 1: NestJS và web React, `local-volume` (2026-12-28)
+
+**Đã làm:** pack `storage-nestjs`, `storage-web`, `storage-web-react`; chỗ nối `storage.module.ts` và `files-panel.tsx`; `Binary()` trong auth guard; volume `files-data` ở hai file compose; runbook; 2 dòng mới trong ma trận `scaffold-e2e`.
+
+**P0 đã kiểm:** user `node` ghi được vào volume mới; file 9 MB đi qua được cả Vite, Next.js và nginx.
+
+**Test:**
+
+| Phần | Kết quả |
+|---|---|
+| CLI (`vitest`) | 1986/1986 (100%), coverage statements 96,92%, branches 92,04%, functions 98,77%, lines 98,28% |
+| Project sinh ra (`nest-react-pg`) | unit API 127/127, statements 97,05%; API e2e 19/19; trình duyệt 25 pass, 3 bỏ qua; lint, typecheck, build đạt |
+| Project sinh ra (`nest-next-pg`) | lint, typecheck, unit, build đạt; trình duyệt 26 pass, 3 bỏ qua (chạy trước khi sửa theo review) |
+| Bản web sau nginx | 2 MB và 9 MB trả 201, 11 MB trả 413 |
+| Claude in Chrome, Playwright | đăng nhập, mục Files, file sai loại, tên dài ở 360 px |
+
+**Lỗi đã sửa:**
+
+- Review độc lập: nginx của React/Vue chặn thân request trên 1 MB; `files:clean` có thể xoá file không phải của nó hoặc xoá hết khi trỏ nhầm database (nay chỉ đụng tên dạng UUID, dừng khi database không biết file nào, có `--dry-run` và `--force`); ghi file có thể thiếu byte khi đĩa gần đầy; một tài khoản mở được vô hạn lượt tải cùng lúc (nay tối đa 3, tài khoản đầy bị từ chối ngay); `FILES_*` sai chỉ bị phát hiện sau migration; lỗi đọc thư mục bị nuốt.
+- Playwright: tên file dài bị ép thành cột hẹp ở màn 360 px (có test trong `files.spec.ts`).
+
+**Khác so với plan:**
+
+- Không đặt `request_body` trong Caddy: API tự đếm và giới hạn, đặt thêm sẽ lệch khi đổi `FILES_MAX_BYTES`.
+- ST-14: project không dùng storage có thêm các file chỗ nối rỗng; compose, `.env.example`, Dockerfile, nginx và runbook không đổi.
+
+**Vận hành:** thêm tuỳ chọn `FILES_MAX_BYTES`, `FILES_QUOTA_BYTES` trong `.env`; có migration `20260103000000_files`; **file chưa được backup** (PR 3).
+
+**Chưa test:** `docker compose up` đầy đủ với volume `files-data`, deploy VPS thật, đứt kết nối giữa chừng và đĩa đầy thật.

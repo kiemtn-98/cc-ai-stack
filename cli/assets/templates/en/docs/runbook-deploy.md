@@ -85,7 +85,14 @@ The deploy stops before the new containers start, so the old release keeps runni
 - Flyway (Spring Boot): on PostgreSQL the migration runs in a transaction and is undone, and nothing is recorded, so no repair is needed. Fix the file and deploy again. Statements that cannot run in a transaction (such as `CREATE INDEX CONCURRENTLY`) are the exception: check them by hand. Never edit a migration that was already applied (the checksum no longer matches and the next deploy is refused): add a new `V<n>__name.sql`.
 {{#if goose}}- goose (Gin): on PostgreSQL each migration runs in a transaction and is undone, and nothing is recorded in `goose_db_version`, so no repair is needed. Fix the file and deploy again. A statement that cannot run in a transaction (such as `CREATE INDEX CONCURRENTLY`) needs `-- +goose NO TRANSACTION` and is the exception: check it by hand. goose does not compare the content of a migration that was already applied, so never edit one: add a new `<number>_name.sql` (the next number, five digits). Migrations only go forward; there is no `Down`.
 {{/if}}
-{{#if authModule}}## Sign-in
+{{#if storageModule}}## Uploaded files
+
+They are on the `files-data` volume of the server, **not in the database backup**: copy the volume as well. Removing the volume removes every file.
+
+- Limits: `FILES_MAX_BYTES` (one file, 10 MB when empty) and `FILES_QUOTA_BYTES` (one account, 500 MB when empty) in `.env`.
+- Leftovers of cut off uploads and failed deletions: `docker compose -f docker-compose.prod.yml exec api node dist/storage/clean --dry-run`, then without `--dry-run`.
+
+{{/if}}{{#if authModule}}## Sign-in
 
 The API signs the access tokens with `JWT_SECRET` and does not start without it; `deploy.sh` stops before it changes anything when `.env` lacks it, has fewer than 32 characters or has the development value of `.env.example`.
 

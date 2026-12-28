@@ -129,8 +129,42 @@ function hasAuthPacks({ backend, frontend, mobile, infra }: Manifest): boolean {
   return Boolean(BACKENDS[backend.framework]?.auth && WEBS[frontend.framework]?.auth) && (!app || Boolean(app.auth)) && (!target || Boolean(target.auth));
 }
 
+// Files on the disk of the server survive a release where the compose stack does, or where nothing is deployed yet.
+const VOLUME_TARGETS = ['vps-compose', 'none', 'auto'];
+
+/** Uploaded files have an owner, so there is no storage without the sign-in. */
+function hasStoragePacks({ backend, frontend, data, infra }: Manifest): boolean {
+  return data.storage === 'local-volume' && VOLUME_TARGETS.includes(infra.target) && Boolean(BACKENDS[backend.framework]?.storage && WEBS[frontend.framework]?.storage);
+}
+
 /** The modules "scaffold" builds for this manifest. */
-export const modulesToBuild = (manifest: Manifest): string[] => (manifest.auth === 'self-jwt' && hasAuthPacks(manifest) ? ['auth'] : []);
+export function modulesToBuild(manifest: Manifest): string[] {
+  if (manifest.auth !== 'self-jwt' || !hasAuthPacks(manifest)) return [];
+  return ['auth', ...(hasStoragePacks(manifest) ? ['storage'] : [])];
+}
+
+/** Wiring of the uploaded files into the files shared by every project; every value is empty without them. */
+function storageValues(enabled: boolean): Record<string, string> {
+  const variables = [
+    '', '',
+    '# Uploaded files: the largest one, and what one account may hold, in bytes. Empty: 10 MB and 500 MB.',
+    'FILES_MAX_BYTES=',
+    'FILES_QUOTA_BYTES=',
+  ].join('\n');
+  const wiring = {
+    STORAGE_COMPOSE_ENV: '\n      FILES_DIR: /data/files\n      FILES_MAX_BYTES: ${FILES_MAX_BYTES:-}\n      FILES_QUOTA_BYTES: ${FILES_QUOTA_BYTES:-}',
+    STORAGE_MOUNT: "\n    # The uploaded files. Removing this volume removes them.\n    volumes: ['files-data:/data/files']",
+    STORAGE_VOLUME: '\n  files-data:',
+    // A new volume takes over the owner of the folder it is mounted on, so the user of the app can write.
+    STORAGE_DOCKERFILE: '\nRUN mkdir -p /data/files && chown node:node /data/files',
+    ENV_STORAGE: variables,
+    // nginx refuses bodies over 1 MB by itself; the API has the real limit and counts while it reads.
+    STORAGE_NGINX: '\n    # Uploads: the API has the size limit (FILES_MAX_BYTES), and reads the file as it arrives.\n    client_max_body_size 0;\n    proxy_request_buffering off;',
+    STORAGE_GITIGNORE: '\napps/api/data/',
+    STORAGE_DOCKERIGNORE: '\n**/data/files',
+  };
+  return enabled ? wiring : Object.fromEntries(Object.keys(wiring).map((key) => [key, '']));
+}
 
 /**
  * Wiring of the auth module into the files shared by every project; every value is empty without it.
@@ -254,6 +288,11 @@ export function planScaffold(manifest: Manifest, { built }: { built: readonly st
     unsupported.push(`auth (part of this project) has no tested pack yet for mobile = ${manifest.mobile} with ${backend.framework} and ${frontend.framework} on infra.target = ${manifest.infra.target}`);
   }
 
+  const storage = auth && built.includes('storage') && hasStoragePacks(manifest);
+  if (built.includes('storage') && !storage) {
+    unsupported.push(`storage (part of this project) has no tested pack for data.storage = ${data.storage} with ${backend.framework}, ${frontend.framework} and infra.target = ${manifest.infra.target}`);
+  }
+
   // Only "add slots" asks for it.
   const slots = built.includes('slots');
   const github = workflow.git === 'github' && workflow.ci === 'github-actions';
@@ -264,7 +303,7 @@ export function planScaffold(manifest: Manifest, { built }: { built: readonly st
     ['data.cache', [data.cache]],
     ['data.queue', [data.queue]],
     ['data.search', [data.search]],
-    ['data.storage', [data.storage]],
+    ['data.storage', storage ? [] : [data.storage]],
     ['backend.api', restApi ? backend.api.filter((id) => id !== 'rest') : []],
     // Tailwind is part of every web pack.
     ['frontend.ui', frontend.ui.filter((id) => id !== 'tailwind' && !(id === 'shadcn' && shadcn))],
@@ -298,11 +337,12 @@ export function planScaffold(manifest: Manifest, { built }: { built: readonly st
 
   const release = github ? mobile?.release : undefined;
   const { AUTH_COMPOSE_ENV = '', ...authWiring } = authValues(auth);
+  const { STORAGE_COMPOSE_ENV = '', ...storageWiring } = storageValues(storage);
 
   return {
     unsupported,
     later,
-    built: [...(auth ? ['auth'] : []), ...(slots ? ['slots'] : [])],
+    built: [...(auth ? ['auth'] : []), ...(storage ? ['storage'] : []), ...(slots ? ['slots'] : [])],
     releaseCommand: release?.command,
     steps: [...api.generators.map((g) => npx('api', g)), npx('web', web.generator), ...(mobile ? [npx('mobile', mobile.generator)] : [])],
     postSteps: api.postSteps.map((step) => ({ app: 'api', ...step })),
@@ -323,9 +363,10 @@ export function planScaffold(manifest: Manifest, { built }: { built: readonly st
       SHADCN_RSC: String(shadcn?.rsc ?? false),
       ...sentryWiring,
       ENV_CORS: cors.ENV_CORS,
-      API_COMPOSE_ENV: `${sentryWiring.API_COMPOSE_ENV ?? ''}${cors.API_COMPOSE_ENV}${AUTH_COMPOSE_ENV}`,
+      API_COMPOSE_ENV: `${sentryWiring.API_COMPOSE_ENV ?? ''}${cors.API_COMPOSE_ENV}${AUTH_COMPOSE_ENV}${STORAGE_COMPOSE_ENV}`,
       // The production compose file has no development settings, so it takes the auth variables on their own.
-      API_PROD_ENV: AUTH_COMPOSE_ENV,
+      API_PROD_ENV: `${AUTH_COMPOSE_ENV}${STORAGE_COMPOSE_ENV}`,
+      ...storageWiring,
       ...authWiring,
       ...(sentry ? api.sentry.values : {}),
       ...(auth ? api.auth!.values : {}),
@@ -364,6 +405,8 @@ export function planScaffold(manifest: Manifest, { built }: { built: readonly st
       ...(mobileForms ? [mobile!.forms] : []),
       // After the language packs: it adds its texts to the messages of every language.
       ...(auth ? [api.auth!.pack, ...authPacks(web.auth!), ...(mobile ? authPacks(mobile.auth!) : [])] : []),
+      // After the sign-in: the files belong to accounts.
+      ...(storage ? [api.storage!, 'storage-web', web.storage!] : []),
       ...(target?.packs ?? []),
       // After the packs of the target, into the folders they made.
       ...(auth ? (target?.auth?.packs ?? []) : []),

@@ -1,0 +1,45 @@
+{
+  "target": "apps/web",
+  "json": {
+    "src/i18n/messages/en.json": {
+      "files": {
+        "title": "Files",
+        "choose": "Upload a file",
+        "hint": "PNG, JPEG, WebP or PDF.",
+        "uploading": "Uploading…",
+        "tooLarge": "This file is too large.",
+        "wrongType": "Only PNG, JPEG, WebP and PDF files are accepted.",
+        "noSpace": "Not enough space left for this file.",
+        "uploadFailed": "Could not upload the file.",
+        "empty": "No files yet.",
+        "download": "Download",
+        "downloadFailed": "Could not download the file.",
+        "delete": "Delete",
+        "deleteConfirm": "Delete {name}? This cannot be undone.",
+        "deleteFailed": "Could not delete the file.",
+        "unreachable": "Could not load the files.",
+        "loadMore": "Load more files"
+      }
+    },
+    "src/i18n/messages/vi.json": {
+      "files": {
+        "title": "Tệp",
+        "choose": "Tải tệp lên",
+        "hint": "PNG, JPEG, WebP hoặc PDF.",
+        "uploading": "Đang tải lên…",
+        "tooLarge": "Tệp này quá lớn.",
+        "wrongType": "Chỉ nhận tệp PNG, JPEG, WebP và PDF.",
+        "noSpace": "Không còn đủ chỗ cho tệp này.",
+        "uploadFailed": "Không tải tệp lên được.",
+        "empty": "Chưa có tệp nào.",
+        "download": "Tải về",
+        "downloadFailed": "Không tải tệp về được.",
+        "delete": "Xoá",
+        "deleteConfirm": "Xoá {name}? Không thể hoàn tác.",
+        "deleteFailed": "Không xoá được tệp.",
+        "unreachable": "Không tải được danh sách tệp.",
+        "loadMore": "Xem thêm tệp"
+      }
+    }
+  }
+}

@@ -36,7 +36,7 @@ services:
       PORT: 3001__API_COMPOSE_ENV__
     depends_on:
       db: { condition: service_healthy }
-    ports: ['127.0.0.1:${API_PORT:-3001}:3001']
+    ports: ['127.0.0.1:${API_PORT:-3001}:3001']__STORAGE_MOUNT__
     healthcheck:
       test: ['CMD', 'wget', '-q', '-O', '-', 'http://127.0.0.1:3001/api/health']
       interval: 3s
@@ -50,4 +50,4 @@ services:
     ports: ['127.0.0.1:${WEB_PORT:-3000}:__WEB_CONTAINER_PORT__']
 
 volumes:
-  db-data:
+  db-data:__STORAGE_VOLUME__

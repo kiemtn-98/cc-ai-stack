@@ -91,6 +91,6 @@ export function applyTemplates(directory: string, manifest: Manifest, plan: Plan
   if (manifest.infra.target === 'vps-compose' || manifest.infra.target === 'aws-ecs') {
     // Next to the generic runbook, which the user may already have edited.
     mkdirSync(join(directory, 'docs'), { recursive: true });
-    writeFileSync(join(directory, 'docs/runbook-deploy.md'), render(readAsset(`templates/${manifest.ai.lang}/docs/runbook-deploy${manifest.infra.target === 'aws-ecs' ? '-aws' : ''}.md`), { ...manifest, ...runbookFlags(manifest), goose: manifest.backend.framework === 'gin', authModule: plan.built.includes('auth') }));
+    writeFileSync(join(directory, 'docs/runbook-deploy.md'), render(readAsset(`templates/${manifest.ai.lang}/docs/runbook-deploy${manifest.infra.target === 'aws-ecs' ? '-aws' : ''}.md`), { ...manifest, ...runbookFlags(manifest), goose: manifest.backend.framework === 'gin', authModule: plan.built.includes('auth'), storageModule: plan.built.includes('storage') }));
   }
 }
