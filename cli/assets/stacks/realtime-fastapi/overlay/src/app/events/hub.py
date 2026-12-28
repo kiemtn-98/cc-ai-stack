@@ -1,6 +1,7 @@
 """One "LISTEN" connection for this copy of the API; what arrives goes to the open streams."""
 
 import asyncio
+import contextvars
 import logging
 import signal
 import threading
@@ -74,14 +75,15 @@ class Hub:
         loop = asyncio.get_running_loop()
         task = self._task
         if task is None or task.done() or task.get_loop() is not loop:
-            self._task = loop.create_task(self._listen())
-            self._watch_signals(loop)
+            # A context of its own: its log lines must not carry the id of the first visitor.
+            self._task = loop.create_task(self._listen(), context=contextvars.Context())
 
-    def _watch_signals(self, loop: asyncio.AbstractEventLoop) -> None:
+    def watch_signals(self) -> None:
         """The server waits for open requests before it stops, and a stream never ends by itself:
         they are ended as soon as the signal arrives, before the server's own handler runs."""
         if self._watching or threading.current_thread() is not threading.main_thread():
             return
+        loop = asyncio.get_running_loop()
         for number in (signal.SIGINT, signal.SIGTERM):
             previous = signal.getsignal(number)
             # Without a handler of the server the signal ends the process by itself.
@@ -89,7 +91,8 @@ class Hub:
                 continue
 
             def handle(received: int, frame: FrameType | None, previous=previous) -> None:  # type: ignore[no-untyped-def]
-                loop.call_soon_threadsafe(self.stop)
+                if not loop.is_closed():
+                    loop.call_soon_threadsafe(self.stop)
                 previous(received, frame)
 
             signal.signal(number, handle)
@@ -108,7 +111,7 @@ class Hub:
         async with await psycopg.AsyncConnection.connect(
             url, autocommit=True, connect_timeout=3
         ) as connection:
-            await connection.execute(f"LISTEN {CHANNEL}")
+            await asyncio.wait_for(connection.execute(f"LISTEN {CHANNEL}"), ANSWER_SECONDS)
             # What changed while nothing was heard is unknown: every list is read again.
             self.publish("*")
             while True:

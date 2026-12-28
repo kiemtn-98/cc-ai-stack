@@ -1,5 +1,6 @@
 import asyncio
 from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
@@ -8,7 +9,15 @@ from fastapi.responses import StreamingResponse
 from app.events import hub as hubs
 from app.events.access import Subscriber, subscriber
 
-router = APIRouter()
+
+@asynccontextmanager
+async def lifespan(app: object) -> AsyncIterator[None]:
+    # At start-up, not with the first stream: a signal can arrive before anyone listens.
+    hubs.hub.watch_signals()
+    yield
+
+
+router = APIRouter(lifespan=lifespan)
 
 
 async def read(stream: hubs.Stream, valid: Callable[[], bool]) -> AsyncIterator[str]:

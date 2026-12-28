@@ -144,8 +144,11 @@ def test_rt17_stops_while_a_stream_is_open(client: TestClient, browser: httpx2.C
         with browser.stream("GET", f"{url}/api/events") as stream:
             lines = stream.iter_lines()
             until(lines, ": connected")
+            asked = time.monotonic()
             server.terminate()
             list(lines)
+            # Well before the 8 seconds after which the server gives up on open requests.
+            assert time.monotonic() - asked < 4
         assert server.wait(timeout=5) is not None
     finally:
         server.kill()
