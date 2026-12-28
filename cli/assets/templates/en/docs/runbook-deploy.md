@@ -87,7 +87,12 @@ The deploy stops before the new containers start, so the old release keeps runni
 {{/if}}
 {{#if storageModule}}## Uploaded files
 
-They are on the `files-data` volume of the server, **not in the database backup**: copy the volume as well. Removing the volume removes every file.
+They are on the `files-data` volume of the server, **not in the database dump**. Removing the volume removes every file.
+
+- The daily backup (below) also copies each new file once to `BACKUP_REMOTE`, into `files/`, encrypted with `BACKUP_AGE_RECIPIENT`. **Without `BACKUP_REMOTE` the files are not backed up.** By hand: `bash scripts/backup-files.sh`. The copy needs the `api` container to exist.
+- Nothing is removed at the remote, so a file deleted in the app stays there. To erase one for good (a request about personal data, say), find its `key` in the `files` table before it is deleted and remove `files/<key>.age` at the remote yourself.
+- `.deploy/files-copied` notes what was copied. If something was lost at the remote, delete it: the next run copies everything again.
+- To restore: first the database (see below), then fetch `files/` to your own computer, decrypt it there (`for f in *.age; do age -d -i backup-key.txt -o "${f%.age}" "$f" && rm "$f"; done`), copy the folder to the server and run `bash scripts/restore-files.sh <folder>`. Remove the folder afterwards.
 
 - Limits: `FILES_MAX_BYTES` (one file, 10 MB when empty) and `FILES_QUOTA_BYTES` (one account, 500 MB when empty) in `.env`.
 - Leftovers of cut off uploads and failed deletions: `docker compose -f docker-compose.prod.yml exec api {{filesClean}} --dry-run`, then without `--dry-run`.

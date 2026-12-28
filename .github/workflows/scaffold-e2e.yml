@@ -587,6 +587,10 @@ jobs:
       fail-fast: false
       matrix:
         preset: [nest-next-pg, nest-nuxt-pg, fastapi-next-pg, spring-next-pg, gin-next-pg]
+        # ST-09 and ST-10: two of them with uploaded files, whose images run the API as different users.
+        include:
+          - { preset: nest-next-pg, storage: local-volume }
+          - { preset: gin-next-pg, storage: local-volume }
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -630,6 +634,7 @@ jobs:
       - name: Generate the project
         env:
           PRESET: ${{ matrix.preset }}
+          STORAGE: ${{ matrix.storage }}
         run: |
           set -euo pipefail
           git config --global user.name ci
@@ -637,6 +642,10 @@ jobs:
           cd "$RUNNER_TEMP"
           node "$GITHUB_WORKSPACE/cli/dist/index.js" init app --preset "$PRESET" --yes --lang en
           cd app
+          if [ -n "$STORAGE" ]; then
+            sed -i "s/^  storage: none$/  storage: $STORAGE/" .claude-stack/project.yaml
+            grep -q "^  storage: $STORAGE$" .claude-stack/project.yaml
+          fi
           node "$GITHUB_WORKSPACE/cli/dist/index.js" scaffold
           # The Dockerfiles install with --frozen-lockfile, so the lockfile has to exist.
           pnpm install --no-frozen-lockfile

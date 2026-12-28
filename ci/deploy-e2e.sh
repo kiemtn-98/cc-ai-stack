@@ -352,6 +352,30 @@ ssh_vps "echo BACKUP_REMOTE=/home/deploy/offsite-rsync/ >> '$DEPLOY_PATH/.env'"
 ssh_vps "cd $DEPLOY_PATH && bash scripts/backup.sh" > /dev/null || fail "the backup with rsync failed"
 [ "$(ssh_vps "ls /home/deploy/offsite-rsync/*.dump.age | wc -l")" = 1 ] || fail "rsync did not copy the encrypted dump"
 
+# ST-09 and ST-10: only for a project with uploaded files. The deploys and the rollback above kept the volume.
+if grep -q 'files-data' docker-compose.prod.yml; then
+  say "uploaded files are copied off the server once each, and come back on a new volume"
+  printf '%%PDF-1.7 deploy-e2e %s\n' "$(date +%s)" > "$work/upload.pdf"
+  signed -X POST -H 'content-type: application/octet-stream' --data-binary "@$work/upload.pdf" "$base/api/files?name=a.pdf" > "$work/uploaded.json" \
+    || fail "the upload through the proxy failed"
+  content="$base/api/files/$(jq .id "$work/uploaded.json")/content"
+  ssh_vps "printf 'BACKUP_REMOTE=rclone:/home/deploy/offsite-files\nBACKUP_AGE_RECIPIENT=%s\n' '$recipient' >> '$DEPLOY_PATH/.env'"
+  ssh_vps "cd $DEPLOY_PATH && bash scripts/backup.sh daily" > "$work/files.log" 2>&1 || { cat "$work/files.log"; fail "the backup of the files failed"; }
+  grep -q 'files: 1 copied, 0 failed' "$work/files.log" || { cat "$work/files.log"; fail "the file was not copied"; }
+  ssh_vps "head -n 1 /home/deploy/offsite-files/files/*.age | grep -q '^age-encryption.org'" || fail "the copy of the file is not encrypted"
+  ssh_vps "cd $DEPLOY_PATH && bash scripts/backup.sh daily" 2>&1 | grep -q 'files: 0 copied, 0 failed' || fail "a second backup copied the file again"
+  # The volume of this throwaway server only: it is what a lost disk looks like.
+  ssh_vps "cd $DEPLOY_PATH && docker compose -f docker-compose.prod.yml rm -sf api > /dev/null && docker volume rm \$(docker volume ls -q | grep '_files-data\$') > /dev/null && . .deploy/env && export IMAGE_PREFIX IMAGE_TAG && docker compose -f docker-compose.prod.yml up -d --wait api > /dev/null" \
+    || fail "cannot start the api on a new volume"
+  ssh_vps "cd /home/deploy/offsite-files/files && mkdir /home/deploy/decrypted-files && for f in *.age; do age -d -i /home/deploy/operator.key -o /home/deploy/decrypted-files/\${f%.age} \$f; done"
+  ssh_vps "cd $DEPLOY_PATH && bash scripts/restore-files.sh /home/deploy/decrypted-files" || fail "the files cannot be restored"
+  signed --retry 20 --retry-all-errors --retry-delay 2 "$content" > "$work/restored.pdf" || fail "the restored file cannot be downloaded"
+  cmp "$work/upload.pdf" "$work/restored.pdf" || fail "the restored file differs"
+  # The API may remove what restore-files.sh put there.
+  signed -X DELETE "$base/api/files/$(jq .id "$work/uploaded.json")" || fail "a restored file cannot be deleted"
+  ssh_vps "sed -i '/^BACKUP_REMOTE=rclone:\/home\/deploy\/offsite-files\$/d' '$DEPLOY_PATH/.env'; echo BACKUP_REMOTE=/home/deploy/offsite-rsync/ >> '$DEPLOY_PATH/.env'"
+fi
+
 # Two more servers, each in its own directory and so with its own containers and database. The one before is only
 # stopped, to free port 80.
 stop_stack() { ssh_vps "cd $DEPLOY_PATH && docker compose -f docker-compose.prod.yml stop" > /dev/null 2>&1; }

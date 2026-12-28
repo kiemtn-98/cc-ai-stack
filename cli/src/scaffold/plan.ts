@@ -159,6 +159,8 @@ function storageValues(enabled: boolean, framework: string): Record<string, stri
     STORAGE_VOLUME: '\n  files-data:',
     // A new volume takes over the owner of the folder it is mounted on, so the user of the app can write.
     STORAGE_DOCKERFILE: `\nRUN mkdir -p /data/files && chown ${user} /data/files`,
+    // After the dump, and only in the daily run: a deploy does not wait for it. A failure keeps the ping back.
+    STORAGE_BACKUP: '\n# The uploaded files, after the dump that lists them.\n[ "$kind" != daily ] || bash scripts/backup-files.sh',
     ENV_STORAGE: variables,
     // nginx refuses bodies over 1 MB by itself; the API has the real limit and counts while it reads.
     // The API description of the Gin stack is written by hand, and a test compares it with the routes.
@@ -493,6 +495,7 @@ export function planScaffold(manifest: Manifest, { built }: { built: readonly st
       // After the sign-in: the files belong to accounts.
       ...(storage ? [api.storage!, 'storage-web', web.storage!] : []),
       ...(target?.packs ?? []),
+      ...(storage && target?.packs.includes('deploy-vps-compose') ? ['storage-vps'] : []),
       // After the packs of the target, into the folders they made.
       ...(auth ? (target?.auth?.packs ?? []) : []),
       ...(github ? ['ci-github'] : []),

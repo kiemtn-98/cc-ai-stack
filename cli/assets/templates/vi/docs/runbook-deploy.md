@@ -87,7 +87,12 @@ Deploy dừng trước khi container mới được chạy, nên bản cũ vẫn
 {{/if}}
 {{#if storageModule}}## Tệp người dùng tải lên
 
-Tệp nằm trên volume `files-data` của server, **không có trong bản backup database**: phải sao lưu volume riêng. Xoá volume là mất toàn bộ tệp.
+Tệp nằm trên volume `files-data` của server, **không có trong bản dump database**. Xoá volume là mất toàn bộ tệp.
+
+- Bản sao lưu hằng ngày (mục dưới) cũng chép mỗi tệp mới **một lần** sang `BACKUP_REMOTE`, vào thư mục `files/`, mã hoá bằng `BACKUP_AGE_RECIPIENT`. **Không đặt `BACKUP_REMOTE` thì tệp không được sao lưu.** Chạy tay: `bash scripts/backup-files.sh`. Cần container `api` còn tồn tại.
+- Không có gì bị xoá ở đích, nên tệp đã xoá trong app vẫn còn đó. Muốn xoá hẳn (ví dụ có yêu cầu về dữ liệu cá nhân): lấy `key` trong bảng `files` trước khi xoá, rồi tự xoá `files/<key>.age` ở đích.
+- `.deploy/files-copied` ghi những gì đã chép. Nếu đích bị mất dữ liệu thì xoá file này: lần chạy sau chép lại tất cả.
+- Khôi phục: database trước (xem mục dưới), rồi tải `files/` về máy của bạn, giải mã ở đó (`for f in *.age; do age -d -i backup-key.txt -o "${f%.age}" "$f" && rm "$f"; done`), chép thư mục lên server và chạy `bash scripts/restore-files.sh <thư mục>`. Xong thì xoá thư mục đó.
 
 - Giới hạn: `FILES_MAX_BYTES` (một tệp, để trống là 10 MB) và `FILES_QUOTA_BYTES` (một tài khoản, để trống là 500 MB) trong `.env`.
 - Dọn tệp thừa do tải lên dở dang hoặc xoá lỗi: `docker compose -f docker-compose.prod.yml exec api {{filesClean}} --dry-run`, sau đó chạy lại không có `--dry-run`.
