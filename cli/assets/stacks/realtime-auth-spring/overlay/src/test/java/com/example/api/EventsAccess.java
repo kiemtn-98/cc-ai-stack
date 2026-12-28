@@ -35,6 +35,17 @@ final class EventsAccess {
             assertThat(anonymous.status).isEqualTo(401);
         }
         String cookies = signIn(url);
+        // Asking for the headers alone takes no place.
+        var head = HttpRequest.newBuilder(URI.create(url + "/api/events"))
+                .header("Cookie", cookies)
+                .method("HEAD", HttpRequest.BodyPublishers.noBody())
+                .build();
+        for (int i = 0; i < 6; i++) {
+            assertThat(EventsIT.HTTP
+                            .send(head, HttpResponse.BodyHandlers.discarding())
+                            .statusCode())
+                    .isEqualTo(200);
+        }
         var open = new ArrayList<EventsIT.Stream>();
         try {
             for (int i = 0; i < 5; i++) {

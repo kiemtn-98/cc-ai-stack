@@ -115,10 +115,12 @@ class EventHubTest {
     @Test
     void closesAClientThatDoesNotRead() throws Exception {
         var stream = hub.open(subscriber("1", 5));
+        // The announcement of the new connection first, so that it cannot be taken for the end.
+        assertThat(next(stream)).isEqualTo("*");
         for (int i = 0; i <= EventHub.MAX_WAITING; i++) {
             hub.publish("items");
         }
-        assertThat(next(stream)).isIn("", "*");
+        assertThat(next(stream)).isEmpty();
     }
 
     // [RT-14] [RT-20]

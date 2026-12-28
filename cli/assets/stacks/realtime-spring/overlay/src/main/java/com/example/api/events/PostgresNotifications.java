@@ -32,6 +32,8 @@ final class PostgresNotifications implements Notifications {
         // Seconds. Without them a database that is gone without a word would be waited for without end.
         properties.setProperty("connectTimeout", "3");
         properties.setProperty("socketTimeout", "5");
+        // How "pg_stat_activity" tells this connection from those of the pool.
+        properties.setProperty("ApplicationName", "app-events");
         var connection = DriverManager.getConnection(database.getJdbcUrl(), properties);
         try (Statement statement = connection.createStatement()) {
             statement.execute("LISTEN app_events");

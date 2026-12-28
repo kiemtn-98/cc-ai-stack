@@ -144,3 +144,5 @@ Mỗi bản API giữ **một** kết nối `LISTEN` riêng, tự nối lại kh
 **Test:** CLI đạt 100%. Project sinh ra (có đăng nhập, không đăng nhập, thêm đăng nhập sau): spotless, unit kèm ngưỡng coverage 80%, IT với hai bản API trên PostgreSQL thật, build, trình duyệt. Chạy tay file jar: client ngắt giữa chừng không sinh lỗi, tắt server khi còn luồng mở mất 0,5 giây.
 
 **Chưa kiểm:** Caddy/ALB; mất mạng thật; RT-17 với ít luồng hơn 50.
+
+**Sửa sau review độc lập:** `HEAD /api/events` giữ chỗ mãi (Spring, và cả NestJS); heartbeat Spring rút còn 10 giây vì server chỉ biết client đã ngắt khi ghi lỗi (tab đóng vẫn giữ chỗ tối đa khoảng 20 giây); hai test có race; RT-15 tìm kết nối theo `application_name`.

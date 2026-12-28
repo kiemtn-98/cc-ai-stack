@@ -7,6 +7,8 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
@@ -36,6 +38,12 @@ class EventsController {
                 // For nginx, which would otherwise hold the events back.
                 .header("X-Accel-Buffering", "no")
                 .body(emitter);
+    }
+
+    /** Without this HEAD would be answered by the method above: its stream would be held, with all sent thrown away. */
+    @RequestMapping(path = "/api/events", method = RequestMethod.HEAD)
+    ResponseEntity<Void> headers() {
+        return ResponseEntity.ok().build();
     }
 
     /** A client that went away is no error of the server. */

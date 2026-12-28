@@ -35,7 +35,10 @@ class EventHub implements SmartLifecycle {
     private static final String END = "";
 
     private final Notifications.Source source;
-    /** Under the 30 and 60 seconds after which proxies and load balancers close a silent connection. */
+    /**
+     * Under the 30 and 60 seconds after which proxies and load balancers close a silent connection. Short also because
+     * the server only learns that a client is gone from a write that fails: until then its place stays taken.
+     */
     private final Duration heartbeat;
 
     private final Duration retry;
@@ -48,7 +51,7 @@ class EventHub implements SmartLifecycle {
     EventHub(ObjectProvider<JdbcConnectionDetails> database) {
         this(
                 () -> PostgresNotifications.open(database.getObject()),
-                Duration.ofSeconds(25),
+                Duration.ofSeconds(10),
                 Duration.ofSeconds(2),
                 Duration.ofMillis(500));
     }
@@ -118,9 +121,12 @@ class EventHub implements SmartLifecycle {
                                     ? SseEmitter.event().comment("")
                                     : SseEmitter.event().data(topic));
                 }
+                // Before the client can see the end: its next stream must find the place free.
+                close(stream);
                 emitter.complete();
             } catch (IOException | IllegalStateException error) {
                 // The client is gone.
+                close(stream);
                 emitter.completeWithError(error);
             } catch (InterruptedException error) {
                 Thread.currentThread().interrupt();

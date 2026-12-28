@@ -119,7 +119,7 @@ class EventsIT {
 
                 // The database drops the listening connections, and they come back.
                 jdbc.execute("SELECT pg_terminate_backend(pid) FROM pg_stat_activity "
-                        + "WHERE datname = current_database() AND query LIKE 'LISTEN %'");
+                        + "WHERE datname = current_database() AND application_name = 'app-events'");
                 onTwo.until("data: *");
                 add(url(one), cookies);
                 onTwo.until("data: items");
