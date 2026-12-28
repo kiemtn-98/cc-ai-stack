@@ -51,10 +51,12 @@ while read -r key; do
   [[ $key =~ ^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$ ]] || continue
   ! grep -qxF -- "$key" "$list" || continue
   file="$stage/files/$key"
-  if ! compose cp "api:/data/files/$key" "$file" < /dev/null > /dev/null 2>&1; then
-    # Deleted since the list was made: there is nothing to copy.
-    [ -n "$(sql "select 1 from files where key = '$key'")" ] || continue
-    echo "error: cannot read the file $key" >&2
+  if ! reason=$(compose cp "api:/data/files/$key" "$file" < /dev/null 2>&1); then
+    # Deleted since the list was made: there is nothing to copy. On its own line, so a database that does not
+    # answer stops the run instead of looking like that.
+    row=$(sql "select 1 from files where key = '$key'") || die "cannot ask the database about the file $key"
+    [ -n "$row" ] || continue
+    echo "error: cannot read the file $key: $reason" >&2
     failed=$((failed + 1))
     continue
   fi

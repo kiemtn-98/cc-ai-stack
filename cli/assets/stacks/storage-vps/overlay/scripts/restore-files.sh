@@ -9,6 +9,10 @@ from=$(cd "$1" 2> /dev/null && pwd) || { echo "error: $1 is not a directory" >&2
 # shellcheck source=lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
+# One that is still encrypted was not restored: the folder must not be taken for done and removed.
+encrypted=("$from"/*.age)
+[ ! -e "${encrypted[0]}" ] || die "$from still holds encrypted files such as ${encrypted[0]##*/}; decrypt them all first; nothing was restored"
+
 count=0
 for file in "$from"/*; do
   name=${file##*/}

@@ -190,6 +190,8 @@ PR 2b tách tiếp: FastAPI làm trước, Gin và Spring theo sau.
 
 **Khác thiết kế:** danh sách file lấy từ database, không quét volume; `.deploy/files-copied` ghi file đã chép. Không có `BACKUP_REMOTE` thì file không được sao lưu (không chép thêm một bản trên cùng ổ đĩa).
 
-**Test:** CLI 2008/2008 (100%), shellcheck và actionlint đạt. `deploy-e2e` không chạy ở máy này (nó xoá volume trong VPS giả), chỉ chạy trên CI.
+**Test:** CLI 2010/2010 (100%), shellcheck và actionlint đạt. `deploy-e2e` không chạy ở máy này (nó xoá volume trong VPS giả), chỉ chạy trên CI.
 
 **Vận hành:** đặt `BACKUP_REMOTE` và `BACKUP_AGE_RECIPIENT` trong `.env` của server; file đã xoá trong app vẫn còn ở bản sao.
+
+**Lỗi đã sửa sau review độc lập:** runbook khuyên đặt retention ở đích sẽ làm hết hạn file chỉ được chép một lần; database ngừng trả lời bị coi như "file đã xoá"; `restore-files.sh` bỏ qua file chưa giải mã; `deploy-e2e` chưa thật sự kiểm ST-09.

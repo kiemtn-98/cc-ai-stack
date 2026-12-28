@@ -153,6 +153,22 @@ for path in / /api/health; do
   ! grep -qi '^strict-transport-security:' <<< "$headers" || fail "$path sends HSTS over plain HTTP"
 done
 before=$(items); [ "$before" -ge 1 ] || fail "seed record was not stored"
+# ST-09: only for a project with uploaded files. One file is uploaded now and has to survive deploys and rollbacks.
+storage=false
+if grep -q 'files-data' docker-compose.prod.yml; then storage=true; fi
+if [ "$storage" = true ]; then
+  printf '%%PDF-1.7 deploy-e2e %s\n' "$(date +%s)" > "$work/upload.pdf"
+  signed -X POST -H 'content-type: application/octet-stream' --data-binary "@$work/upload.pdf" "$base/api/files?name=a.pdf" > "$work/uploaded.json" \
+    || fail "the upload through the proxy failed"
+  content="$base/api/files/$(jq .id "$work/uploaded.json")/content"
+fi
+# same_file <after what>: the uploaded file still downloads byte for byte.
+same_file() {
+  [ "$storage" = true ] || return 0
+  signed --retry 20 --retry-all-errors --retry-delay 2 "$content" > "$work/download.pdf" || fail "the file cannot be downloaded after $1"
+  cmp "$work/upload.pdf" "$work/download.pdf" || fail "the file differs after $1"
+}
+same_file "the upload"
 say "the API runs as an account that only reads and writes rows"
 api_uses_own_account
 [ "$(sql "SELECT rolsuper OR rolcreaterole OR rolcreatedb OR rolreplication OR rolbypassrls FROM pg_roles WHERE rolname = \$\$app_api\$\$")" = f ] || fail "app_api has a special right"
@@ -211,6 +227,8 @@ deploy t2
 [ "$(ssh_vps "cat $DEPLOY_PATH/.deploy/previous")" = t1 ] || fail "previous is not t1"
 migration=$(applied_migration)
 
+same_file "deploy t2"
+
 say "tables of a new migration work at once, and a REVOKE of a migration stays"
 for table in e2e_added e2e_more.added e2e_log; do
   api_sql "INSERT INTO $table (note) VALUES (\$\$x\$\$)" > /dev/null || fail "app_api cannot insert into $table"
@@ -227,6 +245,8 @@ curl --fail --silent "$base/api/health" | jq -e '.status == "ok"' > /dev/null
 [ "$(items)" = "$before" ] || fail "records changed after rollback"
 api_uses_own_account
 refused "DELETE FROM e2e_log"
+
+same_file "the rollback"
 
 say "backups exist, are readable, and only BACKUP_KEEP are kept"
 count=$(ssh_vps "ls $DEPLOY_PATH/backups/*.dump | wc -l")
@@ -313,7 +333,7 @@ dumps_before=$(ssh_vps "ls $DEPLOY_PATH/backups")
 ssh_vps "cd $DEPLOY_PATH && bash scripts/backup.sh daily" > "$work/daily.log" 2>&1 || { cat "$work/daily.log"; fail "the daily backup failed"; }
 daily=$(ssh_vps "cd $DEPLOY_PATH && ls -1t backups/*.daily.dump | head -n 1")
 copy=/home/deploy/offsite/${daily#backups/}.age
-[ "$(ssh_vps "ls /home/deploy/offsite")" = "${copy##*/}" ] || fail "the copy off the server is not exactly the encrypted dump"
+[ "$(ssh_vps "cd /home/deploy/offsite && ls *.age")" = "${copy##*/}" ] || fail "the copy off the server is not exactly the encrypted dump"
 ssh_vps "head -n 1 '$copy' | grep -q '^age-encryption.org'" || fail "the copy is not encrypted by age"
 ssh_vps "age -d -i /home/deploy/operator.key -o /home/deploy/decrypted.dump '$copy' && cmp /home/deploy/decrypted.dump $DEPLOY_PATH/$daily" \
   || fail "the decrypted copy differs from the dump"
@@ -330,7 +350,7 @@ say "a key that age does not accept stops the backup before anything leaves the 
 ssh_vps "echo BACKUP_AGE_RECIPIENT=age1notakey >> '$DEPLOY_PATH/.env'"
 if ssh_vps "cd $DEPLOY_PATH && bash scripts/backup.sh daily" > "$work/badkey.log" 2>&1; then fail "a backup ran with a bad key"; fi
 grep -q "not a public key" "$work/badkey.log" || { cat "$work/badkey.log"; fail "the bad key was not what stopped the backup"; }
-[ "$(ssh_vps "ls /home/deploy/offsite | wc -l")" = 1 ] || fail "something was copied with a bad key"
+[ "$(ssh_vps "ls /home/deploy/offsite/*.age | wc -l")" = 1 ] || fail "something was copied with a bad key"
 ssh_vps "echo BACKUP_AGE_RECIPIENT=$recipient >> '$DEPLOY_PATH/.env'"
 
 say "cron runs the daily backup"
@@ -342,7 +362,7 @@ ssh_vps "cd $DEPLOY_PATH && rm .deploy/last-daily && bash scripts/backup-cron.sh
 for _ in $(seq 1 30); do ssh_vps "test -f '$DEPLOY_PATH/.deploy/last-daily'" && break; sleep 5; done
 ssh_vps "test -f '$DEPLOY_PATH/.deploy/last-daily'" \
   || { ssh_vps "cat $DEPLOY_PATH/.deploy/backup.log" || true; fail "cron did not run the daily backup"; }
-[ "$(ssh_vps "ls /home/deploy/offsite | wc -l")" = 2 ] || fail "the run of cron did not copy the dump"
+[ "$(ssh_vps "ls /home/deploy/offsite/*.age | wc -l")" = 2 ] || fail "the run of cron did not copy the dump"
 ssh_vps "cd $DEPLOY_PATH && bash scripts/backup-cron.sh status" | grep -q '0 hours ago' || fail "status does not show the last run"
 ssh_vps "cd $DEPLOY_PATH && bash scripts/backup-cron.sh remove"
 [ "$(ssh_vps "crontab -l | grep -c 'scripts/backup.sh'" || true)" = 0 ] || fail "remove left the job"
@@ -352,13 +372,9 @@ ssh_vps "echo BACKUP_REMOTE=/home/deploy/offsite-rsync/ >> '$DEPLOY_PATH/.env'"
 ssh_vps "cd $DEPLOY_PATH && bash scripts/backup.sh" > /dev/null || fail "the backup with rsync failed"
 [ "$(ssh_vps "ls /home/deploy/offsite-rsync/*.dump.age | wc -l")" = 1 ] || fail "rsync did not copy the encrypted dump"
 
-# ST-09 and ST-10: only for a project with uploaded files. The deploys and the rollback above kept the volume.
-if grep -q 'files-data' docker-compose.prod.yml; then
+# ST-10
+if [ "$storage" = true ]; then
   say "uploaded files are copied off the server once each, and come back on a new volume"
-  printf '%%PDF-1.7 deploy-e2e %s\n' "$(date +%s)" > "$work/upload.pdf"
-  signed -X POST -H 'content-type: application/octet-stream' --data-binary "@$work/upload.pdf" "$base/api/files?name=a.pdf" > "$work/uploaded.json" \
-    || fail "the upload through the proxy failed"
-  content="$base/api/files/$(jq .id "$work/uploaded.json")/content"
   ssh_vps "printf 'BACKUP_REMOTE=rclone:/home/deploy/offsite-files\nBACKUP_AGE_RECIPIENT=%s\n' '$recipient' >> '$DEPLOY_PATH/.env'"
   ssh_vps "cd $DEPLOY_PATH && bash scripts/backup.sh daily" > "$work/files.log" 2>&1 || { cat "$work/files.log"; fail "the backup of the files failed"; }
   grep -q 'files: 1 copied, 0 failed' "$work/files.log" || { cat "$work/files.log"; fail "the file was not copied"; }
@@ -369,8 +385,7 @@ if grep -q 'files-data' docker-compose.prod.yml; then
     || fail "cannot start the api on a new volume"
   ssh_vps "cd /home/deploy/offsite-files/files && mkdir /home/deploy/decrypted-files && for f in *.age; do age -d -i /home/deploy/operator.key -o /home/deploy/decrypted-files/\${f%.age} \$f; done"
   ssh_vps "cd $DEPLOY_PATH && bash scripts/restore-files.sh /home/deploy/decrypted-files" || fail "the files cannot be restored"
-  signed --retry 20 --retry-all-errors --retry-delay 2 "$content" > "$work/restored.pdf" || fail "the restored file cannot be downloaded"
-  cmp "$work/upload.pdf" "$work/restored.pdf" || fail "the restored file differs"
+  same_file "the restore"
   # The API may remove what restore-files.sh put there.
   signed -X DELETE "$base/api/files/$(jq .id "$work/uploaded.json")" || fail "a restored file cannot be deleted"
   ssh_vps "sed -i '/^BACKUP_REMOTE=rclone:\/home\/deploy\/offsite-files\$/d' '$DEPLOY_PATH/.env'; echo BACKUP_REMOTE=/home/deploy/offsite-rsync/ >> '$DEPLOY_PATH/.env'"

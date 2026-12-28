@@ -92,6 +92,7 @@ Tệp nằm trên volume `files-data` của server, **không có trong bản dum
 - Bản sao lưu hằng ngày (mục dưới) cũng chép mỗi tệp mới **một lần** sang `BACKUP_REMOTE`, vào thư mục `files/`, mã hoá bằng `BACKUP_AGE_RECIPIENT`. **Không đặt `BACKUP_REMOTE` thì tệp không được sao lưu.** Chạy tay: `bash scripts/backup-files.sh`. Cần container `api` còn tồn tại.
 - Không có gì bị xoá ở đích, nên tệp đã xoá trong app vẫn còn đó. Muốn xoá hẳn (ví dụ có yêu cầu về dữ liệu cá nhân): lấy `key` trong bảng `files` trước khi xoá, rồi tự xoá `files/<key>.age` ở đích.
 - `.deploy/files-copied` ghi những gì đã chép. Nếu đích bị mất dữ liệu thì xoá file này: lần chạy sau chép lại tất cả.
+- Lần chạy nào cũng báo `cannot read the file <key>` cho cùng một tệp nghĩa là còn dòng mà mất nội dung (khôi phục một bản dump cũ có thể gây ra): xoá tệp đó trong app, hoặc xoá dòng của nó trong bảng `files`.
 - Khôi phục: database trước (xem mục dưới), rồi tải `files/` về máy của bạn, giải mã ở đó (`for f in *.age; do age -d -i backup-key.txt -o "${f%.age}" "$f" && rm "$f"; done`), chép thư mục lên server và chạy `bash scripts/restore-files.sh <thư mục>`. Xong thì xoá thư mục đó.
 
 - Giới hạn: `FILES_MAX_BYTES` (một tệp, để trống là 10 MB) và `FILES_QUOTA_BYTES` (một tài khoản, để trống là 500 MB) trong `.env`.
@@ -134,7 +135,7 @@ Làm một lần trên mỗi server:
 - Chỉ bản rời server được mã hoá. Có nơi lưu mà chưa đặt `BACKUP_AGE_RECIPIENT` thì dump được chép nguyên dạng, kèm cảnh báo. Các bản chép trước khi đặt khoá vẫn chưa mã hoá ở nơi lưu: hãy xoá chúng ở đó.
 - Bản hằng ngày là `backups/<timestamp>.daily.dump`; giữ `BACKUP_KEEP_DAILY` bản (14), tính riêng với bản của deploy. Ổ đĩa chứa tối đa `BACKUP_KEEP` + `BACKUP_KEEP_DAILY` bản.
 - `deploy.sh` cảnh báo khi bản hằng ngày gần nhất quá 26 giờ, hoặc khi server không phải `dev` chưa từng có. Tuần không deploy thì không ai báo cho bạn: đặt `BACKUP_PING_URL` là URL của một check ở healthchecks.io hay dịch vụ tương tự, họ sẽ báo khi không nhận được tín hiệu.
-- Script không bao giờ xoá gì ở nơi lưu bên ngoài. Hãy đặt quy tắc lưu giữ (lifecycle) ở đó, và nếu được, cấp cho server khoá chỉ có quyền ghi, để người chiếm được server không xoá được backup. Sau khi siết quyền, chạy lại `bash scripts/backup.sh daily`: một số kho còn đòi quyền xem file (với rclone và S3, xem `no_check_bucket`).
+- Script không bao giờ xoá gì ở nơi lưu bên ngoài. Hãy đặt quy tắc lưu giữ (lifecycle) ở đó{{#if storageModule}} **chỉ cho các bản dump, không cho `files/`**: mỗi tệp chỉ được chép một lần, quy tắc làm hết hạn sẽ làm mất tệp mà không có cảnh báo{{/if}}, và nếu được, cấp cho server khoá chỉ có quyền ghi, để người chiếm được server không xoá được backup. Sau khi siết quyền, chạy lại `bash scripts/backup.sh daily`: một số kho còn đòi quyền xem file (với rclone và S3, xem `no_check_bucket`).
 - Nếu bạn đã tự đặt cron gọi `backup.sh`, hãy thay bằng cron này: bản của lần chạy thường bị tính chung với bản của deploy.
 - Khôi phục từ bản chép: giải mã trên máy bạn, chép file `.dump` vào `backups/` trên server, rồi `bash scripts/db-role.sh restore backups/<file>.dump`.
 

@@ -92,6 +92,7 @@ They are on the `files-data` volume of the server, **not in the database dump**.
 - The daily backup (below) also copies each new file once to `BACKUP_REMOTE`, into `files/`, encrypted with `BACKUP_AGE_RECIPIENT`. **Without `BACKUP_REMOTE` the files are not backed up.** By hand: `bash scripts/backup-files.sh`. The copy needs the `api` container to exist.
 - Nothing is removed at the remote, so a file deleted in the app stays there. To erase one for good (a request about personal data, say), find its `key` in the `files` table before it is deleted and remove `files/<key>.age` at the remote yourself.
 - `.deploy/files-copied` notes what was copied. If something was lost at the remote, delete it: the next run copies everything again.
+- A run that keeps saying `cannot read the file <key>` for the same file has a row without content (restoring an older dump can do that): delete that file in the app, or its row in the `files` table.
 - To restore: first the database (see below), then fetch `files/` to your own computer, decrypt it there (`for f in *.age; do age -d -i backup-key.txt -o "${f%.age}" "$f" && rm "$f"; done`), copy the folder to the server and run `bash scripts/restore-files.sh <folder>`. Remove the folder afterwards.
 
 - Limits: `FILES_MAX_BYTES` (one file, 10 MB when empty) and `FILES_QUOTA_BYTES` (one account, 500 MB when empty) in `.env`.
@@ -134,7 +135,7 @@ Once per server:
 - Only the copy off the server is encrypted. With a remote and no `BACKUP_AGE_RECIPIENT` the dump is copied as it is, with a warning. Copies made before you set the key stay unencrypted at the remote: delete them there.
 - Daily dumps are `backups/<timestamp>.daily.dump`; the last `BACKUP_KEEP_DAILY` (14) are kept, apart from those of deploys. The disk holds up to `BACKUP_KEEP` + `BACKUP_KEEP_DAILY` dumps.
 - `deploy.sh` warns when the last daily backup is more than 26 hours old, or when a server other than `dev` never had one. In weeks without a deploy nothing would tell you: set `BACKUP_PING_URL` to the URL of a check at healthchecks.io or a similar service, which alerts when the call does not come.
-- Nothing is ever deleted at the remote. Set a retention (lifecycle) rule there, and if it can, give the server a key that may only write, so that someone who takes over the server cannot remove the copies. Run `bash scripts/backup.sh daily` after restricting the key: some stores also need rights to look up a file (with rclone and S3, see `no_check_bucket`).
+- Nothing is ever deleted at the remote. Set a retention (lifecycle) rule there{{#if storageModule}} **for the dumps only, never for `files/`**: a file is copied once, so a rule that expired it would lose it without any warning{{/if}}, and if it can, give the server a key that may only write, so that someone who takes over the server cannot remove the copies. Run `bash scripts/backup.sh daily` after restricting the key: some stores also need rights to look up a file (with rclone and S3, see `no_check_bucket`).
 - If you already run `backup.sh` from your own cron job, replace it with this one: dumps of a plain run are counted together with those of deploys.
 - To restore from a copy: decrypt it on your computer, copy the `.dump` into `backups/` on the server, then `bash scripts/db-role.sh restore backups/<file>.dump`.
 

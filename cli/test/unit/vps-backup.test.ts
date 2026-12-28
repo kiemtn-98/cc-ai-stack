@@ -26,7 +26,7 @@ const STUBS: Record<string, string> = {
   docker: `echo "docker $*" >> "$CALLS"
 if [ -n "\${FAIL:-}" ] && [[ "$*" == *"\${FAIL}"* ]]; then exit 1; fi
 if [[ "$*" == *"select key from files"* ]]; then [ -z "\${KEYS:-}" ] || printf '%s\\n' $KEYS; exit 0; fi
-if [[ "$*" == *"select 1 from files"* ]]; then printf '%s' "\${ROW:-}"; exit 0; fi
+if [[ "$*" == *"select 1 from files"* ]]; then [ -z "\${FAIL_ROW:-}" ] || exit 1; printf '%s' "\${ROW:-}"; exit 0; fi
 if [[ "$*" == *" cp api:/"* ]]; then echo content > "\${!#}"; exit 0; fi
 if [[ "$*" == *pg_dump* ]]; then echo "PGDMP fake"; fi
 if [[ "$*" == *psql* ]]; then cat > /dev/null; fi
@@ -490,14 +490,27 @@ describe('vps backup: the uploaded files', () => {
   });
 
   it('[ST-11] fails, and holds the ping back, when the copy does not arrive', async () => {
-    const { run, log, state } = await setup([...settings, 'BACKUP_PING_URL=https://ping.example'], { storage: true });
+    const { run, state } = await setup([...settings, 'BACKUP_PING_URL=https://ping.example'], { storage: true });
     const result = run('backup-files.sh', [], { KEYS, FAIL_COPY: '1' });
     expect(result.status).not.toBe(0);
     expect(result.stdout).toContain('0 copied, 2 failed');
     expect(state('files-copied')).not.toContain(one);
-    // The dump itself cannot be copied either here: the run ends before the ping.
-    expect(run('backup.sh', ['daily'], { KEYS, FAIL_COPY: '1' }).status).not.toBe(0);
+  });
+
+  it('[ST-11] keeps the ping back when only the files fail, after a good dump', async () => {
+    const { run, log, state } = await setup([...settings, 'BACKUP_PING_URL=https://ping.example'], { storage: true });
+    const result = run('backup.sh', ['daily'], { KEYS: one, FAIL: ' cp api:', ROW: '1' });
+    expect(result.status).not.toBe(0);
+    expect(result.stdout).toContain('backup: backups/');
+    expect(state('last-daily')).toBeNull();
     expect(log()).not.toContain('curl ');
+  });
+
+  it('[ST-11] does not take a database that stops answering for a deleted file', async () => {
+    const { run } = await setup(settings, { storage: true });
+    const result = run('backup-files.sh', [], { KEYS: one, FAIL: ' cp api:', FAIL_ROW: '1' });
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('cannot ask the database');
   });
 
   it('[ST-11] counts a file it cannot read, unless it was deleted meanwhile', async () => {
@@ -535,6 +548,8 @@ describe('vps backup: the uploaded files', () => {
     expect(log()).toContain(`cp ${join(from, one)} api:/data/files/${one}`);
     expect(mode(join(from, one))).toBe(0o644);
     expect(run('restore-files.sh', ['nowhere']).status).not.toBe(0);
+    writeFileSync(join(from, `${two}.age`), 'x');
+    expect(run('restore-files.sh', ['decrypted']).stderr).toContain('still holds encrypted files');
     mkdirSync(join(root, 'empty'));
     expect(run('restore-files.sh', ['empty']).stderr).toContain('no file to restore');
   });
