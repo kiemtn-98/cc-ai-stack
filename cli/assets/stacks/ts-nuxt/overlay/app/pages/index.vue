@@ -1,7 +1,11 @@
 <script setup lang="ts">
+import FilesPanel from '../../src/files/FilesPanel.vue';
 import ItemsPanel from '../../src/items/ItemsPanel.vue';
 </script>
 
 <template>
-  <ItemsPanel />
+  <div>
+    <ItemsPanel />
+    <FilesPanel />
+  </div>
 </template>

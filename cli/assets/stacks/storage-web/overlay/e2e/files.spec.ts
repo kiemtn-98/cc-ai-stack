@@ -1,13 +1,20 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test } from './fixtures';
+import { expect, test, type Page } from './fixtures';
 
 // The first bytes of a PDF and something after them.
 const pdf = Buffer.concat([Buffer.from('%PDF-1.7\n'), Buffer.from(Array.from({ length: 2000 }, (_, i) => i % 256))]);
 
+// A server-rendered page shows the field before it works: it is enabled once the screen runs.
+async function choose(page: Page, file: { name: string; mimeType: string; buffer: Buffer }) {
+  const input = page.locator('input[type="file"]');
+  await expect(input).toBeEnabled();
+  await input.setInputFiles(file);
+}
+
 test('[ST-01] uploads a file, downloads the same bytes and deletes it', async ({ page }) => {
   const name = `report-${Date.now()}.pdf`;
   await page.goto('/');
-  await page.locator('input[type="file"]').setInputFiles({ name, mimeType: 'application/pdf', buffer: pdf });
+  await choose(page, { name, mimeType: 'application/pdf', buffer: pdf });
   const row = page.getByRole('listitem').filter({ hasText: name });
   await expect(row).toBeVisible();
 
@@ -22,7 +29,7 @@ test('[ST-01] uploads a file, downloads the same bytes and deletes it', async ({
 
 test('[ST-04] refuses a page named like a picture', async ({ page }) => {
   await page.goto('/');
-  await page.locator('input[type="file"]').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from('<html></html>') });
+  await choose(page, { name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from('<html></html>') });
   // Inside the section: Next.js has an alert of its own, which announces page changes.
   await expect(page.locator('section[aria-labelledby="files-title"]').getByRole('alert')).toBeVisible();
 });
@@ -44,7 +51,7 @@ test('keeps a long name readable on a narrow screen', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto('/');
   const name = `a very long name of a report that has to wrap ${Date.now()}.pdf`;
-  await page.locator('input[type="file"]').setInputFiles({ name, mimeType: 'application/pdf', buffer: pdf });
+  await choose(page, { name, mimeType: 'application/pdf', buffer: pdf });
   // The name takes a line of its own here, instead of a narrow column next to the buttons.
   const box = await page.getByText(name).boundingBox();
   expect(box!.width).toBeGreaterThan(200);

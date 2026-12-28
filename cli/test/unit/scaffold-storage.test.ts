@@ -27,24 +27,28 @@ function templates(manifest: Manifest) {
 }
 
 describe('the storage module', () => {
-  it.each(['nest-next-pg', 'nest-react-pg'])('is built for %s with local-volume, after the sign-in', (name) => {
+  it.each(['nest-next-pg', 'nest-react-pg', 'nest-vue-pg', 'nest-nuxt-pg'])('is built for %s with local-volume, after the sign-in', (name) => {
     const plan = planOf(local(name));
     expect(plan.built).toEqual(['auth', 'storage']);
     expect(plan.packs.indexOf('storage-nestjs')).toBeGreaterThan(plan.packs.indexOf('auth-nestjs'));
-    expect(plan.packs).toEqual(expect.arrayContaining(['storage-web', 'storage-web-react']));
+    expect(plan.packs).toEqual(expect.arrayContaining(['storage-web', name.match(/vue|nuxt/) ? 'storage-web-vue' : 'storage-web-react']));
     expect(plan.later.join()).not.toContain('data.storage');
   });
 
   it.each([
     ['no sign-in', local('nest-react-pg', (m) => void (m.auth = 'none'))],
     ['a backend without a pack', local('gin-next-pg')],
-    ['a web app without a pack', local('nest-vue-pg')],
     ['a target whose disk does not last', local('nest-react-pg', (m) => { m.infra.target = 'aws-ecs'; m.infra.iac = 'terraform'; })],
     ['another storage', preset('nest-react-pg', (m) => void (m.data.storage = 's3'))],
   ])('is not built with %s, and says so', (_, manifest) => {
     const plan = planOf(manifest);
     expect(plan.built).not.toContain('storage');
     expect(plan.later.join()).toContain('data.storage');
+  });
+
+  // A template with a comment alone fails the lint of every project without uploads.
+  it.each(['nest-vue-pg', 'nest-nuxt-pg'])('keeps an element in the empty panel of %s', (name) => {
+    expect(templates(preset(name)).read('apps/web/src/files/FilesPanel.vue')).toMatch(/<template>[^]*<slot \/>[^]*<\/template>/);
   });
 
   it('[ST-14] leaves no trace in a project without storage', () => {

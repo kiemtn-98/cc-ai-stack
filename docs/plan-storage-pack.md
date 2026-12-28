@@ -143,3 +143,13 @@ Web: ô chọn file, tiến trình, danh sách, tải về, xoá có hỏi lại
 **Vận hành:** thêm tuỳ chọn `FILES_MAX_BYTES`, `FILES_QUOTA_BYTES` trong `.env`; có migration `20260103000000_files`; **file chưa được backup** (PR 3).
 
 **Chưa test:** `docker compose up` đầy đủ với volume `files-data`, deploy VPS thật, đứt kết nối giữa chừng và đĩa đầy thật.
+
+### PR 2a: Vue và Nuxt (2026-12-28)
+
+PR 2 tách đôi: phần web Vue/Nuxt làm trước; FastAPI, Spring, Gin làm ở PR 2b.
+
+**Đã làm:** pack `storage-web-vue`, chỗ nối `files/FilesPanel.vue`, 2 dòng ma trận `scaffold-e2e`. Test trình duyệt đợi input được bật (trang Nuxt hiện trước khi chạy được).
+
+**Test:** CLI 1989/1989; project sinh ra `nest-vue-pg` và `nest-nuxt-pg`: lint, typecheck, unit, build đạt; trình duyệt 26 và 27 pass, 3 bỏ qua.
+
+**Chưa test:** không chạy riêng vòng Claude in Chrome và Playwright MCP cho giao diện Vue; chỉ có test trình duyệt tự động (gồm màn 360 px).
