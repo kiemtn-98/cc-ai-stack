@@ -7,6 +7,7 @@ import { dependencyBotFiles } from '../render/github';
 import { listFiles } from '../scaffold/overlay';
 import { planScaffold } from '../scaffold/plan';
 import { BACKENDS, MOBILES, WEBS } from '../scaffold/stacks';
+import { missingSeam, ownLibraries } from './i18n';
 import { alembicHeads } from './migrations';
 
 export const MODULES: Record<string, readonly string[]> = {
@@ -17,6 +18,7 @@ export const MODULES: Record<string, readonly string[]> = {
   'dependency-bot': IDS.dependencyBot,
   auth: ['self-jwt'],
   slots: [],
+  i18n: ['vi'],
 };
 
 export const usage = (): string[] =>
@@ -36,7 +38,7 @@ export type Change =
       /** The modules built into the code once this one is added. */
       built: string[];
       /** The one field to write into project.yaml; none when the manifest already says it. */
-      edit?: { path: string[]; value: string; append?: boolean; /** Fields written together with it. */ also?: { path: string[]; value: string }[] };
+      edit?: { path: string[]; value: unknown; append?: boolean; /** Fields written together with it. */ also?: { path: string[]; value: string }[] };
     };
 
 const refused = (key: string, values?: Record<string, string>): Change => ({ kind: 'refused', key, values });
@@ -126,12 +128,35 @@ function authChange(project: Project): Change {
   return heads.length > 1 ? refused('add.migrationHeads', { heads: heads.join(', ') }) : result;
 }
 
+/** A second language next to English, which stays the default: the addresses and texts there are now are English. */
+function i18nChange(project: Project, id: 'vi'): Change {
+  const { manifest, root, built } = project;
+  const locales = manifest.i18n?.locales ?? [];
+  if (locales.includes(id)) return { kind: 'already' };
+  if (locales.some((locale) => locale !== 'en')) return refused('add.taken', { field: 'i18n.locales', value: locales.join(', ') });
+  const i18n: Manifest['i18n'] = { locales: ['en', id], defaultLocale: 'en' };
+  const result = codeChange(project, {
+    kind: 'change',
+    slug: `i18n-${id}`,
+    manifest: { ...structuredClone(manifest), i18n },
+    built,
+    edit: { path: ['i18n'], value: i18n },
+  });
+  if (result.kind !== 'change') return result;
+  if (manifest.frontend.framework === 'nextjs') return refused('add.i18nNextjs');
+  const missing = missingSeam(root, manifest);
+  if (missing.length) return refused('add.i18nSeam', { files: missing.join(', ') });
+  const own = ownLibraries(root, manifest);
+  return own.length ? refused('add.i18nOwn', { found: own.join(', ') }) : result;
+}
+
 /** `id` has been checked against MODULES. */
 export function moduleChange(name: string, id: string, project: Project): Change {
   const { manifest, root } = project;
   const { workflow, infra, ai } = manifest;
 
   if (name === 'auth') return authChange(project);
+  if (name === 'i18n') return i18nChange(project, id as 'vi');
 
   // Ports and databases per worktree: files only, the manifest does not change.
   if (name === 'slots') {

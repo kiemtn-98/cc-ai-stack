@@ -69,7 +69,7 @@ Cần git repo có working tree sạch; `adopt` commit trên nhánh riêng và k
 ```bash
 npx cc-ai-stack@latest update --dry-run      # bản mới của CI, script deploy và các file tool quản lý
 npx cc-ai-stack@latest add                   # liệt kê các module
-npx cc-ai-stack@latest add auth self-jwt     # hoặc: add sentry | add mobile expo | add agent codex | add dependency-bot renovate | add deploy aws-ecs
+npx cc-ai-stack@latest add auth self-jwt     # hoặc: add sentry | add mobile expo | add agent codex | add dependency-bot renovate | add deploy aws-ecs | add i18n vi
 ```
 
 Cả hai cần working tree git sạch, làm trên nhánh riêng, ghép chỗ bạn đã sửa (để dấu xung đột và exit code `2`
@@ -105,6 +105,8 @@ Khi đó `scaffold` và `update` ghi `deploy.yml` không có tag `v*`, lựa ch�
 
 Với `auth: self-jwt` (mặc định của mọi preset) `scaffold` dựng sẵn đăng nhập, và `add auth self-jwt` thêm vào dự án đã scaffold mà chưa có: đăng ký, đăng nhập, làm mới phiên, đăng xuất trên NestJS, FastAPI, Spring Boot và Gin; màn hình cho Next.js, React, Vue, Nuxt và Expo; mật khẩu băm Argon2id, cookie HttpOnly (app gửi Bearer token), giới hạn số lần thử và test trình duyệt tự đăng nhập. API không khởi động khi thiếu `JWT_SECRET`: trên VPS thêm vào `.env` trước lần deploy đầu; trên AWS Terraform tạo sẵn, nên `apply` trước bản phát hành đầu. `add` từ chối dự án đã tự làm xác thực hoặc được scaffold bằng 0.14.2 trở về trước. Chưa có: quên mật khẩu, xác minh email, OAuth, phân quyền theo vai trò, 2FA. Giới hạn số lần thử nằm trong bộ nhớ của một tiến trình API.
 
+`add i18n vi` thêm tiếng Việt cạnh tiếng Anh vào dự án React, Vue hoặc Nuxt đã scaffold (kèm app Expo nếu có); Next.js chưa hỗ trợ. Tiếng Anh vẫn là mặc định nên địa chỉ không đổi. Khoá bạn tự thêm vào `en.json` được chép sang `vi.json` bằng tiếng Anh và liệt kê để bạn dịch; chữ viết thẳng trong màn của bạn được giữ nguyên.
+
 ### Màn hình của app Expo
 
 App có bộ component riêng (`src/components/ui`, viết bằng `StyleSheet`), màu sáng và tối trong `src/theme.ts`, màn lỗi, màn 404 và hàm `api()` giới hạn 15 giây. Khi `frontend.forms` khác `none` (kể cả khi web là Vue hay Nuxt), form dùng React Hook Form với zod và cùng schema với web; bundle Android tăng khoảng 0,9 MB (chưa nén). Skill `ui` dùng được cho các màn này. Chưa chạy trên thiết bị hay máy ảo.
@@ -139,7 +141,7 @@ App có bộ component riêng (`src/components/ui`, viết bằng `StyleSheet`),
 | `scaffold [--dry-run]` | Sinh base code cho stack khuyên dùng bằng generator đã ghim version và overlay đã kiểm thử |
 | `backlog sync [--apply] [--repo owner/name]` | Tạo label, milestone và issue trên GitHub từ `docs/backlog.md` đã duyệt. Mặc định chạy thử; ghi số issue ngược vào file nên chạy lần hai không tạo trùng |
 | `doctor` | Kiểm tra công cụ và đăng nhập cần thiết |
-| `add [module] [id]` | Thêm đăng nhập, Sentry, app Expo, agent khác, dependency bot, target AWS hoặc slot cổng vào dự án đã có; không có module thì liệt kê. Cờ: `--dir`, `--dry-run`, `--yes`, `--no-branch` |
+| `add [module] [id]` | Thêm đăng nhập, Sentry, app Expo, agent khác, dependency bot, target AWS, slot cổng hoặc tiếng Việt vào dự án đã có; không có module thì liệt kê. Cờ: `--dir`, `--dry-run`, `--yes`, `--no-branch` |
 | `update [dir]` | Đưa file do tool quản lý lên version này, giữ chỗ bạn đã sửa. Cờ: `--dry-run`, `--yes`, `--no-branch` |
 | `worktree <new\|adopt\|list\|remove> [tên]` | Chạy nhiều phiên cùng lúc, mỗi phiên một git worktree có cổng và database riêng (xem [Chạy song song](#chạy-song-song)). Cờ: `--from`, `--branch`, `--force`, `--yes` |
 | `statusline <install\|uninstall\|status>` | Hiện bước hiện tại và model gợi ý trên thanh trạng thái Claude Code (xem [Statusline](#statusline)). Cờ: `--project`, `--force`, `--dry-run`, `--yes` |

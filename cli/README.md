@@ -105,7 +105,7 @@ Your files are only extended with a marked block or new JSON entries, never over
 ```bash
 npx cc-ai-stack@latest update --dry-run     # newer versions of the files this tool manages
 npx cc-ai-stack@latest add                  # list the modules
-npx cc-ai-stack@latest add auth self-jwt    # or: add sentry | add mobile expo | add agent codex | add dependency-bot renovate | add deploy aws-ecs
+npx cc-ai-stack@latest add auth self-jwt    # or: add sentry | add mobile expo | add agent codex | add dependency-bot renovate | add deploy aws-ecs | add i18n vi
 npx cc-ai-stack@latest add slots            # then: worktree new <name>, one git worktree per session with its own ports and databases
 ```
 
