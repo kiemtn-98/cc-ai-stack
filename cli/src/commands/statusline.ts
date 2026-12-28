@@ -35,8 +35,11 @@ type Scope = {
 };
 type State = { version: 1; scopes: Record<string, Scope> };
 
-/** A command containing this marker was written by this tool. */
-const MARKER = 'cc-ai-stack/statusline/';
+/** The two commands this tool writes (see commandFor). A command of the user that wraps or extends one of them is theirs. */
+const OURS = [
+  /^sh "[^"]*cc-ai-stack\/statusline\/hooks\/scripts\/run\.sh" \.\.\/\.\.\/statusline\/statusline\.mjs$/,
+  /^node "[^"]*cc-ai-stack\/statusline\/statusline\/statusline\.mjs"$/,
+];
 const ENTRY = '../../statusline/statusline.mjs';
 
 const paths = (home: string) => {
@@ -48,7 +51,10 @@ const commandFor = (root: string, platform: NodeJS.Platform): string =>
   // Windows has no sh: run Node directly, so the search for node that run.sh does is skipped there.
   platform === 'win32' ? `node "${join(root, 'statusline', 'statusline.mjs')}"` : `sh "${join(root, 'hooks', 'scripts', 'run.sh')}" ${ENTRY}`;
 
-const isOurs = (value: unknown): boolean => typeof (value as StatusLine | undefined)?.command === 'string' && (value as StatusLine).command!.replaceAll('\\', '/').includes(MARKER);
+const isOurs = (value: unknown): boolean => {
+  const command = (value as StatusLine | undefined)?.command;
+  return typeof command === 'string' && OURS.some((pattern) => pattern.test(command.replaceAll('\\', '/')));
+};
 
 type Settings = { object: Record<string, unknown>; indent: string; newline: boolean; text: string | undefined };
 
