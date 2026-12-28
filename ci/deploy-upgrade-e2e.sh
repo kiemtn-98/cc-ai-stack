@@ -19,7 +19,7 @@ deploy() { bash scripts/ci-deploy.sh dev "$1"; }
 push() {
   local app
   for app in api web; do
-    docker build -q --label "e2e.tag=$1" -f "apps/$app/Dockerfile" -t "localhost:$registry_port/app-$app:$1" . > /dev/null
+    retry 3 docker build -q --label "e2e.tag=$1" -f "apps/$app/Dockerfile" -t "localhost:$registry_port/app-$app:$1" . > /dev/null
     docker push -q "localhost:$registry_port/app-$app:$1" > /dev/null
   done
 }

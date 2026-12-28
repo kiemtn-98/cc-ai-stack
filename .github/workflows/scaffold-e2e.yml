@@ -667,7 +667,7 @@ jobs:
           if-no-files-found: ignore
 
   report:
-    needs: [scaffold, deploy, upgrade, deploy-upgrade, expo-versions]
+    needs: [scaffold, parallel, terraform, upgrade, expo-versions, deploy, deploy-upgrade]
     # Only the nightly run files an issue; pull requests already show the failure.
     if: failure() && github.event_name == 'schedule'
     runs-on: ubuntu-latest

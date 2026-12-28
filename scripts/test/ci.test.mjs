@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -41,7 +41,7 @@ test('[C-NX-07] the nightly run checks the Expo versions in its own job and repo
   const job = workflow.match(/^ {2}expo-versions:\n(?:(?: {4}.*)?\n)+/m)?.[0] ?? '';
   assert.match(job, /if: github\.event_name != 'pull_request'/);
   assert.match(job, /expo install --check/);
-  assert.match(workflow, /needs: \[scaffold, deploy, upgrade, deploy-upgrade, expo-versions\]/);
+  assert.match(workflow, /needs: \[[^\]]*\bexpo-versions\b[^\]]*\]/);
 });
 
 // Runs "browser_tests" from the script with a fake pnpm that exits with `status`, after writing a page snapshot
@@ -96,4 +96,104 @@ test('[C-E2E-05] a network that never settles holds the run for a minute at most
 
 test('[C-E2E-06] the browser tests of the containers start after the network has settled', () => {
   assert.match(read('ci/exercise-project.sh'), /^docker compose up [^\n]+\n(?:[^\n]*\n){0,3}?settle_network\nE2E_BASE_URL=\S+ browser_tests$/m);
+});
+
+// Runs "pull_image" with a fake docker. "failures" says how often a pull of each image fails before it passes.
+function pullImage(image, { present = false, failures = {} } = {}) {
+  const dir = mkdtempSync(join(tmpdir(), 'pull-'));
+  const fails = Object.entries(failures)
+    .map(([name, times]) => `'${name}') [ "$(grep -cxF 'pull -q ${name}' calls)" -gt ${times} ] ;;`)
+    .join(' ');
+  const script = `set -euo pipefail
+    . "$1"
+    docker() {
+      echo "$*" >> calls
+      case $1 in
+        image) return ${present ? 0 : 1} ;;
+        pull) case $3 in ${fails} *) return 0 ;; esac ;;
+      esac
+    }
+    pull_image '${image}'`;
+  const { status } = spawnSync('bash', ['-c', script, 'bash', RETRY], { cwd: dir, env: { ...process.env, RETRY_DELAY: '0' } });
+  return { ok: status === 0, calls: readFileSync(join(dir, 'calls'), 'utf8').trim().split('\n').slice(1) };
+}
+
+const HUB = 'postgres:17-alpine';
+const ECR = `public.ecr.aws/docker/library/${HUB}`;
+const pulls = (image, times) => Array(times).fill(`pull -q ${image}`);
+
+test('[CR-01] an image that is here is not pulled', () => {
+  assert.deepEqual(pullImage(HUB, { present: true }), { ok: true, calls: [] });
+});
+
+test('[CR-02] a pull that fails twice passes without the other registry', () => {
+  assert.deepEqual(pullImage(HUB, { failures: { [HUB]: 2 } }), { ok: true, calls: pulls(HUB, 3) });
+});
+
+test('[CR-03] an official image comes from public.ecr.aws when Docker Hub keeps failing', () => {
+  assert.deepEqual(pullImage(HUB, { failures: { [HUB]: 9 } }), {
+    ok: true,
+    calls: [...pulls(HUB, 3), ...pulls(ECR, 1), `tag ${ECR} ${HUB}`],
+  });
+});
+
+test('[CR-04] an image of public.ecr.aws comes from Docker Hub when that registry keeps failing', () => {
+  assert.deepEqual(pullImage(ECR, { failures: { [ECR]: 9 } }), {
+    ok: true,
+    calls: [...pulls(ECR, 3), ...pulls(HUB, 1), `tag ${HUB} ${ECR}`],
+  });
+});
+
+test('[CR-05] an image that is not official has no other registry', () => {
+  const image = 'rhysd/actionlint:1.7.7';
+  assert.deepEqual(pullImage(image, { failures: { [image]: 9 } }), { ok: false, calls: pulls(image, 3) });
+});
+
+test('[CR-06] the step fails when both registries fail', () => {
+  assert.deepEqual(pullImage(HUB, { failures: { [HUB]: 9, [ECR]: 9 } }), { ok: false, calls: [...pulls(HUB, 3), ...pulls(ECR, 3)] });
+});
+
+const ciScripts = [
+  ...readdirSync(new URL('../../ci/', import.meta.url)).filter((name) => name.endsWith('.sh')).map((name) => `ci/${name}`),
+  'ci/fake-vps/lib.sh',
+];
+// Built by the scripts themselves, so no registry holds it.
+const LOCAL_IMAGES = ['cc-e2e-vps'];
+// One line for each command, comments dropped.
+const commands = (path) => read(path).replace(/\\\n\s*/g, ' ').split('\n').filter((line) => !/^\s*#/.test(line));
+
+test('[CR-07] every image a CI script runs is pulled with retries first', () => {
+  const unprotected = [];
+  let found = 0;
+  for (const path of ciScripts) {
+    const pulled = [];
+    for (const command of commands(path)) {
+      const pull = command.match(/^\s*pull_image (\S+)$/);
+      if (pull) pulled.push(pull[1]);
+      const needsDatabase = /\bpnpm db:up\b/.test(command);
+      if (!needsDatabase && !/\bdocker run\b/.test(command)) continue;
+      found++;
+      if (needsDatabase ? pulled.includes(HUB) : [...pulled, ...LOCAL_IMAGES].some((image) => command.split(' ').includes(image))) continue;
+      unprotected.push(`${path}: ${command.trim()}`);
+    }
+  }
+  assert.ok(found >= 7, `only ${found} commands found`);
+  assert.deepEqual(unprotected, []);
+});
+
+test('[CR-08] the containers start from the images just built, and a failing start is not retried', () => {
+  const up = commands('ci/exercise-project.sh').filter((line) => /docker compose up /.test(line));
+  assert.deepEqual(up, ['docker compose up -d --wait']);
+});
+
+test('[CR-09] the nightly report waits for every job', () => {
+  const workflow = read('.github/workflows/scaffold-e2e.yml');
+  const jobs = [...workflow.slice(workflow.indexOf('\njobs:\n')).matchAll(/^ {2}([\w-]+):$/gm)].map((match) => match[1]);
+  const needs = workflow.match(/^ {4}needs: \[(.*)\]$/m)[1].split(', ');
+  assert.deepEqual(needs.toSorted(), jobs.filter((job) => job !== 'report').toSorted());
+});
+
+test('[CR-10] the CI pulls the database image that a new project runs', () => {
+  const compose = read('cli/assets/stacks/infra-vps-compose/overlay/docker-compose.yml');
+  assert.deepEqual([...new Set([...compose.matchAll(/image: (\S+)/g)].map((match) => match[1]))], [HUB]);
 });

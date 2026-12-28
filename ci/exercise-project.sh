@@ -26,7 +26,7 @@ mkdir "$record/.claude-stack"
 cp .claude-stack/managed.json "$record/.claude-stack/"
 if [ -f .gitleaks.toml ]; then cp .gitleaks.toml "$record/"; fi
 chmod -R a+rX "$record"
-retry 3 docker pull -q zricethezav/gitleaks:v8.24.3
+pull_image zricethezav/gitleaks:v8.24.3
 docker run --rm -v "$record:/repo:ro" -w /repo zricethezav/gitleaks:v8.24.3 detect --source . --no-git --redact --no-banner -v
 rm -rf "$record"
 cp .env.example .env
@@ -56,15 +56,17 @@ if [ -d apps/mobile ]; then
   # Expo publishes new patch versions at any time, which says nothing about the change under test.
   # The "expo-versions" job of scaffold-e2e reports outdated pins.
   EXPO_DOCTOR_SKIP_DEPENDENCY_VERSION_CHECK=1 pnpm --filter mobile run doctor
+  pull_image rhysd/actionlint:1.7.7
   docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.7 -color=false
 fi
+pull_image postgres:17-alpine
 pnpm db:up
 pnpm test:e2e
 retry 3 pnpm --filter web exec playwright install --with-deps chromium
 browser_tests
 # Only the image build is retried: it downloads from outside, while a failing start is a real failure.
 retry 3 docker compose build
-docker compose up -d --build --wait
+docker compose up -d --wait
 curl --fail --retry 20 --retry-all-errors --retry-delay 2 http://localhost:3000/api/health
 settle_network
 E2E_BASE_URL=http://localhost:3000 browser_tests

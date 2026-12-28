@@ -71,6 +71,8 @@ for w in one two; do
   (cd "$worktrees/$w" && pnpm install --no-frozen-lockfile)
 done
 
+# Once, before both worktrees start it.
+pull_image postgres:17-alpine
 both database pnpm db:up
 both api-tests pnpm test:e2e
 # One after the other: the second takes what it can from the cache the worktrees share.
