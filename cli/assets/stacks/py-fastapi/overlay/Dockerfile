@@ -14,7 +14,7 @@ ENV PATH=/app/apps/api/.venv/bin:$PATH PYTHONPATH=/app/apps/api/src PYTHONUNBUFF
 RUN adduser -D app
 # The virtual environment holds absolute paths, so it stays where it was built.
 WORKDIR /app/apps/api
-COPY --from=build /app/apps/api ./
+COPY --from=build /app/apps/api ./__STORAGE_DOCKERFILE__
 USER app
 EXPOSE 3001
 # Applies pending migrations, then starts. Suitable for a single instance.

@@ -83,6 +83,7 @@ jobs:
           - { name: nest-next-storage, preset: nest-next-pg, storage: local-volume }
           - { name: nest-vue-storage, preset: nest-vue-pg, storage: local-volume }
           - { name: nest-nuxt-storage, preset: nest-nuxt-pg, storage: local-volume }
+          - { name: fastapi-next-storage, preset: fastapi-next-pg, storage: local-volume }
           - { name: nest-react-storage-i18n, preset: nest-react-pg, storage: local-volume, i18n: vi }
           # AI-01: the second language added to a project that already has its code.
           - { name: nest-next-add-i18n, preset: nest-next-pg, add: i18n vi }

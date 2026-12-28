@@ -1,7 +1,7 @@
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app import auth_setup, health, items, observability
+from app import auth_setup, health, items, observability, storage_setup
 from app.config import get_settings
 from app.errors import register_error_handlers
 
@@ -18,6 +18,7 @@ def create_app() -> FastAPI:
     api.include_router(health.router)
     auth_setup.register(api)
     api.include_router(items.router, dependencies=auth_setup.protected())
+    storage_setup.register(api)
     app.include_router(api)
     return app
 
