@@ -87,8 +87,8 @@ export type BackendPack = {
 };
 
 export type WebPack = {
-  /** The screen part of realtime, on top of "realtime-web". */
-  realtime?: string;
+  /** The screen part of realtime, on top of "realtime-web", and how the list of items turns it on. */
+  realtime?: { pack: string; hook: string };
   /** The screens of the file uploads, on top of "storage-web". */
   storage?: string;
   /** Set when the web app has a tested sign-in screen. */
@@ -391,7 +391,7 @@ const VUE_AUTH: AuthPart = {
 export const WEBS: Record<string, WebPack> = {
   nextjs: {
     storage: 'storage-web-react',
-    realtime: 'realtime-web-react',
+    realtime: { pack: 'realtime-web-react', hook: '\n  useLiveItems();' },
     generator: {
       name: 'create-next-app',
       args: [
@@ -410,7 +410,7 @@ export const WEBS: Record<string, WebPack> = {
   },
   'react-vite': {
     storage: 'storage-web-react',
-    realtime: 'realtime-web-react',
+    realtime: { pack: 'realtime-web-react', hook: '\n  useLiveItems();' },
     generator: { name: 'create-vite', args: ['web', '--template', 'react-ts', '--eslint', '--no-immediate', '--no-interactive'] },
     pack: 'ts-react-vite',
     common: 'web-common',
@@ -423,6 +423,7 @@ export const WEBS: Record<string, WebPack> = {
   },
   'vue-vite': {
     storage: 'storage-web-vue',
+    realtime: { pack: 'realtime-web-vue', hook: '\nuseLiveItems(queryClient);' },
     // Without a router and a store; the pack drops the extra linter and the dev tools.
     generator: { name: 'create-vue', args: ['web', '--ts', '--eslint', '--vitest', '--bare'] },
     pack: 'ts-vue-vite',
@@ -437,6 +438,7 @@ export const WEBS: Record<string, WebPack> = {
   },
   nuxt: {
     storage: 'storage-web-vue',
+    realtime: { pack: 'realtime-web-vue', hook: '\nuseLiveItems(queryClient);' },
     // No extra modules: the pack adds what the tests and the lint need.
     generator: {
       name: 'create-nuxt',
