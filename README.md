@@ -69,7 +69,7 @@ It needs a git repository with a clean working tree, commits on its own branch a
 ```bash
 npx cc-ai-stack@latest update --dry-run      # newer CI, deploy scripts and other managed files
 npx cc-ai-stack@latest add                   # list the modules
-npx cc-ai-stack@latest add auth self-jwt     # or: add sentry | add mobile expo | add agent codex | add dependency-bot renovate | add deploy aws-ecs
+npx cc-ai-stack@latest add auth self-jwt     # or: add sentry | add mobile expo | add agent codex | add dependency-bot renovate | add deploy aws-ecs | add i18n vi
 ```
 
 Both need a clean git working tree, work on their own branch, merge your edits (conflict markers and exit code `2`
@@ -105,6 +105,8 @@ infra:
 
 With `auth: self-jwt` (the default of every preset) `scaffold` builds sign-in, and `add auth self-jwt` adds it to a scaffolded project that does not have it yet: register, sign in, refresh and sign out on NestJS, FastAPI, Spring Boot and Gin; screens for Next.js, React, Vue, Nuxt and Expo; Argon2id password hashes, HttpOnly cookies (an app sends a Bearer token), a limit on sign-in attempts and browser tests that sign in. The API does not start without `JWT_SECRET`: on a VPS add it to `.env` before the first deploy; on AWS Terraform makes it, so `apply` before the first release. `add` refuses a project that has its own authentication or was scaffolded by 0.14.2 or earlier. Not covered: password reset, email verification, OAuth, roles, two factors. The limit on attempts is kept in the memory of one API process.
 
+`add i18n vi` adds Vietnamese next to English to a scaffolded React, Vue or Nuxt project (with its Expo app, if any); not Next.js yet. English stays the default, so your addresses do not change. The keys you added to `en.json` are copied to `vi.json` in English and listed for you to translate; texts written directly in your screens stay as they are.
+
 ### Screens of the Expo app
 
 The app has a few components of its own (`src/components/ui`, plain `StyleSheet`), light and dark colors in `src/theme.ts`, an error screen, a 404 screen and `api()` with a 15 second limit. With `frontend.forms` other than `none` (also when the web app is Vue or Nuxt) its forms use React Hook Form with zod and the same schema as the web app; this adds about 0.9 MB (uncompressed) to the Android bundle. The `ui` skill covers these screens. Not run on a device or an emulator.
@@ -139,7 +141,7 @@ The app has a few components of its own (`src/components/ui`, plain `StyleSheet`
 | `scaffold [--dry-run]` | Generate the base code for a recommended stack with pinned generators and tested overlays |
 | `backlog sync [--apply] [--repo owner/name]` | Create labels, milestones and issues on GitHub from the approved `docs/backlog.md`. Dry run by default; writes the issue numbers back, so a second run creates nothing |
 | `doctor` | Check required tools and logins |
-| `add [module] [id]` | Add sign-in, Sentry, an Expo app, another agent, a dependency bot, the AWS target or port slots to an existing project; without a module, list them. Flags: `--dir`, `--dry-run`, `--yes`, `--no-branch` |
+| `add [module] [id]` | Add sign-in, Sentry, an Expo app, another agent, a dependency bot, the AWS target, port slots or Vietnamese to an existing project; without a module, list them. Flags: `--dir`, `--dry-run`, `--yes`, `--no-branch` |
 | `update [dir]` | Bring the files this tool manages up to this version, keeping your edits. Flags: `--dry-run`, `--yes`, `--no-branch` |
 | `worktree <new\|adopt\|list\|remove> [name]` | Run several sessions at once, each in a git worktree with its own ports and databases (see [Parallel sessions](#parallel-sessions)). Flags: `--from`, `--branch`, `--force`, `--yes` |
 | `statusline <install\|uninstall\|status>` | Show the current step and suggested model in the Claude Code status bar (see [Status line](#status-line)). Flags: `--project`, `--force`, `--dry-run`, `--yes` |

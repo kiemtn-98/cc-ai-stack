@@ -30,6 +30,7 @@ function followUp(input: AddInput): { commands: string[]; variables: string[] } 
     return { commands: ['pnpm install', ...postSteps(scaffold), 'pnpm db:up', migrate], variables: [] };
   }
   const [field, key] = input.edit?.path ?? [];
+  if (field === 'i18n') return { commands: ['pnpm install'], variables: [] };
   // Deploying to AWS adds files only: Terraform is applied by a person, following docs/runbook-deploy.md.
   if (key === 'target' || (field !== 'infra' && field !== 'mobile')) return { commands: [], variables: [] };
   const commands = ['pnpm install', ...postSteps(scaffold)];
@@ -116,6 +117,7 @@ export async function add(options: AddOptions, generate: Generate = execGenerate
   const { commands, variables } = followUp(input);
   if (variables.length) console.log(t('add.variables', { names: variables.join(', ') }));
   if (name === 'agent' && id === 'codex') console.log(t('doctor.codexHook'));
+  if (name === 'i18n') console.log(t('add.i18nTexts'));
   if (result.built.includes('auth') && !built.includes('auth')) console.log(t(input.to.infra.target === 'aws-ecs' ? 'add.authNextAws' : 'add.authNext'));
   console.log(`\n${addNextStep(lang, { dir: options.dir, branch, conflicts, commands })}`);
   return conflicts ? 2 : 0;

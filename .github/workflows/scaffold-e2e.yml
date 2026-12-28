@@ -79,6 +79,9 @@ jobs:
           - { name: nest-nuxt-i18n, preset: nest-nuxt-pg, i18n: vi }
           # I18N-23: the language pack of the mobile app, next to Sentry.
           - { name: nest-next-expo-i18n-sentry, preset: nest-next-expo-pg, observability: sentry, i18n: vi }
+          # AI-01: the second language added to a project that already has its code.
+          - { name: nest-react-add-i18n, preset: nest-react-pg, add: i18n vi }
+          - { name: nest-nuxt-add-i18n, preset: nest-nuxt-pg, add: i18n vi }
           # I18N-14: Vietnamese alone, with no switcher and no prefix.
           - { name: nest-next-i18n-vi-only, preset: nest-next-pg, i18n: vi, locales: vi }
     steps:
@@ -132,6 +135,7 @@ jobs:
           NOFORMS: ${{ matrix.noforms }}
           I18N: ${{ matrix.i18n }}
           LOCALES: ${{ matrix.locales }}
+          ADD: ${{ matrix.add }}
         run: |
           set -euo pipefail
           cli="$PWD/cli/dist/index.js"
@@ -177,6 +181,12 @@ jobs:
             node "$cli" scaffold
             if [ -n "$NOAUTH" ] && git grep --untracked -nE 'JWT_SECRET|AUTH_REGISTRATION|require_jwt_secret' -- . ':!.claude-stack'; then
               echo "a project without sign-in has a trace of it"; exit 1
+            fi
+            if [ -n "$ADD" ]; then
+              # "add" needs a committed tree. $ADD holds the module and its id.
+              [ -d .git ] || git init -q -b main
+              git add -A && git commit -qm scaffold
+              node "$cli" add $ADD --yes
             fi
             bash "$GITHUB_WORKSPACE/ci/exercise-project.sh" "$PWD"
           } 2>&1 | tee "$RUNNER_TEMP/scaffold.log"

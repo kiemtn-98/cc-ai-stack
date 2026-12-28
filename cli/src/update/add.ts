@@ -17,6 +17,7 @@ import { withCommands, type Generate } from '../scaffold/run';
 import { applyTemplates } from '../scaffold/templates';
 import { slotScript } from '../worktree/scripts';
 import type { Note } from './adopted';
+import { appsOf, matchMessages, messagesOf } from './i18n';
 import { placeMigration } from './migrations';
 import type { Change } from './modules';
 import { planUpdate, type Item, type UpdatePlan } from './plan';
@@ -77,8 +78,8 @@ async function planFiles(input: AddInput): Promise<UpdatePlan & { outdated: bool
   const { root, managed, from, to, code } = input;
   const previous = new Map(rendered(from, code, input.built).map((file) => [file.path, Buffer.from(file.content)]));
   const generated = addsMobile(input);
-  // These get their keys added by planMerges instead: the user writes in them too.
-  const merged = new Set(jsonPatches(input).keys());
+  // These get their keys added by planMerges instead: the user writes in them too. A new file is written whole.
+  const merged = new Set([...jsonPatches(input).keys()].filter((path) => readText(root, path) !== undefined));
   // Only the run that adds auth moves its migration; the project has it under that name from then on.
   const migration = input.nextBuilt.includes('auth') && !input.built.includes('auth') ? BACKENDS[to.backend.framework]?.auth?.migration : undefined;
   const files = rendered(to, code, input.nextBuilt);
@@ -141,7 +142,7 @@ function manifestItem(root: string, managed: Managed, { path, value, append, als
   const before = readText(root, MANIFEST_PATH)!;
   const document = parseDocument(before);
   if (append) document.addIn(path, value);
-  else document.setIn(path, value);
+  else document.setIn(path, typeof value === 'string' ? value : document.createNode(value));
   for (const field of also) document.setIn(field.path, field.value);
   return rewrite(managed, MANIFEST_PATH, before, String(document));
 }
@@ -187,7 +188,8 @@ function planMerges(input: AddInput, managed: Managed): { items: Item[]; notes: 
   // A pack names the file of every language; a project only has its own.
   const present = new Set(texts.size ? rendered(input.to, input.code, input.nextBuilt).map((file) => file.path) : []);
 
-  for (const [path, list] of [...packages, ...[...texts].filter(([path]) => present.has(path))]) {
+  // A file of texts that is not there yet is one of the files of the module, not something to add keys to.
+  for (const [path, list] of [...packages, ...[...texts].filter(([path]) => present.has(path) && readText(input.root, path) !== undefined)]) {
     const text = readText(input.root, path);
     if (text === undefined) {
       notes.push({ key: 'add.noPackage', values: { path, patch: JSON.stringify(list) } });
@@ -237,6 +239,37 @@ function planSlotScripts(input: AddInput, managed: Managed): { items: Item[]; no
   return { items, notes };
 }
 
+/**
+ * The messages of a new language come from the pack, which knows the texts of the template only. They are
+ * rebuilt on the English file of the project, so its own keys are there and the ones it dropped are not.
+ */
+function planTranslations(input: AddInput, items: Item[]): { items: Item[]; notes: Note[] } {
+  const notes: Note[] = [];
+  if (input.edit?.path[0] !== 'i18n') return { items, notes };
+  const locale = input.to.i18n!.locales.find((code) => !input.from.i18n?.locales.includes(code) && code !== 'en')!;
+  const result = appsOf(input.to).reduce((list, app) => {
+    const path = messagesOf(app, locale);
+    const source = messagesOf(app, 'en');
+    const added = list.find((item) => item.path === path && item.status === 'create');
+    if (!added) return list;
+    const english = list.find((item) => item.path === source)?.after?.toString() ?? readText(input.root, source)!;
+    let data: Parameters<typeof matchMessages>[0];
+    try {
+      data = JSON.parse(english) as typeof data;
+    } catch (error) {
+      throw new Error(`${source}: ${(error as Error).message}`, { cause: error });
+    }
+    const { messages, missing } = matchMessages(data, JSON.parse(added.after!.toString()) as typeof data);
+    if (missing.length) notes.push({ key: 'add.i18nTranslate', values: { path, keys: missing.join(', ') } });
+    const after = Buffer.from(`${JSON.stringify(messages, null, 2)}\n`);
+    return list.map((item) => (item === added ? { ...item, after } : item));
+  }, items);
+  // A project made before the app could choose its language has no button in the header.
+  const layout = readText(input.root, 'apps/mobile/src/app/_layout.tsx');
+  if (input.to.mobile === 'expo' && layout !== undefined && !layout.includes('languageOptions')) notes.push({ key: 'add.i18nHeader', values: {} });
+  return { items: result, notes };
+}
+
 export async function planAdd(input: AddInput): Promise<AddPlan> {
   const files = input.adopted ? await planAdopted(input) : { ...(await planFiles(input)), notes: [] };
   const managed = files.managed;
@@ -245,8 +278,9 @@ export async function planAdd(input: AddInput): Promise<AddPlan> {
   const scripts = planSlotScripts(input, managed);
   if (input.nextBuilt.length) managed.modules = input.nextBuilt;
   // The manifest goes last: a run that fails half way must not read as "already enabled" afterwards.
-  const items = [...files.items, ...merges.items, ...scripts.items, ...manifest];
-  return { items, managed, notes: [...files.notes, ...merges.notes, ...scripts.notes], outdated: files.outdated };
+  const translated = planTranslations(input, [...files.items, ...merges.items]);
+  const items = [...translated.items, ...scripts.items, ...manifest];
+  return { items, managed, notes: [...files.notes, ...merges.notes, ...scripts.notes, ...translated.notes], outdated: files.outdated };
 }
 
 /** Runs the mobile generator in a temporary directory and adds the new app to the plan. */

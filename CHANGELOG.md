@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- `add i18n vi`: adds Vietnamese next to English to a scaffolded React, Vue or Nuxt project and its Expo app. Your own keys are copied to `vi.json` in English and listed. Run `pnpm install` afterwards. Next.js is not supported yet.
 - Expo app with more than one language: a button in the header chooses "same as the device", Tiếng Việt or English, and keeps the choice (`@react-native-async-storage/async-storage`). `apps/mobile/src` is yours, so `update` does not add it to an existing app: copy `src/i18n/switcher.tsx`, `src/i18n/choice.ts`, the `useChoice` line of `src/i18n/index.ts`, the `language` texts and the two lines of `src/app/_layout.tsx` from a new project. **Not yet tried on a phone.**
 - Projects with `codex` or `cursor` among their agents get a command guard: `scripts/agent-guard/` with `.codex/hooks.json` or `.cursor/hooks.json`. It denies the commands the Claude Code guard denies or asks about (deleting volumes, resetting a database, discarding work, force pushing `main`), because these agents cannot be relied on to ask. `.env` commands are left alone. `update` adds the files to an existing project; your own `hooks.json` is not overwritten. In Codex, approve the hook once with `/hooks`. **Not yet tried with a real Codex or Cursor**; the Cursor format comes from third-party descriptions.
 - `detect` reads a Gradle version catalog (`gradle/libs.versions.toml`): the libraries, plugins and bundles that a build file uses count, in the module that uses them.

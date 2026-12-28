@@ -94,3 +94,11 @@ Cú pháp: `add i18n vi`. Ghi `i18n: { locales: [en, vi], defaultLocale: en }`; 
 **Chưa thử:** máy thật (MS-01, MS-02, MS-05). Cần bạn thử trên Android và iPhone: đổi ngôn ngữ, mở lại app, "Theo máy", nút trên header ở iOS 26, TalkBack/VoiceOver.
 
 **Lưu ý:** dự án đã sinh không tự có nút này (`apps/mobile/src` là của người dùng), xem `CHANGELOG.md`.
+
+## 10. Kết quả PR 2: `add i18n` cho Vite, Nuxt, Expo (2026-12-28)
+
+**Đã làm:** `add i18n vi` (`cli/src/update/i18n.ts`); từ chối dự án Next.js, `adopt`, thiếu chỗ nối, đã có thư viện dịch; `vi.json` dựng theo đúng khoá trong `en.json` của người dùng; hai dòng mới trong ma trận `scaffold-e2e`.
+
+**Test:** AI-02, AI-03, AI-04, AI-08 (unit). Dự án thật: React, Vue, Nuxt và app Expo đi kèm đều đạt lint, typecheck, test, build sau `add i18n`. E2E trình duyệt (AI-01) chạy trên CI của PR.
+
+**Lưu ý:** chạy `pnpm install` sau khi `add`; khoá được chép tiếng Anh cần dịch tay.
