@@ -55,7 +55,7 @@ const deployValues = (manifest: Manifest): Record<string, string> => {
 
 /** What the deploy runbook asks about prod. The templates have no "else", so both answers have a name. */
 // How the container of each backend is asked to remove leftover files.
-const FILES_CLEAN: Record<string, string> = { nestjs: 'node dist/storage/clean', fastapi: 'python -m app.storage.clean', gin: '/app/api clean-files' };
+const FILES_CLEAN: Record<string, string> = { nestjs: 'node dist/storage/clean', fastapi: 'python -m app.storage.clean', gin: '/app/api clean-files', 'spring-boot': 'java -jar app.jar --spring.profiles.active=clean-files' };
 
 const runbookFlags = (manifest: Manifest): Record<string, boolean> => {
   const prodByHand = manifest.infra.envs.includes('prod');

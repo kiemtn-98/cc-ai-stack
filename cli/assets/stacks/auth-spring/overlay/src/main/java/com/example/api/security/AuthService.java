@@ -23,7 +23,7 @@ import org.springframework.web.server.ResponseStatusException;
 class AuthService {
 
     /** Who is signed in. */
-    record Account(long id, String email) {}
+    record Account(long id, String email) implements SignedInAccount {}
 
     record Pair(String accessToken, String refreshToken) {}
 

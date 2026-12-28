@@ -251,6 +251,7 @@ export const BACKENDS: Record<string, BackendPack> = {
     },
   },
   'spring-boot': {
+    storage: 'storage-spring',
     language: 'java',
     orm: 'hibernate',
     unit: 'junit',

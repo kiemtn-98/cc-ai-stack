@@ -1,0 +1,4 @@
+# Removes leftover files and exits (see CleanFiles).
+spring:
+  main:
+    web-application-type: none

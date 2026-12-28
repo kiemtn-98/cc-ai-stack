@@ -149,6 +149,7 @@ describe('scaffold-e2e matrix: files', () => {
       ['nestjs', 'nuxt', true],
       ['fastapi', 'nextjs', true],
       ['gin', 'nextjs', true],
+      ['spring-boot', 'nextjs', true],
       ['nestjs', 'react-vite', true],
     ]);
   });

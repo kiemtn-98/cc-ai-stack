@@ -163,6 +163,7 @@ exports[`ownership of rendered files > the seed files of all stacks are the revi
   "apps/api/src/main/java/com/example/api/security/RefreshTokenRepository.java",
   "apps/api/src/main/java/com/example/api/security/Requests.java",
   "apps/api/src/main/java/com/example/api/security/SecurityConfig.java",
+  "apps/api/src/main/java/com/example/api/security/SignedInAccount.java",
   "apps/api/src/main/java/com/example/api/security/StrictText.java",
   "apps/api/src/main/java/com/example/api/security/Tokens.java",
   "apps/api/src/main/java/com/example/api/security/User.java",

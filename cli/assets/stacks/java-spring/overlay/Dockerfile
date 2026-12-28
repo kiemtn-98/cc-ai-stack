@@ -10,7 +10,7 @@ RUN sh ./mvnw -B -q -DskipTests package
 FROM eclipse-temurin:__TEMURIN_VERSION__-jre-alpine
 RUN adduser -D app
 WORKDIR /app
-COPY --from=build /app/apps/api/target/app.jar app.jar
+COPY --from=build /app/apps/api/target/app.jar app.jar__STORAGE_DOCKERFILE__
 USER app
 # Kept in the environment: the deploy files run their own "java" commands. The JVM prints one line about it,
 # the only one of the log that is not JSON.
