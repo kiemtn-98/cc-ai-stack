@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -135,6 +136,8 @@ func TestClosesAClientThatDoesNotRead(t *testing.T) {
 func TestStreamsTheChangesAndAHeartbeat(t *testing.T) {
 	d := &database{}
 	hub := newHub(t, d)
+	// The deadline of a real socket: a busy runner must not run into it.
+	hub.answer = 2 * time.Second
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
 	// Stands for the sign-in of a project that has it.
@@ -174,5 +177,74 @@ func TestStreamsTheChangesAndAHeartbeat(t *testing.T) {
 	}
 	if err := lines.Err(); err != nil && !errors.Is(err, io.EOF) {
 		t.Fatal(err)
+	}
+}
+
+// serveAs runs the API with every stream belonging to "who".
+func serveAs(t *testing.T, hub *Hub, who Subscriber) string {
+	t.Helper()
+	hub.answer = 2 * time.Second
+	hub.subscribe = func(*gin.Context) Subscriber { return who }
+	gin.SetMode(gin.TestMode)
+	engine := gin.New()
+	hub.Routes(engine.Group("/api"))
+	api := httptest.NewServer(engine)
+	t.Cleanup(api.Close)
+	return api.URL + "/api/events"
+}
+
+func get(t *testing.T, url string) *http.Response {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	t.Cleanup(cancel)
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	response, err := http.DefaultClient.Do(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { response.Body.Close() })
+	return response
+}
+
+func held(hub *Hub) int {
+	hub.mu.Lock()
+	defer hub.mu.Unlock()
+	return len(hub.streams)
+}
+
+// [RT-14] The stream ends when the sign-in it was opened with does.
+func TestEndsTheStreamWithTheSignIn(t *testing.T) {
+	hub := newHub(t, &database{})
+	var signedIn atomic.Bool
+	signedIn.Store(true)
+	response := get(t, serveAs(t, hub, Subscriber{Limit: 1, Valid: signedIn.Load}))
+	lines := bufio.NewScanner(response.Body)
+	if !lines.Scan() {
+		t.Fatal(lines.Err())
+	}
+	signedIn.Store(false)
+	for lines.Scan() {
+	}
+	if err := lines.Err(); err != nil || held(hub) != 0 {
+		t.Fatalf("%d streams are left (%v)", held(hub), err)
+	}
+}
+
+// [RT-18] A client that goes away frees its place.
+func TestFreesThePlaceOfAClientThatIsGone(t *testing.T) {
+	hub := newHub(t, &database{})
+	url := serveAs(t, hub, Subscriber{Limit: 1, Valid: func() bool { return true }})
+	first := get(t, url)
+	if status := get(t, url).StatusCode; status != http.StatusTooManyRequests {
+		t.Fatalf("got %d", status)
+	}
+	first.Body.Close()
+	for end := time.Now().Add(2 * time.Second); get(t, url).StatusCode != http.StatusOK; time.Sleep(10 * time.Millisecond) {
+		if time.Now().After(end) {
+			t.Fatal("the place was not freed")
+		}
 	}
 }

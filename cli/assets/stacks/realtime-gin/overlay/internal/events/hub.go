@@ -52,6 +52,7 @@ type Hub struct {
 	// connection. "answer" is how long PostgreSQL, or a client that is written to, may take.
 	heartbeat, retry, answer time.Duration
 	connect                  func(ctx context.Context, url string) (connection, error)
+	subscribe                func(c *gin.Context) Subscriber
 
 	ctx    context.Context
 	cancel context.CancelFunc
@@ -74,7 +75,8 @@ func New(url string, logger *slog.Logger) *Hub {
 			}
 			return conn, nil
 		},
-		ctx: ctx, cancel: cancel, streams: map[*stream]struct{}{},
+		subscribe: subscriber,
+		ctx:       ctx, cancel: cancel, streams: map[*stream]struct{}{},
 	}
 }
 
@@ -199,7 +201,7 @@ func (h *Hub) hear() error {
 }
 
 func (h *Hub) serve(c *gin.Context) {
-	who := subscriber(c)
+	who := h.subscribe(c)
 	s, status := h.open(who.Account, who.Limit)
 	switch status {
 	case http.StatusTooManyRequests:
@@ -223,7 +225,9 @@ func (h *Hub) serve(c *gin.Context) {
 		if _, err := io.WriteString(c.Writer, text); err != nil {
 			return false
 		}
-		return control.Flush() == nil
+		// Gin reports no error here: a write that fails cancels the context of the request, which ends the loop.
+		_ = control.Flush()
+		return true
 	}
 
 	beat := time.NewTicker(h.heartbeat)
