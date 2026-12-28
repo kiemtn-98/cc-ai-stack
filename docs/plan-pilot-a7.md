@@ -1,6 +1,6 @@
 # Pilot A7 — dự án thật từ repo trống đến deploy đầu tiên
 
-- **Trạng thái:** Đã đóng ngày 2026-12-28, đạt 8/8 tiêu chí trên môi trường `dev`; tag `v1.0` chờ người dùng quyết
+- **Trạng thái:** Đã đóng ngày 2026-12-28, đạt 8/8 tiêu chí trên môi trường `dev`; người dùng quyết định phát hành `1.0.0`
 - **Ngày tạo:** 2026-12-15
 - **Bản kiểm:** CLI và plugin `cc` `0.14.1` lúc bắt đầu; `0.14.2` (sửa F-01) đã phát hành, dùng `npx cc-ai-stack@latest update`
 - **Nguồn:** mục A7 trong [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md), [`remaining-work.md`](remaining-work.md) #4, C-VPS-01 trong `plan-phase-3b.md`, [`guide-new-project.md`](guide-new-project.md)
@@ -116,7 +116,7 @@ Lệnh chi tiết cho bước 6 và 7: [`guide-pilot-a7-close.md`](guide-pilot-a
 - [x] Mọi dòng `NHẮC` và `SỬA-CODE` đã có test hoặc eval, hoặc có việc theo dõi ghi rõ
 - [x] Cập nhật mục 8 của file này
 - [x] Đánh dấu #4 trong `remaining-work.md`
-- [ ] Quyết định gắn `v1.0`
+- [x] Quyết định gắn `v1.0`: phát hành `1.0.0` (2026-12-28)
 
 ## 5. Tiêu chí đạt
 

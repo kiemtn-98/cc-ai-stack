@@ -2,7 +2,7 @@
 
 Tiếng Việt · [English](README.md)
 
-> **Trạng thái: alpha.** Hiện dùng được: CLI (`init`, `adopt`, `detect`, `remove`, `scaffold`, `update`, `add`, `backlog sync`, `worktree`, `statusline`, `doctor`) và plugin `cc` (`/cc:kickoff`, `/cc:onboard`,
+> **Trạng thái: 1.0.** Chưa chạy thật: deploy `prod` lên VPS riêng với chứng chỉ do Caddy cấp, AWS, build trên EAS, app Expo trên thiết bị, và Windows; CI kiểm script VPS và AWS bằng server giả lập. Hiện dùng được: CLI (`init`, `adopt`, `detect`, `remove`, `scaffold`, `update`, `add`, `backlog sync`, `worktree`, `statusline`, `doctor`) và plugin `cc` (`/cc:kickoff`, `/cc:onboard`,
 > `/cc:discovery`, `/cc:architecture`, `/cc:scaffold`, `/cc:backlog`, `/cc:next`, `/cc:dev-*`) cùng hook an toàn. Mọi mục ghi _(planned)_ là thiết kế mục tiêu,
 > chưa có (xem [`docs/plan-claude-stack-ai.md`](docs/plan-claude-stack-ai.md)).
 
@@ -326,7 +326,7 @@ Chiến lược kiểm thử (unit → integration → scaffold E2E hằng đêm
 - [x] Giai đoạn 5c — Go với Gin, GORM và goose là stack đã kiểm thử (từ 0.13.0)
 - [x] Giai đoạn 4a/4b — phát hành qua GitHub Actions, `add`/`update`
 - [x] Giai đoạn 6 — statusline, `incident` / `postmortem`, agent khác, đăng nhập, chạy song song, giao diện web và mobile, quy ước backend, hai ngôn ngữ (0.14.0 và 0.15.0)
-- [ ] Còn mở: số liệu sử dụng, phát hành npm `v1.0`
+- [ ] Còn mở: số liệu sử dụng, và các phần chưa chạy thật ghi ở mục Trạng thái
 
 ## Giấy phép
 
