@@ -12,6 +12,11 @@ export class EventsController {
 
   @Get()
   stream(@Req() request: Request, @Res() response: Response): void {
+    // Express answers HEAD with the handler of GET: the stream would be held, with everything sent thrown away.
+    if (request.method === 'HEAD') {
+      response.end();
+      return;
+    }
     this.events.add(response, subscriber(request));
   }
 }
