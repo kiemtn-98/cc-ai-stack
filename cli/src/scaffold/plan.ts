@@ -137,10 +137,25 @@ function hasStoragePacks({ backend, frontend, data, infra }: Manifest): boolean 
   return data.storage === 'local-volume' && VOLUME_TARGETS.includes(infra.target) && Boolean(BACKENDS[backend.framework]?.storage && WEBS[frontend.framework]?.storage);
 }
 
+function hasRealtimePacks({ backend, frontend }: Manifest): boolean {
+  return backend.api.includes('realtime') && Boolean(BACKENDS[backend.framework]?.realtime && WEBS[frontend.framework]?.realtime);
+}
+
 /** The modules "scaffold" builds for this manifest. */
 export function modulesToBuild(manifest: Manifest): string[] {
-  if (manifest.auth !== 'self-jwt' || !hasAuthPacks(manifest)) return [];
-  return ['auth', ...(hasStoragePacks(manifest) ? ['storage'] : [])];
+  const auth = manifest.auth === 'self-jwt' && hasAuthPacks(manifest);
+  return [...(auth ? ['auth'] : []), ...(auth && hasStoragePacks(manifest) ? ['storage'] : []), ...(hasRealtimePacks(manifest) ? ['realtime'] : [])];
+}
+
+/** Wiring of the stream of changes into the files shared by every project; every value is empty without it. */
+function realtimeValues(enabled: boolean): Record<string, string> {
+  const wiring = {
+    EVENTS_IMPORT: "\nimport { EventsModule } from './events/events.module';",
+    EVENTS_MODULE: ', EventsModule',
+    LIVE_ITEMS_IMPORT: "\nimport { useLiveItems } from '../realtime/use-live-items';",
+    LIVE_ITEMS_HOOK: '\n  useLiveItems();',
+  };
+  return enabled ? wiring : Object.fromEntries(Object.keys(wiring).map((key) => [key, '']));
 }
 
 /** Wiring of the uploaded files into the files shared by every project; every value is empty without them. */
@@ -380,6 +395,11 @@ export function planScaffold(manifest: Manifest, { built }: { built: readonly st
     unsupported.push(`storage (part of this project) has no tested pack for data.storage = ${data.storage} with ${backend.framework}, ${frontend.framework} and infra.target = ${manifest.infra.target}`);
   }
 
+  const realtime = built.includes('realtime') && hasRealtimePacks(manifest);
+  if (built.includes('realtime') && !realtime) {
+    unsupported.push(`realtime (part of this project) has no tested pack for ${backend.framework} and ${frontend.framework}`);
+  }
+
   // Only "add slots" asks for it.
   const slots = built.includes('slots');
   const github = workflow.git === 'github' && workflow.ci === 'github-actions';
@@ -391,7 +411,7 @@ export function planScaffold(manifest: Manifest, { built }: { built: readonly st
     ['data.queue', [data.queue]],
     ['data.search', [data.search]],
     ['data.storage', storage ? [] : [data.storage]],
-    ['backend.api', restApi ? backend.api.filter((id) => id !== 'rest') : []],
+    ['backend.api', restApi ? backend.api.filter((id) => id !== 'rest' && !(id === 'realtime' && realtime)) : []],
     // Tailwind is part of every web pack.
     ['frontend.ui', frontend.ui.filter((id) => id !== 'tailwind' && !(id === 'shadcn' && shadcn))],
     ['frontend.state', frontend.state.filter((id) => id !== 'tanstack-query')],
@@ -429,7 +449,7 @@ export function planScaffold(manifest: Manifest, { built }: { built: readonly st
   return {
     unsupported,
     later,
-    built: [...(auth ? ['auth'] : []), ...(storage ? ['storage'] : []), ...(slots ? ['slots'] : [])],
+    built: [...(auth ? ['auth'] : []), ...(storage ? ['storage'] : []), ...(realtime ? ['realtime'] : []), ...(slots ? ['slots'] : [])],
     releaseCommand: release?.command,
     steps: [...api.generators.map((g) => npx('api', g)), npx('web', web.generator), ...(mobile ? [npx('mobile', mobile.generator)] : [])],
     postSteps: api.postSteps.map((step) => ({ app: 'api', ...step })),
@@ -454,6 +474,7 @@ export function planScaffold(manifest: Manifest, { built }: { built: readonly st
       // The production compose file has no development settings, so it takes the auth variables on their own.
       API_PROD_ENV: `${AUTH_COMPOSE_ENV}${STORAGE_COMPOSE_ENV}`,
       ...storageWiring,
+      ...realtimeValues(realtime),
       ...authWiring,
       ...(sentry ? api.sentry.values : {}),
       ...(auth ? api.auth!.values : {}),
@@ -494,6 +515,8 @@ export function planScaffold(manifest: Manifest, { built }: { built: readonly st
       ...(auth ? [api.auth!.pack, ...authPacks(web.auth!), ...(mobile ? authPacks(mobile.auth!) : [])] : []),
       // After the sign-in: the files belong to accounts.
       ...(storage ? [api.storage!, 'storage-web', web.storage!] : []),
+      // After the sign-in: its variant replaces who may hold a stream.
+      ...(realtime ? [api.realtime!.pack, ...(auth ? [api.realtime!.authPack] : []), 'realtime-web', web.realtime!] : []),
       ...(target?.packs ?? []),
       ...(storage && target?.packs.includes('deploy-vps-compose') ? ['storage-vps'] : []),
       // After the packs of the target, into the folders they made.

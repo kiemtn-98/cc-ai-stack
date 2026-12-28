@@ -1,0 +1,90 @@
+import '../src/env';
+import { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { AppModule } from '../src/app.module';
+import { configureApp } from '../src/configure-app';
+import { setupHttp } from '../src/http';
+import { PrismaService } from '../src/prisma/prisma.service';
+
+/** Reads an event stream until "expected" has arrived. */
+async function reader(response: Response) {
+  const body = response.body!.getReader();
+  let text = '';
+  return {
+    /** What arrived up to and with "expected". */
+    async until(expected: string): Promise<string> {
+      while (!text.includes(expected)) {
+        const { value, done } = await body.read();
+        if (done) throw new Error(`The stream ended without ${expected}: ${text}`);
+        text += new TextDecoder().decode(value);
+      }
+      const seen = text;
+      text = '';
+      return seen;
+    },
+    cancel: () => body.cancel(),
+  };
+}
+
+describe('Events (e2e, test database)', () => {
+  let apps: INestApplication[];
+  let urls: string[];
+  const cookies = '';
+
+  const start = async () => {
+    const module = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    const app = module.createNestApplication();
+    setupHttp(app);
+    configureApp(app);
+    app.enableShutdownHooks();
+    await app.listen(0);
+    return app;
+  };
+  const listen = async (url: string) => reader(await fetch(`${url}/api/events`, { headers: { cookie: cookies } }));
+  const add = (url: string) =>
+    fetch(`${url}/api/items`, { method: 'POST', headers: { cookie: cookies, 'content-type': 'application/json' }, body: '{"title":"live"}' });
+
+  beforeAll(async () => {
+    // Two copies of the API on one database.
+    apps = [await start(), await start()];
+    urls = await Promise.all(apps.map(async (app) => (await app.getUrl()).replace('[::1]', 'localhost')));
+
+  });
+
+  afterAll(async () => {
+    await Promise.all(apps.map((app) => app.close()));
+  });
+
+  it('[RT-11] announces what one copy stored to the clients of another', async () => {
+    const stream = await listen(urls[1]!);
+    await stream.until(': connected');
+    await add(urls[0]!);
+    await stream.until('data: items');
+    await stream.cancel();
+  });
+
+  it('[RT-12] announces nothing for a transaction that is undone', async () => {
+    const stream = await listen(urls[0]!);
+    await stream.until(': connected');
+    const prisma = apps[0]!.get(PrismaService);
+    await prisma
+      .$transaction(async (database) => {
+        await database.item.create({ data: { title: 'undone' } });
+        throw new Error('undo');
+      })
+      .catch(() => undefined);
+    // Sent after the one that was undone: it arrives first only if the other was never sent.
+    await prisma.$executeRaw`SELECT pg_notify('app_events', 'marker')`;
+    const before = await stream.until('data: marker');
+    expect(before).not.toContain('data: items');
+    await stream.cancel();
+  });
+
+  it('[RT-17] stops while streams are open', async () => {
+    const app = await start();
+    const stream = await listen((await app.getUrl()).replace('[::1]', 'localhost'));
+    await stream.until(': connected');
+    await app.close();
+    await expect(stream.until('never')).rejects.toThrow();
+  });
+});

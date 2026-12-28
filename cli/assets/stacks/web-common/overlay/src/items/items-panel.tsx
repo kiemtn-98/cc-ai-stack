@@ -4,14 +4,14 @@ import { QueryClient, QueryClientProvider, useInfiniteQuery, useMutation, useQue
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { useT } from '@/i18n';
+import { useT } from '@/i18n';__LIVE_ITEMS_IMPORT__
 import { createItem, listItems } from './api';
 import { ItemForm } from './item-form';
 import { ItemList } from './item-list';
 
 function Items() {
   const t = useT();
-  const queryClient = useQueryClient();
+  const queryClient = useQueryClient();__LIVE_ITEMS_HOOK__
   // isPending only updates on the next render, too late for a double click.
   const sending = useRef(false);
   const items = useInfiniteQuery({

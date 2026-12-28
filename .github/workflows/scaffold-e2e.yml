@@ -86,6 +86,9 @@ jobs:
           - { name: fastapi-next-storage, preset: fastapi-next-pg, storage: local-volume }
           - { name: gin-next-storage, preset: gin-next-pg, storage: local-volume }
           - { name: spring-next-storage, preset: spring-next-pg, storage: local-volume }
+          - { name: nest-next-realtime, preset: nest-next-pg, realtime: true }
+          - { name: nest-react-realtime, preset: nest-react-pg, realtime: true }
+          - { name: nest-next-realtime-noauth, preset: nest-next-pg, realtime: true, noauth: true }
           - { name: nest-react-storage-i18n, preset: nest-react-pg, storage: local-volume, i18n: vi }
           # AI-01: the second language added to a project that already has its code.
           - { name: nest-next-add-i18n, preset: nest-next-pg, add: i18n vi }
@@ -146,6 +149,7 @@ jobs:
           LOCALES: ${{ matrix.locales }}
           ADD: ${{ matrix.add }}
           STORAGE: ${{ matrix.storage }}
+          REALTIME: ${{ matrix.realtime }}
         run: |
           set -euo pipefail
           cli="$PWD/cli/dist/index.js"
@@ -184,6 +188,10 @@ jobs:
             if [ -n "$STORAGE" ]; then
               sed -i "s/^  storage: none$/  storage: $STORAGE/" "$manifest"
               grep -q "^  storage: $STORAGE$" "$manifest"
+            fi
+            if [ -n "$REALTIME" ]; then
+              sed -i 's/^    - rest$/    - rest\n    - realtime/' "$manifest"
+              grep -q '^    - realtime$' "$manifest"
             fi
             if [ -n "$NOFORMS" ]; then
               sed -i 's/^  forms: .*/  forms: none/' "$manifest"
