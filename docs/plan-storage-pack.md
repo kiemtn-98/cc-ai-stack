@@ -173,3 +173,13 @@ PR 2b tách tiếp: FastAPI làm trước, Gin và Spring theo sau.
 **Lỗi đã sửa sau review độc lập:** COMMIT bị cắt giữa chừng có thể mất file trong khi còn dòng; e2e chưa kiểm quyền giữa hai tài khoản trên database thật; trình duyệt có thể cache file sau khi đăng xuất (thêm `Cache-Control: private, no-store`, cả FastAPI); giới hạn quá lớn làm tràn số; `FILES_*` sai chỉ bị phát hiện sau migration; `clean-files` dừng khi file vừa được chuyển đi.
 
 **Còn lại:** Gin chưa đặt hạn đọc body, ba lượt tải bị treo làm tài khoản đó nhận 429 cho tới khi kết nối đóng.
+
+### PR 2c: Spring Boot (2026-12-28)
+
+**Đã làm:** pack `storage-spring` (đủ 4 backend), interface `SignedInAccount` để gói `files` lấy được tài khoản đăng nhập, migration `V3__files.sql`, profile `clean-files`, dòng ma trận `spring-next-storage`.
+
+**Test:** CLI 2000/2000 (100%). Project sinh ra: lint, 115 unit (dòng 92,3%, nhánh 89,6%), 12 integration trên PostgreSQL, build, web lint/typecheck/test/build đạt; trình duyệt 27 pass, 3 bỏ qua. Chạy jar thật: tải 9 MB được 201 và tải về giống hệt, 11 MB và 30 MB được 413, thiếu Content-Type được 415.
+
+**Chú ý:** chạy trên JDK 25 (ở máy này dùng image `eclipse-temurin:25-jdk` vì host chỉ có Java 17). `files:clean` chạy tay với `--dry-run`/`--force` thì dùng `java -jar app.jar --spring.profiles.active=clean-files`.
+
+**Lỗi đã sửa sau review độc lập:** COMMIT không rõ kết quả thì nội dung file bị xoá; Tomcat cắt kết nối khi từ chối file lớn chưa đọc (đặt `maxSwallowSize` bằng hai lần giới hạn); `FILES_*` sai chỉ bị phát hiện sau migration; `Content-Type` hỏng trả 500; suất tải lên có thể không được trả; `clean-files` dừng khi file vừa được chuyển đi; thiếu test quyền giữa hai tài khoản trên database thật và test giới hạn ba lượt cùng lúc.
