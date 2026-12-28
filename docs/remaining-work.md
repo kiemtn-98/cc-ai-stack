@@ -1,7 +1,7 @@
 # Việc còn lại và độ ưu tiên
 
 - **Trạng thái:** Danh sách việc chưa xong, chờ người dùng chọn
-- **Ngày tạo:** 2026-12-14. **Rà toàn bộ plan và viết lại:** 2026-12-27. **Cập nhật:** 2026-12-28 (đóng pilot A7)
+- **Ngày tạo:** 2026-12-14. **Rà toàn bộ plan và viết lại:** 2026-12-27. **Cập nhật:** 2026-12-28 (phát hành `1.0.0`, thử Expo trên Android và iPhone)
 - **Plan còn mở:** [`plan-vps-prod-trial.md`](plan-vps-prod-trial.md) (chờ duyệt), [`plan-phase-6e-metrics.md`](plan-phase-6e-metrics.md) (đã duyệt, chưa code). Plan tổng: [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md)
 
 Plan đã triển khai xong được xoá khỏi repo ngày 2026-12-27, vẫn còn trong git: `git show cbfa26e:docs/<tên file>`. Việc chưa kiểm trên môi trường thật của các plan đó được ghi ở dưới.
@@ -10,12 +10,12 @@ Plan đã triển khai xong được xoá khỏi repo ngày 2026-12-27, vẫn c�
 
 | Hạng mục | Trạng thái |
 |---|---|
-| Bản trên npm | `0.15.0` (CLI và plugin `cc`, 2026-12-27) |
+| Bản trên npm | CLI `1.0.0` (2026-12-28), plugin `cc` `0.15.0`. `1.0.1` chờ phát hành: tiêu đề che màn hình trên iOS 26 |
 | Mức độ | Phát hành `1.0.0` theo quyết định của người dùng (2026-12-28), trước khi thử `prod` trên VPS riêng; phần chưa chạy thật được ghi trong README và `CHANGELOG` |
 | Nội dung `0.15.0` | Đăng nhập `self-jwt`, chạy song song, UI và form web/mobile, nền tảng backend, đa ngôn ngữ, khảo sát lưu file, tài khoản database riêng cho API (VPS, AWS), backup mã hoá hằng ngày, `pipelineEnvs`, `update.keep` |
 | CI hằng đêm | Chạy tay trên `main` xanh ngày 2026-12-28 sau khi chạy lại 1 job, issue #107 đã đóng. Lịch hằng đêm chưa có lượt xanh từ 2026-12-14; hai lỗi mới nhất do registry (Docker Hub `502`, `public.ecr.aws` `Data limit exceeded`) |
 | Pilot A7 | Đóng ngày 2026-12-28, đạt 8/8 tiêu chí trên `dev`; `prod` và server riêng chưa chạy thật ([chi tiết](plan-pilot-a7.md)) |
-| Chưa từng kiểm trên môi trường thật | AWS, EAS, Expo trên thiết bị, Windows |
+| Chưa từng kiểm trên môi trường thật | AWS, EAS, bản build của app Expo, Windows |
 
 ## 2. Bảng ưu tiên
 
@@ -23,13 +23,13 @@ Plan đã triển khai xong được xoá khỏi repo ngày 2026-12-27, vẫn c�
 
 | # | Việc | Ưu tiên | Ngày | Cần người |
 |---|---|---|---|---|
-| — | Thử Expo trên iOS và bản build thật; màn lỗi trên thiết bị. Android đã thử bằng Expo Go ngày 2026-12-28 ([kết quả](guide-expo-phone-trial.md)) | **P2** | 0,5 | Có (iPhone) |
+| — | Thử bản build của app Expo; màn lỗi và liên kết sâu trên thiết bị. Đã thử bằng Expo Go ngày 2026-12-28 ([Android](guide-expo-phone-trial.md), [iPhone](guide-expo-ios-trial.md)); liên kết sâu trên iPhone chờ [expo#52832](https://github.com/expo/expo/issues/52832) | **P2** | 0,5 | Có (thiết bị) |
 | — | Thử deploy `prod` thật trên VPS tạm: TLS, duyệt `prod`, rollback có migration, mất server ([plan](plan-vps-prod-trial.md)) | **P1** | chưa ước lượng | Có (2 VPS, domain, bucket) |
 | — | Backup trên server thật: cron của Debian/Ubuntu, `rclone` tới S3 thật, khoá chỉ có quyền ghi, dump nhiều GB (BK-14); gộp vào lần thử VPS tạm | **P2** | 0,5 | Có (server, bucket) |
 | 7 | Chạy thật trên AWS sandbox theo [`aws-sandbox-checklist.md`](aws-sandbox-checklist.md), gồm tài khoản `app_api` trên RDS (DA-18) | **P2** | 1–1,5 | Có (tài khoản AWS, ≈ 20 USD) |
 | 8 | Build thử trên EAS, gồm cài workspace pnpm và phần native của Sentry | **P2** | 0,5 | Có (`EXPO_TOKEN`, thiết bị) |
 | 12 | 6e: `cc-ai-stack metrics`, sau khi A7 có dữ liệu thật | **P3** | 2,5 | Không |
-| 13 | Phát hành `1.0.0`: merge PR, chạy workflow `release`, duyệt `publish` | **P1** | 0,1 | Có |
+| 13 | Phát hành `1.0.1`: merge PR, chạy workflow `release`, duyệt `publish` | **P1** | 0,1 | Có |
 | 14 | Windows: `core.autocrlf=true`, `.gitattributes`, regex `\/` ở `documentFiles` của `session-start`, hook và status line | **P3** | 1 | Có (máy Windows) |
 
 ## 3. Việc nhỏ
@@ -54,10 +54,9 @@ Plan đã triển khai xong được xoá khỏi repo ngày 2026-12-27, vẫn c�
 
 ## 4. Thứ tự đề xuất
 
-1. Phát hành `1.0.0` (#13), rồi thử `prod` trên VPS tạm (gồm BK-14).
-2. Đưa pilot lên `0.15.0` (kèm hai việc pilot ở mục 3).
-3. Khi có điện thoại: MUI-20 và I18N-22 cùng lúc.
-4. #7, #8 khi có tài khoản.
+1. Phát hành `1.0.1` (#13), rồi thử `prod` trên VPS tạm (gồm BK-14).
+2. Đưa pilot lên bản mới nhất (kèm hai việc pilot ở mục 3).
+3. #7, #8 khi có tài khoản.
 
 ## 5. Việc cần bạn quyết định
 
