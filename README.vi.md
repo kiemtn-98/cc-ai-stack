@@ -105,7 +105,7 @@ Khi đó `scaffold` và `update` ghi `deploy.yml` không có tag `v*`, lựa ch�
 
 Với `auth: self-jwt` (mặc định của mọi preset) `scaffold` dựng sẵn đăng nhập, và `add auth self-jwt` thêm vào dự án đã scaffold mà chưa có: đăng ký, đăng nhập, làm mới phiên, đăng xuất trên NestJS, FastAPI, Spring Boot và Gin; màn hình cho Next.js, React, Vue, Nuxt và Expo; mật khẩu băm Argon2id, cookie HttpOnly (app gửi Bearer token), giới hạn số lần thử và test trình duyệt tự đăng nhập. API không khởi động khi thiếu `JWT_SECRET`: trên VPS thêm vào `.env` trước lần deploy đầu; trên AWS Terraform tạo sẵn, nên `apply` trước bản phát hành đầu. `add` từ chối dự án đã tự làm xác thực hoặc được scaffold bằng 0.14.2 trở về trước. Chưa có: quên mật khẩu, xác minh email, OAuth, phân quyền theo vai trò, 2FA. Giới hạn số lần thử nằm trong bộ nhớ của một tiến trình API.
 
-`add i18n vi` thêm tiếng Việt cạnh tiếng Anh vào dự án React, Vue hoặc Nuxt đã scaffold (kèm app Expo nếu có); Next.js chưa hỗ trợ. Tiếng Anh vẫn là mặc định nên địa chỉ không đổi. Khoá bạn tự thêm vào `en.json` được chép sang `vi.json` bằng tiếng Anh và liệt kê để bạn dịch; chữ viết thẳng trong màn của bạn được giữ nguyên.
+`add i18n vi` thêm tiếng Việt cạnh tiếng Anh vào dự án đã scaffold (kèm app Expo nếu có). Với Next.js, route của bạn được chuyển vào `app/[locale]/`; dự án có route group, parallel route hoặc proxy riêng thì bị từ chối. Tiếng Anh vẫn là mặc định nên địa chỉ không đổi. Khoá bạn tự thêm vào `en.json` được chép sang `vi.json` bằng tiếng Anh và liệt kê để bạn dịch; chữ viết thẳng trong màn của bạn được giữ nguyên.
 
 ### Màn hình của app Expo
 

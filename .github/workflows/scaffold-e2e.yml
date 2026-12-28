@@ -80,6 +80,7 @@ jobs:
           # I18N-23: the language pack of the mobile app, next to Sentry.
           - { name: nest-next-expo-i18n-sentry, preset: nest-next-expo-pg, observability: sentry, i18n: vi }
           # AI-01: the second language added to a project that already has its code.
+          - { name: nest-next-add-i18n, preset: nest-next-pg, add: i18n vi }
           - { name: nest-react-add-i18n, preset: nest-react-pg, add: i18n vi }
           - { name: nest-nuxt-add-i18n, preset: nest-nuxt-pg, add: i18n vi }
           # I18N-14: Vietnamese alone, with no switcher and no prefix.

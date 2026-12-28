@@ -7,6 +7,7 @@ import type { Manifest } from '../../src/manifest/schema';
 import { loadPreset } from '../../src/presets';
 import { listFiles } from '../../src/scaffold/overlay';
 import { matchMessages } from '../../src/update/i18n';
+import { rewriteImports } from '../../src/update/next-routes';
 import { tempDir } from './helpers';
 import { fakeGenerate } from './render-matrix';
 import { commit, git, gitEnv, has, managedOf, project, read, write } from './update-helpers';
@@ -37,13 +38,11 @@ const files = (root: string) => listFiles(root).filter((path) => !path.startsWit
 const content = (root: string, path: string) => (path.endsWith('.json') ? JSON.parse(read(root, path)) : read(root, path));
 
 describe('cc-ai-stack add i18n vi', () => {
-  it.each(['nest-react-pg', 'nest-vue-pg', 'nest-nuxt-pg', 'nest-next-expo-pg'])('[AI-02] gives %s the files of a scaffold with two languages', async (name) => {
-    // Next.js is refused, so the project with the mobile app gets the Vite web app.
-    const change = (m: Manifest) => void (name === 'nest-next-expo-pg' && (m.frontend.framework = 'react-vite'));
-    const root = await project({ manifest: preset(name, change) });
+  it.each(['nest-next-pg', 'fastapi-next-pg', 'nest-react-pg', 'nest-vue-pg', 'nest-nuxt-pg', 'nest-next-expo-pg'])('[AI-02] gives %s the files of a scaffold with two languages', async (name) => {
+    const root = await project({ manifest: preset(name) });
     expect(await run(root)).toBe(0);
     expect(git(root, 'branch', '--show-current').trim()).toBe('chore/cc-ai-stack-add-i18n-vi');
-    const fresh = await project({ manifest: preset(name, (m) => { change(m); m.i18n = BOTH; }) });
+    const fresh = await project({ manifest: preset(name, (m) => void (m.i18n = BOTH)) });
     expect(files(root)).toEqual(files(fresh));
     for (const path of files(fresh)) expect({ path, content: content(root, path) }).toEqual({ path, content: content(fresh, path) });
     expect(parse(read(root, '.claude-stack/project.yaml'))).toEqual(parse(read(fresh, '.claude-stack/project.yaml')));
@@ -79,7 +78,10 @@ describe('cc-ai-stack add i18n vi', () => {
   });
 
   it.each([
-    ['a Next.js app', 'nest-next-pg', () => {}, /cannot move the routes of a Next\.js app/],
+    ['a Next.js app with a route group', 'nest-next-pg',
+      (root: string) => write(root, 'apps/web/src/app/(shop)/page.tsx', 'export default () => null;\n'), /\(shop\)\/page\.tsx/],
+    ['a Next.js app with its own proxy', 'nest-next-pg',
+      (root: string) => write(root, 'apps/web/src/middleware.ts', 'export function middleware() {}\n'), /apps\/web\/src\/middleware\.ts/],
     ['a project without the place screens read their text from', 'nest-react-pg',
       (root: string) => write(root, 'apps/web/src/i18n/index.ts', 'export const mine = 1;\n'), /apps\/web\/src\/i18n\/index\.ts/],
     ['a project with its own translation library', 'nest-react-pg',
@@ -121,6 +123,80 @@ describe('cc-ai-stack add i18n vi', () => {
     await run(root);
     expect(text()).toContain('has no place for the button');
   });
+});
+
+describe('add i18n on a Next.js app with code of its own', () => {
+  const APP = 'apps/web/src/app';
+
+  it('[AI-05] moves the pages of the user under [locale] and repairs the imports that break', async () => {
+    const root = await project({ manifest: preset('nest-next-pg') });
+    const page = [
+      "import Link from 'next/link';",
+      "import { api } from '../../lib/api';",
+      "import { Table } from './table';",
+      'export default function Orders() { return <Table api={api} />; }',
+      '',
+    ].join('\n');
+    write(root, `${APP}/orders/page.tsx`, page);
+    write(root, `${APP}/orders/table.tsx`, 'export const Table = () => null;\n');
+    write(root, `${APP}/orders/table.module.css`, '.row {}\n');
+    write(root, `${APP}/api/health/route.ts`, 'export const GET = () => new Response();\n');
+    write(root, 'apps/web/src/components/menu.tsx', "import { Table } from '@/app/orders/table';\nimport { x } from '../app/orders/table';\n");
+    commit(root);
+    expect(await run(root)).toBe(0);
+    expect(read(root, `${APP}/[locale]/orders/page.tsx`)).toBe(page.replace("'../../lib/api'", "'../../../lib/api'"));
+    expect(has(root, `${APP}/[locale]/orders/table.tsx`)).toBe(true);
+    expect(has(root, `${APP}/[locale]/orders/table.module.css`)).toBe(true);
+    expect(has(root, `${APP}/orders`)).toBe(false);
+    expect(has(root, `${APP}/globals.css`)).toBe(true);
+    expect(has(root, `${APP}/api/health/route.ts`)).toBe(true);
+    expect(read(root, 'apps/web/src/components/menu.tsx')).toBe(
+      "import { Table } from '@/app/[locale]/orders/table';\nimport { x } from '../app/[locale]/orders/table';\n",
+    );
+    expect(text()).toContain(`use Link from @/i18n/link: apps/web/src/app/[locale]/orders/page.tsx`);
+  });
+
+  it('[AI-06] merges an edited layout into the one with the language', async () => {
+    const root = await project({ manifest: preset('nest-next-pg') });
+    const layout = read(root, `${APP}/layout.tsx`).replace('export const metadata', "export const revalidate = 60;\n\nexport const metadata");
+    write(root, `${APP}/layout.tsx`, layout);
+    commit(root);
+    const code = await run(root);
+    const moved = read(root, `${APP}/[locale]/layout.tsx`);
+    expect(moved).toContain('export const revalidate = 60;');
+    expect(moved).toContain('NextIntlClientProvider');
+    expect(has(root, `${APP}/layout.tsx`)).toBe(false);
+    expect(code).toBe(moved.includes('<<<<<<<') ? 2 : 0);
+  });
+
+  it('does not bring back a page the user deleted', async () => {
+    const root = await project({ manifest: preset('nest-next-pg') });
+    git(root, 'rm', '-q', `${APP}/page.tsx`);
+    commit(root);
+    expect(await run(root)).toBe(0);
+    expect(has(root, `${APP}/[locale]/page.tsx`)).toBe(false);
+  });
+
+  it('[AI-08] shows the moves on a dry run and writes nothing', async () => {
+    const root = await project({ manifest: preset('nest-next-pg') });
+    expect(await run(root, { dryRun: true })).toBe(0);
+    expect(status(root)).toBe('');
+    expect(text()).toContain(`${APP}/[locale]/page.tsx`);
+    expect(text()).toContain(`${APP}/layout.tsx`);
+  });
+});
+
+describe('rewriteImports', () => {
+  const moved = new Map([['app/a/page.tsx', 'app/[locale]/a/page.tsx'], ['app/a/list.tsx', 'app/[locale]/a/list.tsx'], ['app/b/index.ts', 'app/[locale]/b/index.ts']]);
+
+  it.each([
+    ['app/a/page.tsx', "from './list'", "from './list'"],
+    ['app/a/page.tsx', "from '../globals.css'", "from '../../globals.css'"],
+    ['app/a/page.tsx', "vi.mock('../../lib/api')", "vi.mock('../../../lib/api')"],
+    ['app/a/page.tsx', "await import('@/app/b')", "await import('@/app/[locale]/b')"],
+    ['lib/x.ts', "from './y'", "from './y'"],
+    ['lib/x.ts', "from 'react'", "from 'react'"],
+  ])('%s: %s', (file, before, after) => expect(rewriteImports(before, file, moved)).toBe(after));
 });
 
 describe('matchMessages', () => {

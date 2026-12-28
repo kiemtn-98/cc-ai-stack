@@ -105,7 +105,7 @@ infra:
 
 With `auth: self-jwt` (the default of every preset) `scaffold` builds sign-in, and `add auth self-jwt` adds it to a scaffolded project that does not have it yet: register, sign in, refresh and sign out on NestJS, FastAPI, Spring Boot and Gin; screens for Next.js, React, Vue, Nuxt and Expo; Argon2id password hashes, HttpOnly cookies (an app sends a Bearer token), a limit on sign-in attempts and browser tests that sign in. The API does not start without `JWT_SECRET`: on a VPS add it to `.env` before the first deploy; on AWS Terraform makes it, so `apply` before the first release. `add` refuses a project that has its own authentication or was scaffolded by 0.14.2 or earlier. Not covered: password reset, email verification, OAuth, roles, two factors. The limit on attempts is kept in the memory of one API process.
 
-`add i18n vi` adds Vietnamese next to English to a scaffolded React, Vue or Nuxt project (with its Expo app, if any); not Next.js yet. English stays the default, so your addresses do not change. The keys you added to `en.json` are copied to `vi.json` in English and listed for you to translate; texts written directly in your screens stay as they are.
+`add i18n vi` adds Vietnamese next to English to a scaffolded project (with its Expo app, if any). On Next.js your routes move under `app/[locale]/`; it refuses a project with route groups, parallel routes or its own proxy. English stays the default, so your addresses do not change. The keys you added to `en.json` are copied to `vi.json` in English and listed for you to translate; texts written directly in your screens stay as they are.
 
 ### Screens of the Expo app
 

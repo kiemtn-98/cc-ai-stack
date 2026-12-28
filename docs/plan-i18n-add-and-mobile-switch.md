@@ -1,6 +1,6 @@
 # Plan: nút đổi ngôn ngữ trên mobile và `add i18n`
 
-- **Trạng thái:** Đang triển khai: PR 1 xong ngày 2026-12-28 (chưa thử trên điện thoại)
+- **Trạng thái:** Đã triển khai đủ 3 PR ngày 2026-12-28; nút đổi trên mobile chưa thử trên điện thoại
 - **Ngày tạo:** 2026-12-28
 - **Nguồn:** mục 3 của [`remaining-work.md`](remaining-work.md); mục 9 của plan 6k (`git show cbfa26e:docs/plan-phase-6k-i18n.md`)
 - **Cỡ task:** L, 3 PR
@@ -102,3 +102,16 @@ Cú pháp: `add i18n vi`. Ghi `i18n: { locales: [en, vi], defaultLocale: en }`; 
 **Test:** AI-02, AI-03, AI-04, AI-08 (unit). Dự án thật: React, Vue, Nuxt và app Expo đi kèm đều đạt lint, typecheck, test, build sau `add i18n`. E2E trình duyệt (AI-01) chạy trên CI của PR.
 
 **Lưu ý:** chạy `pnpm install` sau khi `add`; khoá được chép tiếng Anh cần dịch tay.
+
+## 11. Kết quả PR 3: `add i18n` cho Next.js (2026-12-28)
+
+**Đã làm:** `cli/src/update/next-routes.ts`; dòng `nest-next-add-i18n` trong `scaffold-e2e`.
+
+**Khác thiết kế ở mục 4:**
+- `layout.tsx` đã sửa được **ghép 3 chiều** vào `[locale]/layout.tsx` (có đánh dấu conflict nếu đụng nhau). Để lại layout cũ thì trang nằm ngoài provider và build hỏng.
+- Import bị lệch sau khi chuyển được **tự sửa**, kể cả file ngoài `app/`. Chỗ dùng `next/link` chỉ được liệt kê.
+- Câu hỏi ở mục 8.1: làm cả PR 3 theo yêu cầu "thực hiện cả 4 plan".
+
+**Test:** AI-05, AI-06, AI-07, AI-08. Dự án Next.js thật có thêm trang riêng và layout đã sửa: lint, typecheck, test, build đạt; `/en/orders` và `/vi/orders` được dựng. E2E trình duyệt chạy trên CI.
+
+**Lưu ý:** xoá `apps/web/.next` nếu typecheck còn thấy đường dẫn cũ. Route group, parallel route, `middleware.ts`/`proxy.ts` riêng: làm tay.
