@@ -25,6 +25,9 @@ const RECIPIENT = 'age1testrecipient';
 const STUBS: Record<string, string> = {
   docker: `echo "docker $*" >> "$CALLS"
 if [ -n "\${FAIL:-}" ] && [[ "$*" == *"\${FAIL}"* ]]; then exit 1; fi
+if [[ "$*" == *"select key from files"* ]]; then [ -z "\${KEYS:-}" ] || printf '%s\\n' $KEYS; exit 0; fi
+if [[ "$*" == *"select 1 from files"* ]]; then [ -z "\${FAIL_ROW:-}" ] || exit 1; printf '%s' "\${ROW:-}"; exit 0; fi
+if [[ "$*" == *" cp api:/"* ]]; then echo content > "\${!#}"; exit 0; fi
 if [[ "$*" == *pg_dump* ]]; then echo "PGDMP fake"; fi
 if [[ "$*" == *psql* ]]; then cat > /dev/null; fi
 exit 0`,
@@ -53,10 +56,11 @@ echo "age -r $recipient -o $out $input" >> "$CALLS"
 esac`,
 };
 
-const setup = async (envLines: string[] = [], options: { dir?: string; without?: string[] } = {}) => {
+const setup = async (envLines: string[] = [], options: { dir?: string; without?: string[]; storage?: boolean } = {}) => {
   const root = join(tempDir(), options.dir ?? 'app');
   mkdirSync(root, { recursive: true });
   const manifest = loadPreset('nest-next-pg', { name: 'demo', lang: 'en' });
+  if (options.storage) manifest.data.storage = 'local-volume';
   writeFiles(root, projectFiles(manifest));
   await runScaffold(root, manifest, fakeGenerate);
   const bin = join(root, '.fakebin');
@@ -455,5 +459,104 @@ describe('vps backup: backup-cron.sh', () => {
     expect(result.status).not.toBe(0);
     expect(result.stderr).toContain('cron');
     expect(existsSync(crontab)).toBe(false);
+  });
+});
+
+describe('vps backup: the uploaded files', () => {
+  const [one, two] = ['00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000002'];
+  const KEYS = `${one} ${two}`;
+  const settings = ['BACKUP_REMOTE=rclone:store:bucket/app', `BACKUP_AGE_RECIPIENT=${RECIPIENT}`];
+  const copies = (log: string) => log.split('\n').filter((line) => line.startsWith('rclone ') && line.includes('/files/'));
+
+  it('[ST-11] copies each file once, encrypted, after the dump of the daily run', async () => {
+    const { run, log, state } = await setup(settings, { storage: true });
+    const first = run('backup.sh', ['daily'], { KEYS });
+    expect(first.stderr).toBe('');
+    expect(first.stdout).toContain('files: 2 copied, 0 failed');
+    expect(copies(log())).toEqual([
+      expect.stringMatching(new RegExp(`files/${one}\\.age store:bucket/app/files/${one}\\.age$`)),
+      expect.stringContaining(`files/${two}.age`),
+    ]);
+    expect(run('backup.sh', ['daily'], { KEYS }).stdout).toContain('files: 0 copied, 0 failed');
+    expect(copies(log())).toHaveLength(2);
+    expect(state('files-copied')).toContain(two);
+  });
+
+  it('[ST-11] copies again for another key', async () => {
+    const { run, env } = await setup(settings, { storage: true });
+    run('backup-files.sh', [], { KEYS });
+    env([settings[0]!, 'BACKUP_AGE_RECIPIENT=age1testother']);
+    expect(run('backup-files.sh', [], { KEYS }).stdout).toContain('2 copied');
+  });
+
+  it('[ST-11] fails, and holds the ping back, when the copy does not arrive', async () => {
+    const { run, state } = await setup([...settings, 'BACKUP_PING_URL=https://ping.example'], { storage: true });
+    const result = run('backup-files.sh', [], { KEYS, FAIL_COPY: '1' });
+    expect(result.status).not.toBe(0);
+    expect(result.stdout).toContain('0 copied, 2 failed');
+    expect(state('files-copied')).not.toContain(one);
+  });
+
+  it('[ST-11] keeps the ping back when only the files fail, after a good dump', async () => {
+    const { run, log, state } = await setup([...settings, 'BACKUP_PING_URL=https://ping.example'], { storage: true });
+    const result = run('backup.sh', ['daily'], { KEYS: one, FAIL: ' cp api:', ROW: '1' });
+    expect(result.status).not.toBe(0);
+    expect(result.stdout).toContain('backup: backups/');
+    expect(state('last-daily')).toBeNull();
+    expect(log()).not.toContain('curl ');
+  });
+
+  it('[ST-11] does not take a database that stops answering for a deleted file', async () => {
+    const { run } = await setup(settings, { storage: true });
+    const result = run('backup-files.sh', [], { KEYS: one, FAIL: ' cp api:', FAIL_ROW: '1' });
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('cannot ask the database');
+  });
+
+  it('[ST-11] counts a file it cannot read, unless it was deleted meanwhile', async () => {
+    const { run } = await setup(settings, { storage: true });
+    const failing = { KEYS: one, FAIL: ' cp api:' };
+    expect(run('backup-files.sh', [], failing).stdout).toContain('0 copied, 0 failed');
+    const result = run('backup-files.sh', [], { ...failing, ROW: '1' });
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain(`cannot read the file ${one}`);
+  });
+
+  it('leaves a deploy dump alone and warns without a remote', async () => {
+    const { run, log } = await setup([], { storage: true });
+    expect(run('backup.sh', [], { KEYS }).status).toBe(0);
+    expect(log()).not.toContain('from files');
+    const daily = run('backup.sh', ['daily'], { KEYS });
+    expect(daily.status).toBe(0);
+    expect(daily.stderr).toContain('NOT backed up');
+  });
+
+  it('sends with rsync into files/ without encryption, and says so', async () => {
+    const { run, log } = await setup(['BACKUP_REMOTE=user@host:/srv/app/'], { storage: true });
+    const result = run('backup-files.sh', [], { KEYS: one });
+    expect(result.stderr).toContain('NOT encrypted');
+    expect(log()).toMatch(/rsync -a -- \.deploy\/files\.\w+\/files user@host:\/srv\/app\//);
+  });
+
+  it('[ST-10] restores the files named like the service names them', async () => {
+    const { root, run, log } = await setup([], { storage: true });
+    const from = join(root, 'decrypted');
+    mkdirSync(from);
+    writeFileSync(join(from, one), 'x', { mode: 0o600 });
+    writeFileSync(join(from, 'notes.txt'), 'x');
+    expect(run('restore-files.sh', ['decrypted']).stdout).toContain('restored 1 files');
+    expect(log()).toContain(`cp ${join(from, one)} api:/data/files/${one}`);
+    expect(mode(join(from, one))).toBe(0o644);
+    expect(run('restore-files.sh', ['nowhere']).status).not.toBe(0);
+    writeFileSync(join(from, `${two}.age`), 'x');
+    expect(run('restore-files.sh', ['decrypted']).stderr).toContain('still holds encrypted files');
+    mkdirSync(join(root, 'empty'));
+    expect(run('restore-files.sh', ['empty']).stderr).toContain('no file to restore');
+  });
+
+  it('[ST-14] is not there without storage', async () => {
+    const { root } = await setup();
+    expect(existsSync(join(root, 'scripts', 'backup-files.sh'))).toBe(false);
+    expect(readFileSync(join(root, 'scripts', 'backup.sh'), 'utf8')).not.toContain('backup-files');
   });
 });

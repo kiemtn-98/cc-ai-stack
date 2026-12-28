@@ -94,7 +94,7 @@ if [ -n "$remote" ]; then
     *) rsync -a -- "$upload" "$remote" ;;
   esac
 fi
-echo "backup: $file"
+echo "backup: $file"__STORAGE_BACKUP__
 
 if [ "$kind" = daily ]; then
   # Written only when everything above worked: deploy.sh warns when this gets old.

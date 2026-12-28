@@ -1,6 +1,6 @@
 # Plan: pack storage (tải lên, lưu và sao lưu file)
 
-- **Trạng thái:** Đã duyệt ngày 2026-12-28, đang triển khai (câu hỏi mở chọn theo phương án đề xuất)
+- **Trạng thái:** PR 1–3 đã triển khai ngày 2026-12-28 (chờ merge). PR 4 (S3) và PR 5 (Expo, `add storage`, skill, README) hoãn theo đề xuất ở mục 7: làm khi có sản phẩm cần
 - **Ngày tạo:** 2026-12-28
 - **Nguồn:** mục 3 của [`remaining-work.md`](remaining-work.md); mục 8 của plan 6j (`git show cbfa26e:docs/plan-phase-6j-file-storage.md`)
 - **Cỡ task:** L, 5 PR, mỗi PR có review độc lập
@@ -183,3 +183,15 @@ PR 2b tách tiếp: FastAPI làm trước, Gin và Spring theo sau.
 **Chú ý:** chạy trên JDK 25 (ở máy này dùng image `eclipse-temurin:25-jdk` vì host chỉ có Java 17). `files:clean` chạy tay với `--dry-run`/`--force` thì dùng `java -jar app.jar --spring.profiles.active=clean-files`.
 
 **Lỗi đã sửa sau review độc lập:** COMMIT không rõ kết quả thì nội dung file bị xoá; Tomcat cắt kết nối khi từ chối file lớn chưa đọc (đặt `maxSwallowSize` bằng hai lần giới hạn); `FILES_*` sai chỉ bị phát hiện sau migration; `Content-Type` hỏng trả 500; suất tải lên có thể không được trả; `clean-files` dừng khi file vừa được chuyển đi; thiếu test quyền giữa hai tài khoản trên database thật và test giới hạn ba lượt cùng lúc.
+
+### PR 3: sao lưu và khôi phục file trên VPS (2026-12-28)
+
+**Đã làm:** pack `storage-vps` (`backup-files.sh`, `restore-files.sh`), `backup.sh daily` gọi sau khi dump, runbook en/vi, `deploy-e2e` thêm ST-09/ST-10 cho `nest-next-pg` và `gin-next-pg`.
+
+**Khác thiết kế:** danh sách file lấy từ database, không quét volume; `.deploy/files-copied` ghi file đã chép. Không có `BACKUP_REMOTE` thì file không được sao lưu (không chép thêm một bản trên cùng ổ đĩa).
+
+**Test:** CLI 2010/2010 (100%), shellcheck và actionlint đạt. `deploy-e2e` không chạy ở máy này (nó xoá volume trong VPS giả), chỉ chạy trên CI.
+
+**Vận hành:** đặt `BACKUP_REMOTE` và `BACKUP_AGE_RECIPIENT` trong `.env` của server; file đã xoá trong app vẫn còn ở bản sao.
+
+**Lỗi đã sửa sau review độc lập:** runbook khuyên đặt retention ở đích sẽ làm hết hạn file chỉ được chép một lần; database ngừng trả lời bị coi như "file đã xoá"; `restore-files.sh` bỏ qua file chưa giải mã; `deploy-e2e` chưa thật sự kiểm ST-09.
