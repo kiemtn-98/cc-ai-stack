@@ -100,7 +100,14 @@ test('[C-WEB-04] [C-WEB-10] an expired access token is renewed once, without the
 
   // Without any token left, the form comes back.
   await context.clearCookies();
-  await page.getByLabel('__T_ITEMS_NEW_ITEM__').fill(title);
-  await page.getByRole('button', { name: '__T_ITEMS_ADD__' }).click();
+  // A list that updates by itself can find this out first, and the page is left before the click.
+  await page
+    .getByLabel('__T_ITEMS_NEW_ITEM__')
+    .fill(title, { timeout: 2000 })
+    .catch(() => undefined);
+  await page
+    .getByRole('button', { name: '__T_ITEMS_ADD__' })
+    .click({ timeout: 2000 })
+    .catch(() => undefined);
   await expect(page.getByLabel('__T_AUTH_EMAIL__')).toBeVisible();
 });
