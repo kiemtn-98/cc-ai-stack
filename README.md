@@ -2,7 +2,7 @@
 
 [Tiếng Việt](README.vi.md) · English
 
-> **Status: 1.0.** Not yet run for real: a `prod` deploy to a dedicated VPS with certificates from Caddy, AWS, EAS builds, the Expo app on a device, and Windows; CI covers the VPS and AWS scripts with simulated servers. Available now: the CLI (`init`, `adopt`, `detect`, `remove`, `scaffold`, `update`, `add`, `backlog sync`, `worktree`, `statusline`, `doctor`) and the `cc` plugin (`/cc:kickoff`, `/cc:onboard`,
+> **Status: 1.0.** Not yet run for real: a `prod` deploy to a dedicated VPS with certificates from Caddy, AWS, EAS builds, the Expo app on iOS, and Windows; CI covers the VPS and AWS scripts with simulated servers. Available now: the CLI (`init`, `adopt`, `detect`, `remove`, `scaffold`, `update`, `add`, `backlog sync`, `worktree`, `statusline`, `doctor`) and the `cc` plugin (`/cc:kickoff`, `/cc:onboard`,
 > `/cc:discovery`, `/cc:architecture`, `/cc:scaffold`, `/cc:backlog`, `/cc:next`, `/cc:dev-*`) plus the safety hooks. Everything marked _(planned)_ describes the
 > target design and does not exist yet (see [`docs/plan-claude-stack-ai.md`](docs/plan-claude-stack-ai.md)).
 

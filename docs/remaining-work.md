@@ -23,7 +23,7 @@ Plan đã triển khai xong được xoá khỏi repo ngày 2026-12-27, vẫn c�
 
 | # | Việc | Ưu tiên | Ngày | Cần người |
 |---|---|---|---|---|
-| — | Thử Expo trên máy thật: giao diện, bàn phím, TalkBack/VoiceOver, cỡ chữ, vùng an toàn (MUI-20); số nhiều, ngày, số trên Hermes và đổi ngôn ngữ máy (I18N-22) | **P1** | 0,5 | Có (điện thoại) |
+| — | Thử Expo trên iOS và bản build thật; màn lỗi trên thiết bị. Android đã thử bằng Expo Go ngày 2026-12-28 ([kết quả](guide-expo-phone-trial.md)) | **P2** | 0,5 | Có (iPhone) |
 | — | Thử deploy `prod` thật trên VPS tạm: TLS, duyệt `prod`, rollback có migration, mất server ([plan](plan-vps-prod-trial.md)) | **P1** | chưa ước lượng | Có (2 VPS, domain, bucket) |
 | — | Backup trên server thật: cron của Debian/Ubuntu, `rclone` tới S3 thật, khoá chỉ có quyền ghi, dump nhiều GB (BK-14); gộp vào lần thử VPS tạm | **P2** | 0,5 | Có (server, bucket) |
 | 7 | Chạy thật trên AWS sandbox theo [`aws-sandbox-checklist.md`](aws-sandbox-checklist.md), gồm tài khoản `app_api` trên RDS (DA-18) | **P2** | 1–1,5 | Có (tài khoản AWS, ≈ 20 USD) |
