@@ -17,6 +17,13 @@ type command func(ctx context.Context, cfg config.Config, database Database, o O
 
 var commands = map[string]command{"clean-files": cleanFiles}
 
+// checkUploads reads the settings of the uploaded files, before anything else is done: the container migrates first,
+// and a wrong variable must stop it there.
+func checkUploads(getenv func(string) string) error {
+	_, err := files.LoadSettings(getenv)
+	return err
+}
+
 func filesService(database Database, getenv func(string) string) (*files.Service, error) {
 	settings, err := files.LoadSettings(getenv)
 	if err != nil {

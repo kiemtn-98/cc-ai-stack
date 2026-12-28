@@ -123,6 +123,8 @@ def content(value: str, user: UserDep, session: SessionDep, settings: SettingsDe
         headers={
             "Content-Disposition": attachment(file.name),
             "X-Content-Type-Options": "nosniff",
+            # Without this a browser may keep it, and show it after sign-out or deletion.
+            "Cache-Control": "private, no-store",
         },
     )
 

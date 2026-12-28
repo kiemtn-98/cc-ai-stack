@@ -146,6 +146,8 @@ func (h handler) content(c *gin.Context) {
 	c.Header("Content-Type", file.Type)
 	c.Header("Content-Disposition", attachment(file.Name))
 	c.Header("X-Content-Type-Options", "nosniff")
+	// Without this a browser may keep it, and show it after sign-out or deletion.
+	c.Header("Cache-Control", "private, no-store")
 	http.ServeContent(c.Writer, c.Request, "", file.CreatedAt, content)
 }
 

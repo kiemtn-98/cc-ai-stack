@@ -2,6 +2,7 @@ package files
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"gorm.io/gorm"
@@ -39,6 +40,9 @@ type Repository struct{ db *gorm.DB }
 // NewRepository returns a Store backed by db.
 func NewRepository(db *gorm.DB) *Repository { return &Repository{db: db} }
 
+// errNotSaved marks a failure before the COMMIT: the row certainly does not exist, so its content can go.
+var errNotSaved = errors.New("the file was not saved")
+
 // quotaLock is a number no other advisory lock of this database uses.
 const quotaLock = 4711
 
@@ -54,7 +58,8 @@ func (r *Repository) Used(ctx context.Context, owner int64) (int64, error) {
 
 // Add implements Store.
 func (r *Repository) Add(ctx context.Context, file *File, quota int64, place func() error) error {
-	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+	// Not cancelled when the client leaves: a COMMIT cut off halfway may still happen, and the row would lose its file.
+	return r.db.WithContext(context.WithoutCancel(ctx)).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Exec("SELECT pg_advisory_xact_lock(?::int, ?::int)", quotaLock, int32(file.OwnerID)).Error; err != nil {
 			return err
 		}
@@ -68,7 +73,10 @@ func (r *Repository) Add(ctx context.Context, file *File, quota int64, place fun
 		if err := place(); err != nil {
 			return err
 		}
-		return tx.Create(file).Error
+		if err := tx.Create(file).Error; err != nil {
+			return errors.Join(errNotSaved, err)
+		}
+		return nil
 	})
 }
 

@@ -163,3 +163,13 @@ PR 2b tách tiếp: FastAPI làm trước, Gin và Spring theo sau.
 **Test:** CLI 1995/1995; project sinh ra: ruff, mypy, unit 126 pass (2 bỏ qua), API e2e 11/11, web lint/typecheck/unit/build đạt, trình duyệt 27 pass (3 bỏ qua). Máy chỉ có Python 3.14 nên chạy thử bằng 3.14; 3.13 do CI kiểm.
 
 **Lỗi review độc lập tìm ra, đã sửa:** giữ kết nối database suốt lúc truyền file (cạn pool); `add mobile expo` làm project FastAPI cũ thiếu `storage_setup.py`; có thể còn dòng mà mất file khi `refresh` lỗi; runbook ghi lệnh dọn của Node cho project Python; sau 413 server vẫn đọc tiếp.
+
+### PR 2c: Gin (2026-12-28)
+
+**Đã làm:** pack `storage-gin`, chỗ nối `internal/app/files.go`, lệnh `api clean-files`, dòng ma trận `gin-next-storage`.
+
+**Test:** CLI đạt 100%; project sinh ra: lint, vet, unit (coverage 83,6%), e2e với PostgreSQL, build đạt; trình duyệt 27 pass, 3 bỏ qua (3 lần liền).
+
+**Lỗi đã sửa sau review độc lập:** COMMIT bị cắt giữa chừng có thể mất file trong khi còn dòng; e2e chưa kiểm quyền giữa hai tài khoản trên database thật; trình duyệt có thể cache file sau khi đăng xuất (thêm `Cache-Control: private, no-store`, cả FastAPI); giới hạn quá lớn làm tràn số; `FILES_*` sai chỉ bị phát hiện sau migration; `clean-files` dừng khi file vừa được chuyển đi.
+
+**Còn lại:** Gin chưa đặt hạn đọc body, ba lượt tải bị treo làm tài khoản đó nhận 429 cho tới khi kết nối đóng.

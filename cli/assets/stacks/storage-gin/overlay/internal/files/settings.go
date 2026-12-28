@@ -7,7 +7,11 @@ import (
 	"strconv"
 )
 
-const megabyte = 1 << 20
+const (
+	megabyte = 1 << 20
+	// Far above any real limit; twice this still fits the type.
+	largestSetting = 1 << 50
+)
 
 // Settings are read once, when the program starts.
 type Settings struct {
@@ -21,7 +25,7 @@ func bytesOf(getenv func(string) string, name string, fallback int64) (int64, er
 		return fallback, nil
 	}
 	size, err := strconv.ParseInt(value, 10, 64)
-	if err != nil || size < 1 {
+	if err != nil || size < 1 || size > largestSetting {
 		return 0, fmt.Errorf("%s must be a number of bytes greater than 0", name)
 	}
 	return size, nil

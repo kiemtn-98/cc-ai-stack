@@ -87,7 +87,23 @@ func TestFilesOnTheRealDatabase(t *testing.T) {
 		}
 	}
 	_, list := send("GET", "/api/files", "", "")
+	owned := cookies
+	_, cookies = call(t, "POST", api.URL+"/api/auth/register", `{"email":"other-`+strings.ToLower(rand.Text())+`@example.test","password":"e2e-password-1234"}`, "")
+	// [ST-02] Another account sees nothing of it, and nobody without a sign-in.
 	id := strings.Split(strings.Split(list, `"id":`)[1], ",")[0]
+	for _, request := range [][2]string{{"GET", "/api/files/" + id + "/content"}, {"DELETE", "/api/files/" + id}} {
+		if status, _ := send(request[0], request[1], "", ""); status != http.StatusNotFound {
+			t.Error("another account", request, status)
+		}
+	}
+	if _, theirs := send("GET", "/api/files?limit=1", "", ""); theirs != `{"items":[],"nextCursor":null}` {
+		t.Error("another account lists", theirs)
+	}
+	cookies = ""
+	if status, _ := send("GET", "/api/files", "", ""); status != http.StatusUnauthorized {
+		t.Error("nobody", status)
+	}
+	cookies = owned
 	if status, content := send("GET", "/api/files/"+id+"/content", "", ""); status != http.StatusOK || content != pdf {
 		t.Error(status, len(content))
 	}

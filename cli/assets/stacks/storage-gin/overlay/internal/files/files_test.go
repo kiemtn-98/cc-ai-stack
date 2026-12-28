@@ -25,8 +25,9 @@ import (
 
 // The few queries of the service, on a slice. The real database is exercised by the e2e tests.
 type memory struct {
-	rows []File
-	fail error
+	rows        []File
+	fail        error
+	commitFails bool
 }
 
 func (m *memory) of(owner int64) (rows []File) {
@@ -53,7 +54,10 @@ func (m *memory) Add(ctx context.Context, file *File, quota int64, place func() 
 		return err
 	}
 	if m.fail != nil {
-		return m.fail
+		return errors.Join(errNotSaved, m.fail)
+	}
+	if m.commitFails {
+		return errors.New("connection lost during commit")
 	}
 	file.ID, file.CreatedAt = int64(len(m.rows)+1), time.Now()
 	m.rows = append(m.rows, *file)
@@ -215,6 +219,11 @@ func TestRefusedUploadsLeaveNothing(t *testing.T) {
 	if len(f.stored(t, "")) != 0 || len(f.stored(t, "tmp")) != 0 || len(f.store.rows) != 0 {
 		t.Error(f.stored(t, ""), f.stored(t, "tmp"))
 	}
+	// Whether a failed commit saved the row is unknown: its content is kept.
+	f.store.fail, f.store.commitFails = nil, true
+	if code := f.send(pdf(20), "a.pdf").Code; code != http.StatusInternalServerError || len(f.stored(t, "")) != 1 {
+		t.Error(code, f.stored(t, ""))
+	}
 }
 
 func TestLimitsOfAnAccount(t *testing.T) {
@@ -272,9 +281,11 @@ func TestSettings(t *testing.T) {
 		t.Error(settings, err)
 	}
 	for _, name := range []string{"FILES_MAX_BYTES", "FILES_QUOTA_BYTES"} {
-		env = map[string]string{name: "10MB"}
-		if _, err := LoadSettings(get); err == nil || !strings.Contains(err.Error(), name) {
-			t.Error(name, err)
+		for _, value := range []string{"10MB", "0", "9223372036854775807"} {
+			env = map[string]string{name: value}
+			if _, err := LoadSettings(get); err == nil || !strings.Contains(err.Error(), name) {
+				t.Error(name, value, err)
+			}
 		}
 	}
 }

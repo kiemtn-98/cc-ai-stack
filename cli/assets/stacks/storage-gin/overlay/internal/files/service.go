@@ -149,7 +149,11 @@ func (s *Service) Upload(ctx context.Context, owner int64, name string, body io.
 	file := &File{OwnerID: owner, Key: key, Name: name, Type: kind, Size: size}
 	path := filepath.Join(s.settings.Dir, key)
 	if err := s.store.Add(ctx, file, s.settings.QuotaBytes, func() error { return os.Rename(temporary, path) }); err != nil {
-		return nil, errors.Join(err, removeIfThere(path))
+		// After a failed COMMIT the row may exist: the content stays, and "clean-files" takes it if there is no row.
+		if errors.Is(err, errNotSaved) {
+			err = errors.Join(err, removeIfThere(path))
+		}
+		return nil, err
 	}
 	return file, nil
 }
@@ -252,6 +256,10 @@ func (s *Service) Clean(ctx context.Context, force, dryRun bool) (int, error) {
 		for _, name := range group.names {
 			path := filepath.Join(group.dir, name)
 			info, err := os.Stat(path)
+			// An upload that just finished has moved its temporary file.
+			if errors.Is(err, fs.ErrNotExist) {
+				continue
+			}
 			if err != nil {
 				return removed, err
 			}

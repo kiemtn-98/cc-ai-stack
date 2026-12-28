@@ -65,6 +65,9 @@ func Run(ctx context.Context, args []string, o Options) int {
 		return 2
 	}
 	cfg, err := config.Load(o.Getenv)
+	if err == nil {
+		err = checkUploads(o.Getenv)
+	}
 	if err != nil {
 		failures.Error("configuration error: " + err.Error())
 		return 1
