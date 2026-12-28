@@ -60,7 +60,8 @@ class FilesController {
         // Checked here and not with "consumes", which takes a request without a type for bytes: another site can
         // send one of those, and no preflight would ask.
         String type = request.getContentType();
-        if (type == null || !MediaType.APPLICATION_OCTET_STREAM.equalsTypeAndSubtype(MediaType.parseMediaType(type))) {
+        // Compared as text: parsing a malformed one throws.
+        if (type == null || !type.split(";", 2)[0].strip().equalsIgnoreCase(MediaType.APPLICATION_OCTET_STREAM_VALUE)) {
             throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Send application/octet-stream");
         }
         String clean = FileContent.cleanName(name);

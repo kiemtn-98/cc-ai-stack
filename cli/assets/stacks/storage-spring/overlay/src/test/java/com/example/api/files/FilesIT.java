@@ -37,16 +37,20 @@ class FilesIT {
         registry.add("FILES_DIR", dir::toString);
     }
 
-    @Test
-    void st01And06StoresAndKeepsTheLimit() throws Exception {
+    private Cookie[] register() throws Exception {
         String account =
                 "{\"email\":\"files-" + UUID.randomUUID() + "@example.test\",\"password\":\"e2e-password-1234\"}";
-        var registered = mvc.perform(post("/api/auth/register")
+        return mvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(account))
                 .andReturn()
-                .getResponse();
-        Cookie[] cookies = registered.getCookies();
+                .getResponse()
+                .getCookies();
+    }
+
+    @Test
+    void st01And06StoresAndKeepsTheLimit() throws Exception {
+        Cookie[] cookies = register();
         byte[] pdf = ("%PDF-1.7" + ".".repeat(892)).getBytes(StandardCharsets.UTF_8);
         var upload = post("/api/files?name=a.pdf")
                 .cookie(cookies)
@@ -64,6 +68,21 @@ class FilesIT {
                 .getResponse()
                 .getContentAsString();
         String id = list.split("\"id\":")[1].split(",")[0];
+        // [ST-02] Another account sees nothing of it, and nobody without a sign-in.
+        var other = register();
+        for (var request : java.util.List.of(
+                get("/api/files/" + id + "/content").cookie(other),
+                delete("/api/files/" + id).cookie(other))) {
+            assertThat(mvc.perform(request).andReturn().getResponse().getStatus())
+                    .isEqualTo(404);
+        }
+        assertThat(mvc.perform(get("/api/files?limit=1").cookie(other))
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString())
+                .isEqualTo("{\"items\":[],\"nextCursor\":null}");
+        assertThat(mvc.perform(get("/api/files")).andReturn().getResponse().getStatus())
+                .isEqualTo(401);
         var download = mvc.perform(get("/api/files/" + id + "/content").cookie(cookies))
                 .andReturn()
                 .getResponse();

@@ -6,6 +6,14 @@ import java.util.Optional;
 /** Where the rows live. */
 interface FileStore {
 
+    /** A failure before the COMMIT: the row certainly does not exist, so its content can go. */
+    class NotSaved extends RuntimeException {
+
+        NotSaved(Throwable cause) {
+            super(cause);
+        }
+    }
+
     long used(long owner);
 
     /**

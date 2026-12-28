@@ -10,7 +10,6 @@ import com.example.api.security.SignedInAccount;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -21,6 +20,10 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -40,6 +43,7 @@ class FilesTest {
     static class Memory implements FileStore {
         final List<StoredFile> rows = new ArrayList<>();
         boolean fail;
+        boolean commitFails;
 
         @Override
         public long used(long owner) {
@@ -56,11 +60,14 @@ class FilesTest {
             }
             place.run();
             if (fail) {
-                throw new IllegalStateException("database gone");
+                throw new NotSaved(new IllegalStateException("database gone"));
             }
             var saved = new StoredFile(
                     rows.size() + 1, file.ownerId(), file.key(), file.name(), file.type(), file.size(), Instant.now());
             rows.add(saved);
+            if (commitFails) {
+                throw new IllegalStateException("connection lost during commit");
+            }
             return Optional.of(saved);
         }
 
@@ -190,7 +197,7 @@ class FilesTest {
         assertThat(send(pdf(20), "..")).isEqualTo(400);
         store.fail = true;
         assertThatThrownBy(() -> service.upload(1, "a.pdf", new ByteArrayInputStream(pdf(20))))
-                .hasMessage("database gone");
+                .hasMessageContaining("database gone");
         var broken = new InputStream() {
             @Override
             public int read() throws IOException {
@@ -200,6 +207,12 @@ class FilesTest {
         assertThatThrownBy(() -> service.upload(1, "a.pdf", broken)).isInstanceOf(IOException.class);
         assertThat(stored("")).isEmpty();
         assertThat(stored("tmp")).isEmpty();
+        // Whether a failed COMMIT saved the row is unknown: its content is kept.
+        store.fail = false;
+        store.commitFails = true;
+        assertThatThrownBy(() -> service.upload(1, "a.pdf", new ByteArrayInputStream(pdf(20))))
+                .hasMessage("connection lost during commit");
+        assertThat(stored("")).hasSize(1);
     }
 
     @Test
@@ -209,31 +222,45 @@ class FilesTest {
         assertThat(send(pdf(50), "a.pdf")).isEqualTo(201);
         assertThat(send(pdf(10), "a.pdf")).isEqualTo(409);
         assertThat(stored("")).hasSize(2);
-        store.rows.clear();
-        var statuses = new ArrayList<Integer>();
-        var slow = new ByteArrayInputStream(pdf(20)) {
-            @Override
-            public synchronized int read(byte[] buffer, int offset, int length) {
-                // While the first three are on their way, a fourth is refused.
-                if (statuses.size() < 3) {
-                    try {
-                        statuses.add(send(pdf(20), "nested.pdf"));
-                    } catch (Exception error) {
-                        throw new UncheckedIOException(new IOException(error));
+    }
+
+    @Test
+    void refusesAFourthUploadWhileThreeAreOnTheirWay() throws Exception {
+        var arrived = new CountDownLatch(3);
+        var release = new CountDownLatch(1);
+        try (var pool = Executors.newFixedThreadPool(3)) {
+            var uploads = new ArrayList<Future<StoredFile>>();
+            for (int i = 0; i < 3; i++) {
+                var held = new ByteArrayInputStream(pdf(20)) {
+                    @Override
+                    public synchronized int read(byte[] buffer, int offset, int length) {
+                        arrived.countDown();
+                        try {
+                            release.await(10, TimeUnit.SECONDS);
+                        } catch (InterruptedException interrupted) {
+                            Thread.currentThread().interrupt();
+                        }
+                        return super.read(buffer, offset, length);
                     }
-                }
-                return super.read(buffer, offset, length);
+                };
+                uploads.add(pool.submit(() -> service.upload(1, "a.pdf", held)));
             }
-        };
-        service.upload(1, "a.pdf", slow);
-        assertThat(statuses).isNotEmpty();
+            assertThat(arrived.await(10, TimeUnit.SECONDS)).isTrue();
+            assertThat(send(pdf(20), "fourth.pdf")).isEqualTo(429);
+            release.countDown();
+            for (var upload : uploads) {
+                upload.get(10, TimeUnit.SECONDS);
+            }
+        }
+        assertThat(send(pdf(20), "later.pdf")).isEqualTo(201);
     }
 
     @Test
     void st07TakesOctetStreamOnly() throws Exception {
         for (var request : List.of(
                 post("/api/files?name=a.pdf").content(pdf(20)),
-                post("/api/files?name=a.pdf").contentType("text/plain").content(pdf(20)))) {
+                post("/api/files?name=a.pdf").contentType("text/plain").content(pdf(20)),
+                post("/api/files?name=a.pdf").header("Content-Type", "nonsense").content(pdf(20)))) {
             assertThat(mvc.perform(request).andReturn().getResponse().getStatus())
                     .isEqualTo(415);
         }
@@ -275,6 +302,25 @@ class FilesTest {
         assertThat(FileContent.attachment("hóa \"1\".pdf"))
                 .isEqualTo("attachment; filename=\"h_a _1_.pdf\"; filename*=UTF-8''h%C3%B3a+%221%22.pdf"
                         .replace("+", "%20"));
+    }
+
+    @Test
+    void stopsTheStartOverAWrongVariable() {
+        var environment = new MockEnvironment().withProperty("FILES_QUOTA_BYTES", "-1");
+        assertThatThrownBy(() -> new StorageEnvironmentCheck().postProcessEnvironment(environment, null))
+                .hasMessageContaining("FILES_QUOTA_BYTES");
+    }
+
+    @Test
+    void lengthensWhatTomcatReadsOfARefusedUpload() {
+        var factory = new org.springframework.boot.tomcat.servlet.TomcatServletWebServerFactory();
+        var settings = new StorageSettings(new MockEnvironment().withProperty("FILES_MAX_BYTES", "100"));
+        new StorageServer().refusedUploads(settings).customize(factory);
+        var connector = new org.apache.catalina.connector.Connector();
+        factory.getConnectorCustomizers().forEach(customizer -> customizer.customize(connector));
+        assertThat(((org.apache.coyote.http11.AbstractHttp11Protocol<?>) connector.getProtocolHandler())
+                        .getMaxSwallowSize())
+                .isEqualTo(200);
     }
 
     @Test

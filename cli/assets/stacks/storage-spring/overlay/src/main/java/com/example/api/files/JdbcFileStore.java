@@ -55,13 +55,21 @@ class JdbcFileStore implements FileStore {
             if (used(file.ownerId()) + file.size() > quota) {
                 return Optional.<StoredFile>empty();
             }
-            place.run();
-            return Optional.of(jdbc.sql("INSERT INTO files (owner_id, key, name, type, size) VALUES (?, ?, ?, ?, ?) "
-                            + "RETURNING id, owner_id, key, name, type, size, created_at")
-                    .params(file.ownerId(), file.key(), file.name(), file.type(), file.size())
-                    .query(JdbcFileStore::row)
-                    .single());
+            try {
+                place.run();
+                return Optional.of(insert(file));
+            } catch (RuntimeException error) {
+                throw new NotSaved(error);
+            }
         });
+    }
+
+    private StoredFile insert(StoredFile file) {
+        return jdbc.sql("INSERT INTO files (owner_id, key, name, type, size) VALUES (?, ?, ?, ?, ?) "
+                        + "RETURNING id, owner_id, key, name, type, size, created_at")
+                .params(file.ownerId(), file.key(), file.name(), file.type(), file.size())
+                .query(JdbcFileStore::row)
+                .single();
     }
 
     @Override

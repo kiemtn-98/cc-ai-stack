@@ -100,8 +100,11 @@ class FileService {
                     new StoredFile(0, owner, UUID.randomUUID().toString(), name, type, received.size(), null),
                     temporary);
         } finally {
-            Files.deleteIfExists(temporary);
-            done(owner);
+            try {
+                Files.deleteIfExists(temporary);
+            } finally {
+                done(owner);
+            }
         }
     }
 
@@ -111,15 +114,13 @@ class FileService {
 
     private StoredFile keep(StoredFile file, Path temporary) throws IOException {
         Path path = settings.dir().resolve(file.key());
-        boolean saved = false;
+        // After a failed COMMIT the row may exist: the content stays, and "clean" takes it if there is no row.
         try {
             var added = store.add(file, settings.quotaBytes(), () -> move(temporary, path));
-            saved = added.isPresent();
             return added.orElseThrow(FileService::full);
-        } finally {
-            if (!saved) {
-                Files.deleteIfExists(path);
-            }
+        } catch (FileStore.NotSaved notSaved) {
+            Files.deleteIfExists(path);
+            throw notSaved;
         }
     }
 
@@ -194,9 +195,13 @@ class FileService {
     }
 
     private static void addIfOlder(List<Path> old, Path path, Duration age) throws IOException {
-        var changed = Files.readAttributes(path, BasicFileAttributes.class).lastModifiedTime();
-        if (changed.toInstant().isBefore(Instant.now().minus(age))) {
-            old.add(path);
+        try {
+            var changed = Files.readAttributes(path, BasicFileAttributes.class).lastModifiedTime();
+            if (changed.toInstant().isBefore(Instant.now().minus(age))) {
+                old.add(path);
+            }
+        } catch (NoSuchFileException movedMeanwhile) {
+            // An upload that just finished has moved its temporary file.
         }
     }
 }
