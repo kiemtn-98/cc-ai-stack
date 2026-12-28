@@ -68,6 +68,8 @@ const COMPANIONS: [string, string][] = [
   ['apps/web/src/', 'apps/web/src/i18n/'],
   // The CORS version of main.py asks "auth_setup" what signs a request in.
   ['apps/api/src/app/main.py', 'apps/api/src/app/auth_setup.py'],
+  // The hook of a second agent runs the guard the first one should have.
+  ['scripts/agent-guard/', 'scripts/agent-guard/'],
 ];
 
 /** The files the module changes: those this version renders differently for the two manifests. */

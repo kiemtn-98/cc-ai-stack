@@ -1,6 +1,6 @@
 {
   "version": 1,
   "hooks": {
-    "beforeShellExecution": [{ "command": "sh \"$(git rev-parse --show-toplevel)/scripts/agent-guard/run.sh\" cursor.mjs" }]
+    "beforeShellExecution": [{ "command": "sh -c 'd=$PWD; while [ -n \"$d\" ]; do f=\"$d/scripts/agent-guard/run.sh\"; [ -f \"$f\" ] && exec sh \"$f\" cursor.mjs; d=${d%/*}; done'" }]
   }
 }

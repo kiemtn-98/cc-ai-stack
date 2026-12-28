@@ -2519,7 +2519,7 @@ exports[`[C-RND-02] init and scaffold output > nest-next-pg with renovate and co
   ".claude-stack/project.yaml b34624d2f22c34c28b5e9ea88a41493c6389a8348e2e1174ccb9c63ef0f6621a",
   ".claude/settings.json a8f06a217179bdc969d8830c37a2cadaa80717d3c3854a2b1102dc6dafb5e1b2",
   ".claude/test-checklist.md 510144f97399b7c4dc460636c9dc811d6e2ab97f3d35408d03229da6d129c04e",
-  ".codex/hooks.json cea29ea527da8c9aaf547ca0c576477b34ae8e52bc9fc82265c71b90d03940c0",
+  ".codex/hooks.json cfaf67aee8711152e8fa6c517a74852ae70349d69a5379818300650ecd1828db",
   ".dockerignore cb9455e292f6fce2b83764415b077b9db2047f57928e605159b68f406c62b8e4",
   ".editorconfig 1cde0af22c90387be9efb361ab34f6e08566f71232ae16b3ddd2f0e07eb35899",
   ".env.example f360e98fbde4ad59b7f82abca0fa477a4bedd042156d1eef1f78b65163ffcc9d",

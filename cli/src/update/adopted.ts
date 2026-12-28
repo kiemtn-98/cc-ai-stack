@@ -63,6 +63,12 @@ export function planBlocks(root: string, managed: Managed, manifest: Manifest | 
     items.push({ path, status: 'create', after: Buffer.from(after) });
     managed.files[path] = plan.managed.files[path]!;
   }
+  // A hooks.json of the user stays theirs; say so for as long as it leaves the guard out.
+  for (const path of wanted) {
+    if (!path.endsWith('/hooks.json') || managed.files[path] !== undefined) continue;
+    const text = readText(root, path);
+    if (text !== undefined && !text.includes('agent-guard/run.sh')) notes.push({ key: 'adopt.guardKept', values: { path } });
+  }
   return { items, notes };
 }
 

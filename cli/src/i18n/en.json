@@ -90,7 +90,7 @@
   "adopt.ignored": "Ignored by git, so not committed: {files}",
   "adopt.symlink": "{path} is a symlink; it was left untouched.",
   "adopt.kept": "{path} already exists and is yours; the version of cc-ai-stack was not written.",
-  "adopt.guardKept": "{path} is yours and was kept, so the command guard is not active there; add the hook of scripts/agent-guard/ to it (see the README).",
+  "adopt.guardKept": "{path} is yours and was kept, so the command guard is not active there; add the hook of scripts/agent-guard/ to it (the README shows it).",
   "adopt.edited": "The cc-ai-stack block in {path} was edited; it was left as it is.",
   "adopt.conflict": "{path}: \"{key}\" already has another value; it was not changed.",
   "onboard.ask": "Run onboarding now? (uses tokens)",

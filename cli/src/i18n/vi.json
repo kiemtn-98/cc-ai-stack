@@ -90,7 +90,7 @@
   "adopt.ignored": "Bị git ignore nên không commit: {files}",
   "adopt.symlink": "{path} là symlink; giữ nguyên.",
   "adopt.kept": "{path} đã có sẵn và là của bạn; không ghi bản của cc-ai-stack.",
-  "adopt.guardKept": "{path} là file của bạn nên được giữ nguyên, lớp chặn lệnh chưa hoạt động ở đó; hãy tự thêm hook của scripts/agent-guard/ vào (xem README).",
+  "adopt.guardKept": "{path} là file của bạn nên được giữ nguyên, lớp chặn lệnh chưa hoạt động ở đó; hãy tự thêm hook của scripts/agent-guard/ vào (README có đoạn mẫu).",
   "adopt.edited": "Khối cc-ai-stack trong {path} đã được sửa; giữ nguyên.",
   "adopt.conflict": "{path}: \"{key}\" đã có giá trị khác; không thay đổi.",
   "onboard.ask": "Chạy onboard ngay? (tốn token)",

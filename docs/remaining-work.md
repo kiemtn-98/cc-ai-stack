@@ -43,7 +43,7 @@ Plan đã triển khai xong được xoá khỏi repo ngày 2026-12-27, vẫn c�
 | `environment:` trên repo private gói Free chạy thế nào | P3 | Mục M0 của plan chặn deploy `prod` |
 | Diễn tập skill `incident` trên dự án chạy compose local; chạy lại các eval `infra-*` | P3 | Sandbox eval trên máy chạy không chạy được Bash |
 | Kiểm tay quy tắc trên Copilot, Gemini CLI, Windsurf; đánh giá `.devin/rules/` và Antigravity CLI | P3 | Cách kiểm: [`manual-test-6d-agents.md`](manual-test-6d-agents.md) |
-| Hook chặn xoá volume cho Cursor và Codex | P3 | [Plan](plan-agent-guard-hooks.md), chờ duyệt; cần máy có Codex và Cursor |
+| Thử hook chặn lệnh trên Codex và Cursor thật | P2 | Đã triển khai, chưa thử: [plan](plan-agent-guard-hooks.md), case AG-09 |
 | Pack storage (upload, volume hoặc bucket, sao lưu file) | P3 | [Plan](plan-storage-pack.md), chờ duyệt |
 | Pack realtime, bắt đầu bằng SSE | P3 | [Plan](plan-realtime-sse-pack.md), chờ duyệt |
 | `add i18n` cho dự án đã sinh; nút đổi ngôn ngữ trong app mobile | P3 | [Plan](plan-i18n-add-and-mobile-switch.md), chờ duyệt |

@@ -231,10 +231,43 @@ With Codex, Cursor, Copilot, Gemini CLI or Windsurf among the agents, the same c
 Codex and Cursor also get a command guard in `scripts/agent-guard/`, registered in `.codex/hooks.json` or `.cursor/hooks.json`. It uses the logic of the Claude Code guard, but **denies** where Claude Code would ask: Codex does not support asking from a hook, and asking is reported broken in Cursor. Run such a command yourself in a terminal when you really mean it. `.env` commands are not checked. Things to know:
 
 - Codex runs a project hook only after you approve it with `/hooks`, and again after the hook changes.
-- The hook needs Node and a git repository. Without them it does nothing: it is a reminder, not a security boundary.
+- The hook needs Node. Without it, or without `scripts/agent-guard/`, commands run unchecked: it is a reminder, not a security boundary.
 - Turn it off with `CC_AI_STACK_GUARD=off` in the environment of the app (writing it before the command has no effect).
-- If you already had a `hooks.json`, add the hook to it yourself: after `add agent` the proposed file is in `.claude-stack/pending/`.
+- If you already had a `hooks.json`, add the entry shown below to it yourself.
 - The formats were read on 2026-12-28 (Codex from its documentation, Cursor from third-party descriptions) and were **not tried with the real agents**.
+
+`.codex/hooks.json`:
+
+```json
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'd=$PWD; while [ -n \"$d\" ]; do f=\"$d/scripts/agent-guard/run.sh\"; [ -f \"$f\" ] && exec sh \"$f\" codex.mjs; d=${d%/*}; done'",
+            "timeout": 10,
+            "statusMessage": "Checking the command"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+`.cursor/hooks.json`:
+
+```json
+{
+  "version": 1,
+  "hooks": {
+    "beforeShellExecution": [{ "command": "sh -c 'd=$PWD; while [ -n \"$d\" ]; do f=\"$d/scripts/agent-guard/run.sh\"; [ -f \"$f\" ] && exec sh \"$f\" cursor.mjs; d=${d%/*}; done'" }]
+  }
+}
+```
 
 ## Hooks
 

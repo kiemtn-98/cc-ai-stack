@@ -1,6 +1,6 @@
 # Plan: hook chặn lệnh mất dữ liệu cho Cursor và Codex
 
-- **Trạng thái:** Đã duyệt ngày 2026-12-28, đang triển khai (câu hỏi mở chọn theo phương án đề xuất)
+- **Trạng thái:** Đã triển khai ngày 2026-12-28 (P1–P3); **chưa thử trên Codex và Cursor thật** (P0, AG-09)
 - **Ngày tạo:** 2026-12-28
 - **Nguồn:** mục 3 của [`remaining-work.md`](remaining-work.md)
 - **Cỡ task:** M (liên quan xoá dữ liệu, cần review độc lập), 1 PR
@@ -73,3 +73,20 @@ Nguồn: [Codex hooks](https://learn.chatgpt.com/docs/hooks.md), [agent-hooks-br
 
 1. Có Codex và Cursor để chạy P0 và AG-09 không? Đề xuất: không có bản nào thì hoãn agent đó.
 2. Đồng ý chặn hẳn thay vì hỏi? Đề xuất: **có**, vì không có lựa chọn "hỏi" đáng tin.
+
+## 8. Kết quả (2026-12-28)
+
+**Đã làm:** hook cho Codex và Cursor trong `scripts/agent-guard/`; `scaffold`, `init`, `add agent`, `adopt`, `update` sinh đúng file; `doctor` và `add agent codex` nhắc duyệt hook; README (en, vi), CHANGELOG.
+
+**Khác thiết kế ở mục 3:**
+- Không thêm trường `kind`. `decide()` nhận tuỳ chọn `envFiles: false` để bỏ qua lệnh đụng `.env`.
+- Lệnh hook không dùng `git rev-parse` mà tìm `scripts/agent-guard/run.sh` từ thư mục hiện tại đi lên. Không thấy thì thoát mã 0.
+
+**Review độc lập:** 8 điểm, 3 điểm nghiêm trọng đã tái hiện bằng test rồi sửa (thiếu `run.sh` làm hook thoát mã 2, tức là chặn mọi lệnh; `add agent` trên dự án cũ thiếu file; dự án nằm dưới gốc git), cùng 3 điểm về `update`, README và test. Còn lại: `doctor` chỉ nhắc duyệt hook theo manifest, không kiểm file `hooks.json`.
+
+**Test:** CLI 1941/1941 (100%), coverage statements 96,92%, branches 92,04%, functions 98,77%, lines 98,28%; plugin 329/329; scripts 46/46; lint, typecheck, `release-check` đạt. Round 2 và 3 (trình duyệt) không áp dụng: tính năng không có giao diện.
+
+**Cần lưu ý khi vận hành:**
+- Dự án đã có: chạy `update` để nhận hook. Trong Codex phải duyệt bằng `/hooks`.
+- Chưa biết Codex và Cursor thật có chặn đúng không. Hãy thử trên một dự án tạm: bảo agent chạy `docker compose down -v` và kiểm tra lệnh bị từ chối.
+- `guard.mjs` của plugin `cc` đổi nhưng hành vi trong Claude Code không đổi, nên không tăng version plugin.

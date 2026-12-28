@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -59,8 +59,12 @@ function hook(agent: Agent, input: unknown, env: Record<string, string> = {}) {
 type Output = { permission?: string; hookSpecificOutput?: { permissionDecision: string } } | undefined;
 const decisionOf = (agent: Agent, output: Output): string =>
   (agent === 'codex' ? output?.hookSpecificOutput?.permissionDecision : output?.permission) ?? 'allow';
-const run = (agent: Agent, command: string, env?: Record<string, string>) =>
-  decisionOf(agent, hook(agent, payload(agent, command, join(root, 'apps/api')), env).output);
+function run(agent: Agent, command: string, env?: Record<string, string>): string {
+  const { status, output } = hook(agent, payload(agent, command, join(root, 'apps/api')), env);
+  // Exit code 2 means "block" to these agents, and a crashed hook prints nothing: neither may pass for "allowed".
+  expect(status).toBe(0);
+  return decisionOf(agent, output);
+}
 
 describe.each(['codex', 'cursor'] as const)('command guard of %s', (agent) => {
   it.each([
@@ -95,6 +99,27 @@ describe.each(['codex', 'cursor'] as const)('command guard of %s', (agent) => {
     expect(reason).toMatch(/volumes.*CC_AI_STACK_GUARD=off.*ask the user to run it in their own terminal/);
   });
 
+  it('[AG-04] lets the command run when the script of the hook is gone', () => {
+    const bare = mkdtempSync(join(tmpdir(), 'no guard '));
+    const result = spawnSync('sh', ['-c', hookCommand(agent)], { cwd: bare, input: '{}', encoding: 'utf8' });
+    rmSync(bare, { recursive: true, force: true });
+    expect(result).toMatchObject({ status: 0, stdout: '' });
+  });
+
+  it('[AG-08] finds the guard of a project that sits below the git root', () => {
+    const repo = mkdtempSync(join(tmpdir(), 'mono repo '));
+    cpSync(root, join(repo, 'packages/app'), { recursive: true });
+    rmSync(join(repo, 'packages/app/.git'), { recursive: true, force: true });
+    execFileSync('git', ['init', '-q'], { cwd: repo });
+    const cwd = join(repo, 'packages/app/apps/api');
+    const result = spawnSync('sh', ['-c', hookCommand(agent)], {
+      cwd, input: JSON.stringify(payload(agent, 'docker compose down -v', cwd)), encoding: 'utf8', env: { ...process.env, CC_AI_STACK_GUARD: '' },
+    });
+    rmSync(repo, { recursive: true, force: true });
+    expect(result.status).toBe(0);
+    expect(decisionOf(agent, JSON.parse(result.stdout))).toBe('deny');
+  });
+
   it('can be turned off in the environment of the app', () => {
     expect(run(agent, 'docker compose down -v', { CC_AI_STACK_GUARD: 'off' })).toBe('allow');
   });
@@ -120,6 +145,17 @@ describe('[AG-06] files of the guard', () => {
   });
 });
 
+/** Makes the project look like one made before the guard existed. */
+function forgetGuard(root: string): void {
+  const managed = JSON.parse(read(root, '.claude-stack/managed.json'));
+  for (const path of Object.keys(managed.files).filter((p) => p.startsWith('scripts/agent-guard/') || /^\.(codex|cursor)\/hooks\.json$/.test(p))) {
+    delete managed.files[path];
+    rmSync(join(root, path));
+  }
+  write(root, '.claude-stack/managed.json', `${JSON.stringify(managed, null, 2)}\n`);
+  commit(root);
+}
+
 describe('projects that already exist', () => {
   let output: string[];
   beforeEach(() => {
@@ -140,6 +176,32 @@ describe('projects that already exist', () => {
     expect(output.join('\n')).toContain('/hooks');
   });
 
+  it.each([['cursor', 'codex'], ['codex', 'cursor']] as const)('[AG-06] add agent on a project that has %s but no guard yet writes all of it', async (has_, added) => {
+    const root = await project({ manifest: manifestWith(['claude-code', has_]) });
+    forgetGuard(root);
+    expect(await add({ dir: root, lang: 'en', yes: true, module: 'agent', id: added })).toBe(0);
+    for (const file of ['run.sh', 'guard.mjs', 'deny.mjs', 'lib/shell.mjs', `${added}.mjs`]) expect(has(root, `scripts/agent-guard/${file}`), file).toBe(true);
+  });
+
+  it('[AG-07] update of an adopted project says its hooks.json leaves the guard out, until the hook is in it', async () => {
+    const root = tempDir();
+    write(root, 'package.json', '{"name":"theirs"}\n');
+    write(root, '.cursorrules', 'x\n');
+    write(root, '.cursor/hooks.json', '{"version":1,"hooks":{}}\n');
+    git(root, 'init', '-q', '-b', 'main');
+    commit(root);
+    await adopt({ dir: root, lang: 'en', level: '1', yes: true, noBranch: true });
+    commit(root);
+    output = [];
+    await update({ dir: root, lang: 'en', yes: true, noBranch: true });
+    expect(output.join('\n')).toContain('the command guard is not active there');
+    write(root, '.cursor/hooks.json', readFileSync(new URL('../../assets/agent-guard/hooks/cursor.json', import.meta.url), 'utf8'));
+    commit(root);
+    output = [];
+    await update({ dir: root, lang: 'en', yes: true, noBranch: true });
+    expect(output.join('\n')).not.toContain('the command guard is not active there');
+  });
+
   it('[AG-07] add agent keeps a hooks.json of the user and puts a proposal next to it', async () => {
     const root = await project({ manifest: manifestWith(['claude-code']) });
     const mine = '{"version":1,"hooks":{"stop":[{"command":"mine"}]}}\n';
@@ -152,13 +214,7 @@ describe('projects that already exist', () => {
 
   it('[AG-06] update brings the guard to a project that was made before it', async () => {
     const root = await project({ manifest: manifestWith(['claude-code', 'codex']) });
-    const managed = JSON.parse(read(root, '.claude-stack/managed.json'));
-    for (const path of Object.keys(managed.files).filter((p) => p.startsWith('scripts/agent-guard/') || p === '.codex/hooks.json')) {
-      delete managed.files[path];
-      rmSync(join(root, path));
-    }
-    write(root, '.claude-stack/managed.json', `${JSON.stringify(managed, null, 2)}\n`);
-    commit(root);
+    forgetGuard(root);
     expect(await update({ dir: root, lang: 'en', yes: true })).toBe(0);
     expect(has(root, '.codex/hooks.json')).toBe(true);
     expect(has(root, 'scripts/agent-guard/run.sh')).toBe(true);
