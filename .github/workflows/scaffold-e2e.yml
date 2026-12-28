@@ -217,6 +217,8 @@ jobs:
               [ -d .git ] || git init -q -b main
               git add -A && git commit -qm scaffold
               node "$cli" add "$module" "$id" --yes
+              # What "add" tells the person to run next: go.sum lacks what the module imports.
+              if [ -f apps/api/go.mod ]; then (cd apps/api && go mod tidy); fi
             fi
             bash "$GITHUB_WORKSPACE/ci/exercise-project.sh" "$PWD"
           } 2>&1 | tee "$RUNNER_TEMP/scaffold.log"
