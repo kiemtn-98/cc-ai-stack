@@ -2,7 +2,7 @@
 
 Tiếng Việt · [English](README.md)
 
-> **Trạng thái: pre-alpha.** Hiện dùng được: CLI (`init`, `adopt`, `detect`, `remove`, `scaffold`, `update`, `add`, `backlog sync`, `worktree`, `statusline`, `doctor`) và plugin `cc` (`/cc:kickoff`, `/cc:onboard`,
+> **Trạng thái: alpha.** Hiện dùng được: CLI (`init`, `adopt`, `detect`, `remove`, `scaffold`, `update`, `add`, `backlog sync`, `worktree`, `statusline`, `doctor`) và plugin `cc` (`/cc:kickoff`, `/cc:onboard`,
 > `/cc:discovery`, `/cc:architecture`, `/cc:scaffold`, `/cc:backlog`, `/cc:next`, `/cc:dev-*`) cùng hook an toàn. Mọi mục ghi _(planned)_ là thiết kế mục tiêu,
 > chưa có (xem [`docs/plan-claude-stack-ai.md`](docs/plan-claude-stack-ai.md)).
 

@@ -1,7 +1,7 @@
 # Việc còn lại và độ ưu tiên
 
 - **Trạng thái:** Danh sách việc chưa xong, chờ người dùng chọn
-- **Ngày tạo:** 2026-12-14. **Rà toàn bộ plan và viết lại:** 2026-12-27
+- **Ngày tạo:** 2026-12-14. **Rà toàn bộ plan và viết lại:** 2026-12-27. **Cập nhật:** 2026-12-28
 - **Plan còn mở:** [`plan-pilot-a7.md`](plan-pilot-a7.md) (đang chạy), [`plan-phase-6e-metrics.md`](plan-phase-6e-metrics.md) (đã duyệt, chưa code). Plan tổng: [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md)
 
 Plan đã triển khai xong được xoá khỏi repo ngày 2026-12-27, vẫn còn trong git: `git show cbfa26e:docs/<tên file>`. Việc chưa kiểm trên môi trường thật của các plan đó được ghi ở dưới.
@@ -10,9 +10,10 @@ Plan đã triển khai xong được xoá khỏi repo ngày 2026-12-27, vẫn c�
 
 | Hạng mục | Trạng thái |
 |---|---|
-| Bản trên npm | `0.14.2` (CLI và plugin `cc`, 2026-12-15) |
-| `0.15.0` | Đang chuẩn bị (PR #140): đăng nhập `self-jwt`, chạy song song, UI và form web/mobile, nền tảng backend, đa ngôn ngữ, khảo sát lưu file, tài khoản database riêng cho API (VPS, AWS), backup mã hoá hằng ngày, `pipelineEnvs`, `update.keep` |
-| CI hằng đêm | Lần chạy theo lịch 2026-12-26 fail (issue #107, `nest-nuxt-i18n`). Đã merge PR #129; cần một lượt xanh rồi đóng issue |
+| Bản trên npm | `0.15.0` (CLI và plugin `cc`, 2026-12-27) |
+| Mức độ | Alpha. Lên beta khi đóng pilot A7 và CI hằng đêm xanh ổn định |
+| Nội dung `0.15.0` | Đăng nhập `self-jwt`, chạy song song, UI và form web/mobile, nền tảng backend, đa ngôn ngữ, khảo sát lưu file, tài khoản database riêng cho API (VPS, AWS), backup mã hoá hằng ngày, `pipelineEnvs`, `update.keep` |
+| CI hằng đêm | Chạy tay trên `main` xanh ngày 2026-12-28 sau khi chạy lại 1 job, issue #107 đã đóng. Lịch hằng đêm chưa có lượt xanh từ 2026-12-14; hai lỗi mới nhất do registry (Docker Hub `502`, `public.ecr.aws` `Data limit exceeded`) |
 | Pilot A7 | Bản `dev` chạy trên server thật từ 2026-12-16; chưa đóng |
 | Chưa từng kiểm trên môi trường thật | AWS, EAS, Expo trên thiết bị, Windows |
 
@@ -22,7 +23,6 @@ Plan đã triển khai xong được xoá khỏi repo ngày 2026-12-27, vẫn c�
 
 | # | Việc | Ưu tiên | Ngày | Cần người |
 |---|---|---|---|---|
-| — | Phát hành `0.15.0` theo [`releasing.md`](releasing.md) | **P1** | 0,25–0,5 | Có (duyệt environment `npm`) |
 | — | Thử Expo trên máy thật: giao diện, bàn phím, TalkBack/VoiceOver, cỡ chữ, vùng an toàn (MUI-20); số nhiều, ngày, số trên Hermes và đổi ngôn ngữ máy (I18N-22) | **P1** | 0,5 | Có (điện thoại) |
 | 4 | Đóng pilot A7: rollback trên server, diễn tập khôi phục, kiểm không mất dữ liệu và không lộ secret | **P1** | 0,5–1 | Có (server) |
 | — | Backup trên server thật: cron của Debian/Ubuntu, `rclone` tới S3 thật, khoá chỉ có quyền ghi, dump nhiều GB (BK-14) | **P2** | 0,5 | Có (server, bucket) |
@@ -36,6 +36,7 @@ Plan đã triển khai xong được xoá khỏi repo ngày 2026-12-27, vẫn c�
 
 | Việc | Ưu tiên | Ghi chú |
 |---|---|---|
+| CI: kéo image có retry | P2 | Lỗi registry làm đỏ `scaffold-e2e`; cần khảo sát và plan ngắn trước |
 | Pilot: đổi `data.storage: local` thành `local-volume` trong manifest | P2 | Làm ở repo pilot khi lên `0.15.0`; giá trị `local` làm `update` dừng |
 | Workflow sinh ra có `pipelineEnvs` chưa chạy trên GitHub Actions thật | P2 | Kiểm ở pilot khi lên `0.15.0` |
 | Sentry chưa gửi tới tài khoản thật; source map của mobile chưa được upload | P3 | |
@@ -53,7 +54,7 @@ Plan đã triển khai xong được xoá khỏi repo ngày 2026-12-27, vẫn c�
 
 ## 4. Thứ tự đề xuất
 
-1. Phát hành `0.15.0`, rồi đưa pilot lên bản này (kèm hai việc pilot ở mục 3).
+1. Đưa pilot lên `0.15.0` (kèm hai việc pilot ở mục 3).
 2. Đóng pilot A7 (#4) và thử backup trên chính server đó (BK-14), rồi quyết định `v1.0` (#13).
 3. Khi có điện thoại: MUI-20 và I18N-22 cùng lúc.
 4. #7, #8 khi có tài khoản.

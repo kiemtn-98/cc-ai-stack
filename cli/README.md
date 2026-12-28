@@ -4,7 +4,7 @@
 [Claude Code](https://claude.com/claude-code). It guides each task through analysis, planning, tests,
 implementation, review and deployment, with human approval at the decisions that matter.
 
-> **Status: pre-alpha.** `init` writes the configuration; `scaffold` generates the application code for
+> **Status: alpha.** `init` writes the configuration; `scaffold` generates the application code for
 > the tested stacks listed below.
 
 ## What `scaffold` can generate
