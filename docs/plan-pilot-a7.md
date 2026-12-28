@@ -1,6 +1,6 @@
 # Pilot A7 — dự án thật từ repo trống đến deploy đầu tiên
 
-- **Trạng thái:** Đang chạy (bắt đầu 2026-12-15); bản `dev` đã deploy lên server thật ngày 2026-12-16; còn bước 6 và 7 (cập nhật 2026-12-26)
+- **Trạng thái:** Đã đóng ngày 2026-12-28, đạt 8/8 tiêu chí trên môi trường `dev`; tag `v1.0` chờ người dùng quyết
 - **Ngày tạo:** 2026-12-15
 - **Bản kiểm:** CLI và plugin `cc` `0.14.1` lúc bắt đầu; `0.14.2` (sửa F-01) đã phát hành, dùng `npx cc-ai-stack@latest update`
 - **Nguồn:** mục A7 trong [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md), [`remaining-work.md`](remaining-work.md) #4, C-VPS-01 trong `plan-phase-3b.md`, [`guide-new-project.md`](guide-new-project.md)
@@ -103,17 +103,19 @@ Mức độ lỗi: `chặn` (không đi tiếp được), `lớn` (có đường
 
 ### Bước 6 — Vận hành
 
-- [ ] Deploy lần 2 có migration: có bản dump trong `backups/` trước khi migrate
-- [ ] `bash scripts/rollback.sh` quay về bản trước, app vẫn healthy, sau đó deploy lại bản mới
-- [ ] Đọc được bản dump và khôi phục thử vào database tạm, ghi ngày vào `docs/infra.md`
-- [ ] Hai push liên tiếp lên `main`: run cũ không deploy đè run mới (kiểm `concurrency`, sửa từ `0.14.1`)
-- [ ] Nếu có `prod`: tag `v*` deploy `prod` đúng cách duyệt đã chọn
+Lệnh chi tiết cho bước 6 và 7: [`guide-pilot-a7-close.md`](guide-pilot-a7-close.md).
+
+- [x] Deploy lần 2 có migration: có bản dump trong `backups/` trước khi migrate
+- [x] `bash scripts/rollback.sh` quay về bản trước, app vẫn healthy, sau đó deploy lại bản mới
+- [x] Đọc được bản dump và khôi phục thử vào database tạm, ghi ngày vào `docs/infra.md`
+- [x] Hai push liên tiếp lên `main`: run cũ không deploy đè run mới (kiểm `concurrency`, sửa từ `0.14.1`)
+- [ ] Nếu có `prod`: tag `v*` deploy `prod` đúng cách duyệt đã chọn (không áp dụng: pilot chưa có server `prod`)
 
 ### Bước 7 — Đóng pilot
 
-- [ ] Mọi dòng `NHẮC` và `SỬA-CODE` đã có test hoặc eval, hoặc có việc theo dõi ghi rõ
-- [ ] Cập nhật mục 8 của file này
-- [ ] Đánh dấu #4 trong `remaining-work.md`
+- [x] Mọi dòng `NHẮC` và `SỬA-CODE` đã có test hoặc eval, hoặc có việc theo dõi ghi rõ
+- [x] Cập nhật mục 8 của file này
+- [x] Đánh dấu #4 trong `remaining-work.md`
 - [ ] Quyết định gắn `v1.0`
 
 ## 5. Tiêu chí đạt
@@ -189,7 +191,7 @@ Không có theo dõi nền: tiến độ chỉ được cập nhật khi bạn y
 
 ## 8. Tiến độ và kết quả
 
-Cập nhật 2026-12-26 theo xác nhận của người dùng, `git log` và `docs/` của dự án pilot (chỉ đọc). Nhật ký pilot dừng ở ngày 2026-12-15, nên các lần phải nhắc hoặc sửa sau đó chưa được ghi.
+Cập nhật 2026-12-28 theo nhật ký đóng pilot, `git log` của dự án pilot (chỉ đọc) và xác nhận của người dùng. Các bước đóng pilot được chạy trong session ở dự án pilot theo [`guide-pilot-a7-close.md`](guide-pilot-a7-close.md).
 
 | Bước | Trạng thái | Ngày |
 |---|---|---|
@@ -199,8 +201,8 @@ Cập nhật 2026-12-26 theo xác nhận của người dùng, `git log` và `do
 | 3 Chạy local | Xong (app được phát triển và test liên tục) | 2026-12-26 |
 | 4 Feature đầu tiên | Xong, nhiều feature đi qua ma trận test, plan và PR | 2026-12-26 |
 | 5 Deploy đầu tiên | **Xong cho `dev`**: `deploy.yml` chạy trên self-hosted runner, sau proxy có sẵn; `/api/health` và trang chủ qua HTTPS trả 200. `prod` chưa | 2026-12-16 |
-| 6 Vận hành | Chưa: rollback mới thử trên máy local, chưa thử trên server; chưa diễn tập khôi phục | |
-| 7 Đóng pilot | Chưa | |
+| 6 Vận hành | Xong cho `dev`: rollback rồi deploy lại, khôi phục thử vào database tạm, deploy có migration tạo dump trước, hai merge sát nhau deploy đúng commit mới nhất | 2026-12-28 |
+| 7 Đóng pilot | Xong | 2026-12-28 |
 
 | Phát hiện | Loại | Mức độ | Test / eval / việc theo dõi | Bản vá |
 |---|---|---|---|---|
@@ -209,6 +211,7 @@ Cập nhật 2026-12-26 theo xác nhận của người dùng, `git log` và `do
 | F-03: `backup.sh` không mã hoá, không hẹn giờ, chỉ chép ra ngoài bằng `rsync` | Yêu cầu thêm | nhỏ | Đã làm cho `deploy-vps-compose`; còn thử trên server thật (BK-14) | Đã merge (PR #138), phát hành cùng `0.15.0` |
 | F-04: ngưỡng coverage sinh sẵn chỉ có lines và statements; web chỉ đo `src/items/**` | SỬA-CODE | nhỏ | Đã sửa (PR #120): `plan-ci-artifact-coverage.md` | Phát hành cùng `0.15.0` |
 | F-05: `ci.yml` sinh sẵn tải artifact lên; dự án bỏ vì hết quota artifact của tài khoản | SỬA-CODE | nhỏ | Đã sửa (PR #120): `plan-ci-artifact-coverage.md` | Phát hành cùng `0.15.0` |
+| F-06: `rollback.sh` không kéo được image vì server không giữ đăng nhập registry, nên chỉ quay được về image còn trên server | Ghi nhận | nhỏ | Theo thiết kế: script cảnh báo rồi dùng image sẵn có, `prune-images.sh` giữ bản trước. Không tạo việc sửa | — |
 
 Deploy vào server dùng chung (đã có proxy giữ cổng 80 và 443) cũng buộc dự án sửa nhiều ở workflow, compose và `Caddyfile`. Tool chỉ hỗ trợ server riêng, nên đây là giới hạn phạm vi, chưa tính là lỗi.
 
@@ -217,9 +220,17 @@ Deploy vào server dùng chung (đã có proxy giữ cổng 80 và 443) cũng bu
 | 1 Repo trống, preset T1 | Đạt |
 | 2 Chạy trên VPS qua HTTPS, do `deploy.yml` đưa lên | Đạt cho `dev` |
 | 3 Feature đi hết vòng tới deploy | Đạt |
-| 4 Không có `SỬA-SKILL`, 5 không còn lỗi `chặn` | Nhật ký không ghi lần nào, nhưng đã dừng cập nhật: **cần bạn xác nhận** |
-| 6 Mọi lỗi thành test hoặc việc theo dõi | Đạt cho F-01 đến F-05 |
-| 7 Rollback và khôi phục thử | **Chưa** |
-| 8 Không mất dữ liệu, không lộ secret | **Chưa kiểm** |
+| 4 Không có `SỬA-SKILL` | Đạt (người dùng xác nhận) |
+| 5 Không còn lỗi `chặn` | Đạt |
+| 6 Mọi lỗi thành test hoặc việc theo dõi | Đạt (F-01 đến F-06) |
+| 7 Rollback và khôi phục thử | Đạt |
+| 8 Không mất dữ liệu, không lộ secret | Đạt: số dòng và volume không đổi, secret không có trong log, gitleaks không phát hiện |
 
-Kết luận: deploy `dev` thành công. A7 chưa đóng và chưa đủ điều kiện gắn `v1.0`.
+Kết luận: **A7 đạt** theo tiêu chí ở mục 5.
+
+Giới hạn của kết quả:
+
+- Chỉ chạy trên `dev`, server dùng chung. Caddy tự cấp TLS, deploy `prod`, server riêng và backup ra ngoài VPS chưa chạy thật.
+- Rollback diễn tập giữa hai bản không có migration.
+- Pilot dùng CLI `0.14.2` và plugin `cc` `0.14.1`; `0.15.0` chưa được kiểm trên pilot.
+- Không phát sinh bug nào đi qua `/cc:dev-bugfix`.
