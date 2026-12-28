@@ -358,6 +358,8 @@ export function planScaffold(manifest: Manifest, { built }: { built: readonly st
       // After every pack that writes a page, so it can move them.
       ...(languages ? [web.i18n.pack] : []),
       ...(languages && mobile ? [mobile.i18n.pack] : []),
+      // A way to choose only where there is a choice.
+      ...(languages && mobile && manifest.i18n!.locales.length > 1 ? [mobile.i18n.switchPack] : []),
       // After the language packs too, for the same reason as auth.
       ...(mobileForms ? [mobile!.forms] : []),
       // After the language packs: it adds its texts to the messages of every language.

@@ -49,6 +49,20 @@ describe('the language pack of the mobile app', () => {
     expect(planFor(manifestOf({ locales: ['en'], defaultLocale: 'en' })).packs).not.toContain('i18n-expo');
   });
 
+  it('[MS-04] adds the button that chooses the language only when there is more than one', async () => {
+    const { packs } = planFor(manifestOf(BOTH));
+    expect(packs.indexOf('i18n-expo-switch')).toBeGreaterThan(packs.indexOf('i18n-expo'));
+    const one = manifestOf({ locales: ['vi'], defaultLocale: 'vi' });
+    expect(planFor(one).packs).toContain('i18n-expo');
+    expect(planFor(one).packs).not.toContain('i18n-expo-switch');
+    const app = await scaffoldOf(one);
+    expect(app.mobile('package.json')).not.toContain('async-storage');
+    expect(app.mobile('src/i18n/switcher.tsx')).toContain('export const languageOptions = {};');
+    const both = await scaffoldOf(manifestOf(BOTH));
+    expect(both.mobile('package.json')).toContain('"@react-native-async-storage/async-storage": "2.2.0"');
+    expect(JSON.parse(both.mobile('src/i18n/messages/vi.json'))).toHaveProperty('language.device', 'Theo máy');
+  });
+
   it('[I18N-05] writes no screen', () => {
     const files = listFiles(fileURLToPath(assetUrl('stacks/i18n-expo/overlay')));
     expect(files.filter((path) => !/^src[/\\]i18n[/\\]/.test(path))).toEqual([]);

@@ -1,0 +1,22 @@
+{
+  "target": "apps/mobile",
+  "package": {
+    "dependencies": {
+      "@react-native-async-storage/async-storage": "2.2.0"
+    }
+  },
+  "json": {
+    "src/i18n/messages/en.json": {
+      "language": {
+        "label": "Language",
+        "device": "Same as the device"
+      }
+    },
+    "src/i18n/messages/vi.json": {
+      "language": {
+        "label": "Ngôn ngữ",
+        "device": "Theo máy"
+      }
+    }
+  }
+}

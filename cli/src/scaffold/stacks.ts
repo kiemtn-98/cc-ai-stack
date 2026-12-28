@@ -122,6 +122,8 @@ export type MobilePack = {
   /** Added when the app has another language than English; it replaces "src/i18n" and configuration, never a screen. */
   i18n: {
     pack: string;
+    /** Added on top when there is more than one language: the button that chooses it. */
+    switchPack: string;
     /** Packages shipped as ES modules, which Jest has to compile. */
     esModules: string[];
     /** Fills the placeholders of the mobile pack, empty otherwise. */
@@ -474,6 +476,7 @@ export const MOBILES: Record<string, MobilePack> = {
     },
     i18n: {
       pack: 'i18n-expo',
+      switchPack: 'i18n-expo-switch',
       esModules: ['use-intl', 'intl-messageformat', '@formatjs/', '@schummar/', '@eloqnt/'],
       values: (locales) => ({
         // The languages a user can choose for this app alone, in the settings of the operating system.
@@ -484,7 +487,7 @@ export const MOBILES: Record<string, MobilePack> = {
           '## Languages',
           '',
           'The app speaks the language of the device when it has it, and the default one otherwise. Texts are in `src/i18n/messages`; a key has to be in every language.' +
-            (locales.length > 1 ? ' A user can also choose the language of this app alone in the settings of the device (iOS, and Android 13 or later); that list comes from `supportedLocales` in `app.json`, which only works in a build, not in Expo Go.' : ''),
+            (locales.length > 1 ? ' The button in the header lets a user choose the language of this app, and the choice is kept. They can also set it in the settings of the device (iOS, and Android 13 or later); that list comes from `supportedLocales` in `app.json`, which only works in a build, not in Expo Go.' : ''),
           '',
           'Format dates and numbers for the language in use, and check plural messages on a real device: the engine of the app (Hermes) differs from the one of the tests.',
         ].join('\n'),

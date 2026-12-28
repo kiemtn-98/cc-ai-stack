@@ -20,7 +20,7 @@ const overlay = (pack: string) => fileURLToPath(assetUrl(`stacks/${pack}/overlay
 const APPS = {
   react: ['web-common', 'ts-nextjs', 'ts-react-vite', 'forms-react', 'sentry-nextjs', 'sentry-react-vite', 'i18n-nextjs', 'i18n-react-vite'],
   vue: ['web-common-vue', 'ts-vue-vite', 'ts-nuxt', 'forms-vue', 'sentry-vue', 'sentry-nuxt', 'i18n-vue-vite', 'i18n-nuxt'],
-  expo: ['ts-expo', 'sentry-expo', 'i18n-expo'],
+  expo: ['ts-expo', 'sentry-expo', 'i18n-expo', 'i18n-expo-switch'],
 };
 
 const sources = (pack: string) =>

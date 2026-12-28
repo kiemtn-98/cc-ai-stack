@@ -1,6 +1,6 @@
 # Plan: nút đổi ngôn ngữ trên mobile và `add i18n`
 
-- **Trạng thái:** Đã duyệt ngày 2026-12-28, đang triển khai (câu hỏi mở chọn theo phương án đề xuất)
+- **Trạng thái:** Đang triển khai: PR 1 xong ngày 2026-12-28 (chưa thử trên điện thoại)
 - **Ngày tạo:** 2026-12-28
 - **Nguồn:** mục 3 của [`remaining-work.md`](remaining-work.md); mục 9 của plan 6k (`git show cbfa26e:docs/plan-phase-6k-i18n.md`)
 - **Cỡ task:** L, 3 PR
@@ -84,3 +84,13 @@ Cú pháp: `add i18n vi`. Ghi `i18n: { locales: [en, vi], defaultLocale: en }`; 
 1. Làm cả Next.js, hay dừng sau PR 2? Đề xuất: **dừng sau PR 2** nếu chưa có dự án Next.js nào cần, vì PR 3 tốn công và rủi ro nhất.
 2. Khoá thiếu bản dịch: chép tiếng Anh, hay để trống cho typecheck báo? Đề xuất: **chép tiếng Anh** kèm danh sách.
 3. Thử PR 1 trên điện thoại cần bạn thao tác khoảng 6 case.
+
+## 9. Kết quả PR 1: nút đổi ngôn ngữ trên mobile (2026-12-28)
+
+**Đã làm:** pack `i18n-expo-switch` (chỉ thêm khi có từ 2 ngôn ngữ); `src/i18n/choice.ts` trong `i18n-expo`; chỗ nối `src/i18n/switcher.tsx` trong `ts-expo`.
+
+**Test:** CLI 1943/1943 sau khi cập nhật snapshot; dự án thật sinh từ `nest-next-expo-pg` (vi, en): lint, typecheck, 120/120 test (coverage lines 100%, branches 98,57%), `expo-doctor` 20/20, `expo export` đạt. Lần chạy thật này phát hiện 2 lỗi (hook gọi có điều kiện, `absoluteFillObject` không còn) và đã sửa.
+
+**Chưa thử:** máy thật (MS-01, MS-02, MS-05). Cần bạn thử trên Android và iPhone: đổi ngôn ngữ, mở lại app, "Theo máy", nút trên header ở iOS 26, TalkBack/VoiceOver.
+
+**Lưu ý:** dự án đã sinh không tự có nút này (`apps/mobile/src` là của người dùng), xem `CHANGELOG.md`.

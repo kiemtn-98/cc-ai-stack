@@ -1,7 +1,8 @@
-import { render, screen } from '@testing-library/react-native';
+import { act, render, screen } from '@testing-library/react-native';
 import { useLocales } from 'expo-localization';
 import { Text } from 'react-native';
 import { all, pickLocale, translate, useT, type MessageKey } from '.';
+import { setChoice } from './choice';
 import { defaultLocale, locales, type Locale } from './config';
 
 const device = (...codes: (string | null)[]) => codes.map((languageCode) => ({ languageCode }));
@@ -32,6 +33,16 @@ it('[I18N-21] reads the language of the device again on each render', async () =
     await view.rerender(<Title />);
     expect(screen.getByText(all[code].items.add)).toBeTruthy();
   }
+});
+
+it('prefers the language chosen in the app over the one of the device', async () => {
+  const view = await render(<Title />);
+  for (const code of locales) {
+    await act(async () => setChoice(code));
+    expect(screen.getByText(all[code].items.add)).toBeTruthy();
+  }
+  await view.unmount();
+  setChoice(null);
 });
 
 it('[I18N-19] shows a key without a message as it is', () => {
