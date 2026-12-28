@@ -185,9 +185,10 @@ jobs:
             fi
             if [ -n "$ADD" ]; then
               # "add" needs a committed tree. $ADD holds the module and its id.
+              read -r module id <<< "$ADD"
               [ -d .git ] || git init -q -b main
               git add -A && git commit -qm scaffold
-              node "$cli" add $ADD --yes
+              node "$cli" add "$module" "$id" --yes
             fi
             bash "$GITHUB_WORKSPACE/ci/exercise-project.sh" "$PWD"
           } 2>&1 | tee "$RUNNER_TEMP/scaffold.log"
