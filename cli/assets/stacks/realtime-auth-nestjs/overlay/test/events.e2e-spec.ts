@@ -62,6 +62,10 @@ describe('Events (e2e, test database)', () => {
     const open = () => fetch(`${urls[0]}/api/events`, { headers: { cookie: cookies } });
     // Streams of the tests before may still be closing.
     await new Promise((resolve) => setTimeout(resolve, 200));
+    // Asking for the headers alone takes no place.
+    for (let i = 0; i < 6; i++) {
+      expect((await fetch(`${urls[0]}/api/events`, { method: 'HEAD', headers: { cookie: cookies } })).status).toBe(200);
+    }
     const streams = await Promise.all([open(), open(), open(), open(), open()]);
     expect((await open()).status).toBe(429);
     await streams[0]!.body!.cancel();
