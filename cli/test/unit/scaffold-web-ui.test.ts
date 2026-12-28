@@ -118,10 +118,10 @@ describe('realtime', () => {
 
   it('[RT-01] next to REST it is left for later where no pack has it, and does not stop the scaffold', () => {
     const manifest = manifestFor('nextjs');
-    manifest.backend = { ...manifest.backend, framework: 'gin', api: ['rest', 'realtime'] };
-    manifest.language = 'go';
-    manifest.data.orm = 'gorm';
-    manifest.workflow.unit = 'go-test';
+    manifest.backend = { ...manifest.backend, framework: 'spring-boot', api: ['rest', 'realtime'] };
+    manifest.language = 'java';
+    manifest.data.orm = 'hibernate';
+    manifest.workflow.unit = 'junit';
     const plan = planFor(manifest);
     expect(plan.unsupported).toEqual([]);
     expect(plan.later).toContain('backend.api: realtime');
@@ -151,6 +151,20 @@ describe('realtime', () => {
     manifest.backend.api = ['rest'];
     expect(planFor(manifest).values.ALEMBIC_REALTIME).toBe('');
     expect(planFor(manifest).values.PY_EVENTS_ROUTE).toBe('');
+  });
+
+  it('is built for Gin, with the trigger in the first migration', () => {
+    const manifest = manifestFor('nextjs');
+    manifest.backend = { ...manifest.backend, framework: 'gin', api: ['rest', 'realtime'] };
+    manifest.language = 'go';
+    manifest.data.orm = 'gorm';
+    manifest.workflow.unit = 'go-test';
+    const plan = planFor(manifest);
+    expect(plan.packs.indexOf('realtime-auth-gin')).toBeGreaterThan(plan.packs.indexOf('realtime-gin'));
+    expect(plan.packs.indexOf('realtime-gin')).toBeGreaterThan(plan.packs.indexOf('pg-gorm-goose'));
+    expect(plan.values.GOOSE_REALTIME).toContain('$$ BEGIN');
+    manifest.backend.api = ['rest'];
+    expect(planFor(manifest).values.GOOSE_REALTIME).toBe('');
   });
 
   it.each([[['realtime']], [['rest', 'graphql']], [['rest', 'trpc']], [['grpc']], [['rest', 'realtime', 'grpc']], [[]]])(

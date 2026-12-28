@@ -207,6 +207,8 @@ describe('scaffold-e2e matrix: realtime', () => {
       ['nextjs', 'none', true],
       ['nextjs', 'self-jwt', true],
       ['nextjs', 'none', true],
+      ['nextjs', 'self-jwt', true],
+      ['nextjs', 'none', true],
     ]);
   });
 });
