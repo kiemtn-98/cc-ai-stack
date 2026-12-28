@@ -71,6 +71,11 @@ describe('the storage module', () => {
     expect(plan.later.join()).toContain('data.storage');
   });
 
+  // A template with a comment alone fails the lint of every project without uploads.
+  it.each(['nest-vue-pg', 'nest-nuxt-pg'])('keeps an element in the empty panel of %s', (name) => {
+    expect(templates(preset(name)).read('apps/web/src/files/FilesPanel.vue')).toMatch(/<template>[^]*<slot \/>[^]*<\/template>/);
+  });
+
   it('[ST-14] leaves no trace in a project without storage', () => {
     const { files, read } = templates(preset());
     expect(files.filter((path) => /\/(files|storage)\//.test(path))).toEqual(
