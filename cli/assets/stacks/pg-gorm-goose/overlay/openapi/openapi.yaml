@@ -69,7 +69,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'__API_OPENAPI_AUTH__
+                $ref: '#/components/schemas/Error'__API_OPENAPI_AUTH____API_OPENAPI_STORAGE__
 components:
   schemas:__API_OPENAPI_AUTH_SCHEMAS__
     Health:

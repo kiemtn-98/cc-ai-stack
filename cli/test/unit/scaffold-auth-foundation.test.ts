@@ -48,7 +48,7 @@ const fastapi = (root: string) => {
 };
 const gin = (root: string) => {
   expect(read(root, 'apps/api/internal/app/auth.go')).toContain('func protect(');
-  expect(read(root, 'apps/api/internal/app/app.go')).toContain('protect(cfg, database, o.Getenv, items.Routes(database.Items()))');
+  expect(read(root, 'apps/api/internal/app/app.go')).toContain('protect(cfg, database, o.Getenv, resources...)');
 };
 const react = (root: string) => {
   expect(existsSync(join(root, 'apps/web/src/auth/gate.tsx'))).toBe(true);

@@ -148,6 +148,7 @@ describe('scaffold-e2e matrix: files', () => {
       ['nestjs', 'vue-vite', true],
       ['nestjs', 'nuxt', true],
       ['fastapi', 'nextjs', true],
+      ['gin', 'nextjs', true],
       ['nestjs', 'react-vite', true],
     ]);
   });

@@ -1,0 +1,8 @@
+{
+  "target": "apps/api",
+  "package": {
+    "scripts": {
+      "files:clean": "go run . clean-files"
+    }
+  }
+}

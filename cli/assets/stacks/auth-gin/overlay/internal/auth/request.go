@@ -62,6 +62,9 @@ func isJSON(contentType string) bool {
 	return err == nil && strings.HasPrefix(kind, "application/") && (kind == "application/json" || strings.HasSuffix(kind, "+json"))
 }
 
+// The routes whose body is a file and not JSON.
+var binaryRoutes = map[string]bool{"POST /api/files": true}
+
 // requireJSON stands against forged requests, next to "SameSite": a form on another site cannot send JSON.
 func requireJSON(c *gin.Context) {
 	switch c.Request.Method {
@@ -69,6 +72,13 @@ func requireJSON(c *gin.Context) {
 		return
 	}
 	contentType := c.GetHeader("Content-Type")
+	// A file route insists on its type: another site can send bytes without any, and no preflight would ask.
+	if binaryRoutes[c.Request.Method+" "+c.FullPath()] {
+		if kind, _, err := mime.ParseMediaType(contentType); err != nil || kind != "application/octet-stream" {
+			server.Fail(c, http.StatusUnsupportedMediaType, "Send application/octet-stream")
+		}
+		return
+	}
 	// The handlers read a body whatever it says it is, so one without a type is refused too.
 	if (contentType != "" || c.Request.ContentLength != 0) && !isJSON(contentType) {
 		server.Fail(c, http.StatusUnsupportedMediaType, "Send application/json")
