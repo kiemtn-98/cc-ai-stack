@@ -1,6 +1,6 @@
 # Plan: pack storage (tải lên, lưu và sao lưu file)
 
-- **Trạng thái:** Đã duyệt ngày 2026-12-28, đang triển khai (câu hỏi mở chọn theo phương án đề xuất)
+- **Trạng thái:** PR 1–3 đã triển khai ngày 2026-12-28 (chờ merge). PR 4 (S3) và PR 5 (Expo, `add storage`, skill, README) hoãn theo đề xuất ở mục 7: làm khi có sản phẩm cần
 - **Ngày tạo:** 2026-12-28
 - **Nguồn:** mục 3 của [`remaining-work.md`](remaining-work.md); mục 8 của plan 6j (`git show cbfa26e:docs/plan-phase-6j-file-storage.md`)
 - **Cỡ task:** L, 5 PR, mỗi PR có review độc lập
