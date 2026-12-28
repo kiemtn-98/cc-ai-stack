@@ -13,12 +13,21 @@ export function follow(topic: string, reload: () => Promise<unknown>): () => voi
   let retry: ReturnType<typeof setTimeout> | undefined;
   let wait = FIRST_RETRY_MS;
   let stopped = false;
+  let dirty = false;
+  let reading = false;
 
-  // Several changes in a row are read once.
+  // Several changes in a row are read once, and one read at a time: under steady changes a new one would otherwise
+  // cancel the one before, and the list would never show.
   const changed = () => {
-    gather ??= setTimeout(() => {
+    dirty = true;
+    if (reading || stopped) return;
+    gather ??= setTimeout(async () => {
       gather = undefined;
-      void reload();
+      dirty = false;
+      reading = true;
+      await reload().catch(() => undefined);
+      reading = false;
+      if (dirty) changed();
     }, GATHER_MS);
   };
   const open = () => {

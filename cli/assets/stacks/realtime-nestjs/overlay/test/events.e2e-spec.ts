@@ -80,6 +80,18 @@ describe('Events (e2e, test database)', () => {
     await stream.cancel();
   });
 
+  it('[RT-15] listens again after the database drops the connection', async () => {
+    const stream = await listen(urls[0]!);
+    await stream.until(': connected');
+    await apps[0]!
+      .get(PrismaService)
+      .$executeRaw`SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = current_database() AND query LIKE 'LISTEN %'`;
+    await stream.until('data: *');
+    await add(urls[1]!);
+    await stream.until('data: items');
+    await stream.cancel();
+  }, 15_000);
+
   it('[RT-17] stops while streams are open', async () => {
     const app = await start();
     const stream = await listen((await app.getUrl()).replace('[::1]', 'localhost'));

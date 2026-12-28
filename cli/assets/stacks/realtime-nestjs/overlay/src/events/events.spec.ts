@@ -79,6 +79,12 @@ describe('events', () => {
     expect(stream.sent).toContain('data: *\n\n');
   });
 
+  it('[RT-15] notices a connection that died without a word', async () => {
+    clients[0]!.query.mockRejectedValueOnce(new Error('Query read timeout'));
+    await jest.advanceTimersByTimeAsync(HEARTBEAT_MS + RETRY_MS);
+    expect(clients).toHaveLength(2);
+  });
+
   it('tries again when it cannot connect', async () => {
     service.connect = () => {
       const client = database();
@@ -129,6 +135,7 @@ describe('events', () => {
     clients[0]!.emit('end');
     await jest.advanceTimersByTimeAsync(RETRY_MS);
     expect(clients).toHaveLength(1);
+    expect(() => open()).toThrow('The server is stopping');
   });
 
   it('opens a stream through the controller, and connects to DATABASE_URL', () => {

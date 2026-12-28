@@ -43,6 +43,21 @@ describe('follow', () => {
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
+  it('reads one at a time, and once more for what changed meanwhile', async () => {
+    let done = () => {};
+    const slow = vi.fn(() => new Promise<void>((resolve) => (done = resolve)));
+    follow('items', slow);
+    last().onmessage!({ data: 'items' });
+    await vi.advanceTimersByTimeAsync(500);
+    last().onmessage!({ data: 'items' });
+    last().onmessage!({ data: 'items' });
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(slow).toHaveBeenCalledTimes(1);
+    done();
+    await vi.advanceTimersByTimeAsync(500);
+    expect(slow).toHaveBeenCalledTimes(2);
+  });
+
   it('[RT-16] reads and connects again after a lost stream, waiting longer each time', async () => {
     follow('items', reload);
     last().onerror!();

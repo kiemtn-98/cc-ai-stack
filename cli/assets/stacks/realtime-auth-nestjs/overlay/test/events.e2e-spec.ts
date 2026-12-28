@@ -58,6 +58,19 @@ describe('Events (e2e, test database)', () => {
     await Promise.all(apps.map((app) => app.close()));
   });
 
+  it('[RT-18] refuses the sixth stream of an account and frees a closed one', async () => {
+    const open = () => fetch(`${urls[0]}/api/events`, { headers: { cookie: cookies } });
+    // Streams of the tests before may still be closing.
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    const streams = await Promise.all([open(), open(), open(), open(), open()]);
+    expect((await open()).status).toBe(429);
+    await streams[0]!.body!.cancel();
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    const again = await open();
+    expect(again.status).toBe(200);
+    await Promise.all([...streams.slice(1), again].map((response) => response.body!.cancel()));
+  });
+
   it('[RT-13] refuses a stream without a sign-in', async () => {
     await request(apps[0]!.getHttpServer()).get('/api/events').expect(401);
   });
@@ -86,6 +99,18 @@ describe('Events (e2e, test database)', () => {
     expect(before).not.toContain('data: items');
     await stream.cancel();
   });
+
+  it('[RT-15] listens again after the database drops the connection', async () => {
+    const stream = await listen(urls[0]!);
+    await stream.until(': connected');
+    await apps[0]!
+      .get(PrismaService)
+      .$executeRaw`SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = current_database() AND query LIKE 'LISTEN %'`;
+    await stream.until('data: *');
+    await add(urls[1]!);
+    await stream.until('data: items');
+    await stream.cancel();
+  }, 15_000);
 
   it('[RT-17] stops while streams are open', async () => {
     const app = await start();

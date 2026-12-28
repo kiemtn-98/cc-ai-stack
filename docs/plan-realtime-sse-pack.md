@@ -97,7 +97,7 @@ Mỗi bản API giữ **một** kết nối `LISTEN` riêng, tự nối lại kh
 
 ### P0 và PR 1: NestJS và web React (2026-12-28)
 
-**Đã làm:** pack `realtime-nestjs`, `realtime-auth-nestjs`, `realtime-web` (`follow`, e2e), `realtime-web-react`; 3 dòng ma trận (`nest-next-realtime`, `nest-react-realtime`, `nest-next-realtime-noauth`).
+**Đã làm:** pack `realtime-nestjs`, `realtime-auth-nestjs`, `realtime-web` (`follow`, e2e), `realtime-web-react`; 4 dòng ma trận (`nest-next-realtime`, `nest-react-realtime`, `nest-next-realtime-noauth`, `nest-next-realtime-add-auth`).
 
 **Khác thiết kế:** `NOTIFY` do **trigger của database** phát (migration `20260104000000_realtime`), không sửa service. Vẫn chỉ phát khi đã commit, bắt cả thay đổi không đi qua API, và PR 2 dùng lại cho 4 backend. Muốn thêm danh sách khác thì thêm trigger cho bảng đó.
 
@@ -106,3 +106,7 @@ Mỗi bản API giữ **một** kết nối `LISTEN` riêng, tự nối lại kh
 **Test:** CLI đạt 100%. `nest-next-pg`: lint, typecheck, unit (91 API), 18 e2e (hai bản API trên một database), build, trình duyệt 24 pass 3 bỏ qua (3 lần). `nest-react-pg` không đăng nhập: lint, typecheck, unit (64 API, dòng 98,4%), e2e, build, trình duyệt 18 pass 3 bỏ qua.
 
 **Chú ý vận hành:** `LISTEN` không chạy qua PgBouncer chế độ transaction. Mỗi bản API giữ thêm một kết nối database. HTTP/1.1 (chưa có domain) giới hạn khoảng 6 kết nối mỗi trình duyệt, mỗi tab chiếm một.
+
+**Lỗi đã sửa sau review độc lập:** kết nối `LISTEN` chết ngầm không được phát hiện (thêm `SELECT 1` mỗi 25 giây); các lần tải lại huỷ lẫn nhau; luồng mở trong lúc đang tắt server làm treo deploy; RT-10 có thể đạt mà không cần sự kiện. Đã kiểm thêm `add auth` trên dự án realtime: e2e và trình duyệt 24 pass (3 lần).
+
+**Chưa kiểm:** đóng luồng khi token hết hạn chỉ có unit test; RT-17 với 1 luồng thay vì 50.

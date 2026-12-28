@@ -17,7 +17,11 @@ describe('useLiveItems', () => {
     const [topic, reload] = vi.mocked(follow).mock.calls[0]!;
     expect(topic).toBe('items');
     await reload();
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['items'] });
+    expect(invalidate).toHaveBeenCalledExactlyOnceWith({ queryKey: ['items'] }, { cancelRefetch: false });
+    // With a request on its way it reads again after it.
+    vi.spyOn(client, 'isFetching').mockReturnValue(1);
+    await reload();
+    expect(invalidate).toHaveBeenCalledTimes(3);
     hook.unmount();
     expect(stop).toHaveBeenCalled();
   });
