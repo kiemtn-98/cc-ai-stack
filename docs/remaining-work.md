@@ -13,7 +13,7 @@ Plan và hướng dẫn đã xong được xoá khỏi repo, vẫn còn trong gi
 
 | Hạng mục | Trạng thái |
 |---|---|
-| Bản trên npm | CLI `1.1.0` (2026-12-29), plugin `cc` `0.15.1` |
+| Bản trên npm | CLI `1.1.1` (2026-12-29), plugin `cc` `0.15.1` |
 | CI | PR #165: 79 job đạt, gồm `deploy-e2e` (realtime qua Caddy; file còn sau deploy và khôi phục được). Lịch hằng đêm xanh đêm 2026-12-29, lượt đầu tiên từ 2026-12-14 |
 | Pilot A7 | Đóng 2026-12-28, đạt 8/8 tiêu chí trên `dev`. Chỉ chạy trên server dùng chung, bằng CLI `0.14.2`; `prod` và server riêng chưa chạy thật |
 | Chưa từng kiểm trên môi trường thật | AWS, EAS, bản build của app Expo, Windows, hook guard trên Codex và Cursor |
