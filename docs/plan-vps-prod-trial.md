@@ -2,14 +2,14 @@
 
 - **Trạng thái:** Chờ duyệt, chưa triển khai
 - **Ngày tạo:** 2026-12-28
-- **Nguồn:** giới hạn của [`plan-pilot-a7.md`](plan-pilot-a7.md) mục 8; BK-14 và #13 trong [`remaining-work.md`](remaining-work.md)
-- **Bản kiểm:** `cc-ai-stack` `0.15.0`
+- **Nguồn:** giới hạn của pilot A7 (`git show 3255408:docs/plan-pilot-a7.md`, mục 8); BK-14 và #13 trong [`remaining-work.md`](remaining-work.md)
+- **Bản kiểm:** `cc-ai-stack` bản phát hành mới nhất lúc bắt đầu (viết theo `0.15.0`)
 
 Repo này public: không ghi IP, domain, tên bucket hay secret thật vào file này.
 
 ## 1. Mục tiêu
 
-Chạy đúng những gì `0.15.0` sinh ra cho `vps-compose`, **không sửa tay**, trên server riêng và theo đúng runbook. Người dùng đã quyết định phát hành `1.0.0` trước (2026-12-28); lần thử này kiểm các phần `CHANGELOG` ghi là chưa chạy thật.
+Chạy đúng những gì bản đó sinh ra cho `vps-compose`, **không sửa tay**, trên server riêng và theo đúng runbook. Người dùng đã quyết định phát hành `1.0.0` trước (2026-12-28); lần thử này kiểm các phần `CHANGELOG` ghi là chưa chạy thật.
 
 | Trong phạm vi | Ngoài phạm vi |
 |---|---|

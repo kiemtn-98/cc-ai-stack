@@ -1,6 +1,6 @@
 # Plan: Giai đoạn 6e — Số liệu quy trình (thời gian/task, tỉ lệ bug quay lại)
 
-- **Trạng thái:** Đã duyệt 2026-12-14 (Q theo đề xuất, xem mục 7). Chưa triển khai
+- **Trạng thái:** Đã duyệt 2026-12-14 (Q theo đề xuất, xem mục 7). Chưa triển khai. Pilot A7 đã đóng 2026-12-28: xem lại mục 7 trước khi code
 - **Ngày tạo:** 2026-12-14
 - **Plan tổng:** [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md) (mục 7, giai đoạn 6)
 - **Cỡ task:** **M** — lệnh CLI mới chỉ đọc dữ liệu (`gh`, `git`), sửa nhỏ ở skill `backlog`/`dev-bugfix`.
