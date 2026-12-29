@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.1
 
 ### Fixed
 - FastAPI: a client that left while uploading a file was logged as `500` with a traceback and sent to Sentry as `ClientDisconnect`. It is now logged as `499`, without an error. `apps/api` is yours, so `update` does not change it: in an existing project copy the change of `apps/api/src/app/request_log.py`.
