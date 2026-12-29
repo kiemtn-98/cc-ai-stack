@@ -308,6 +308,7 @@ export const BACKENDS: Record<string, BackendPack> = {
   },
   gin: {
     storage: 'storage-gin',
+    realtime: { pack: 'realtime-gin', authPack: 'realtime-auth-gin' },
     language: 'go',
     orm: 'gorm',
     unit: 'go-test',

@@ -126,3 +126,13 @@ Mỗi bản API giữ **một** kết nối `LISTEN` riêng, tự nối lại kh
 **Sửa sau review độc lập:** `LISTEN` không có giới hạn thời gian; SIGTERM đến trước luồng đầu tiên làm treo tắt server (nay gắn lúc khởi động, thêm `timeout_graceful_shutdown=8`); test RT-15 chưa kiểm trường hợp kết nối im lặng; log của listener mang `requestId` của người khác.
 
 **Chưa kiểm:** Caddy/ALB; mất mạng thật; token hết hạn trên luồng đang mở mới có unit test; RT-17 với 1 luồng.
+
+### PR 2c: Gin (2026-12-28)
+
+**Đã làm:** pack `realtime-gin` (`internal/events`), `realtime-auth-gin`; seam `internal/app/events.go`; `app.go` đóng các luồng khi bắt đầu tắt server; trigger trong migration goose `00001`; 2 dòng ma trận CI.
+
+**Test:** CLI đạt 100%. Project sinh ra (có đăng nhập, không đăng nhập, thêm đăng nhập sau): gofmt, staticcheck, vet, unit (coverage 87–89%), e2e với hai bản API trên PostgreSQL thật, trình duyệt.
+
+**Sửa sau review độc lập:** thêm test cho việc đóng luồng khi token hết hạn và giải phóng chỗ khi client ngắt; nới hạn ghi trong test để khỏi chập chờn; bỏ kiểm tra lỗi `Flush` vốn không bao giờ xảy ra.
+
+**Chưa kiểm:** Caddy/ALB; mất mạng thật; RT-17 với ít luồng hơn 50.

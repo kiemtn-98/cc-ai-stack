@@ -154,6 +154,17 @@ function realtimeValues(enabled: boolean, hook: string): Record<string, string> 
     EVENTS_MODULE: ', EventsModule',
     LIVE_ITEMS_IMPORT: "\nimport { useLiveItems } from '../realtime/use-live-items';",
     LIVE_ITEMS_HOOK: hook,
+    GOOSE_REALTIME: [
+      '',
+      '',
+      '-- Tells every copy of the API which list changed, on commit. The message holds no data.',
+      '-- +goose StatementBegin',
+      "CREATE FUNCTION notify_change() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM pg_notify('app_events', TG_ARGV[0]); RETURN NULL; END $$;",
+      '-- +goose StatementEnd',
+      '-- For another list: the same trigger on its table, with its own name.',
+      'CREATE TRIGGER items_notify AFTER INSERT OR UPDATE OR DELETE ON items',
+      "    FOR EACH STATEMENT EXECUTE FUNCTION notify_change('items');",
+    ].join('\n'),
     PY_EVENTS_IMPORT: '\nfrom app.events.routes import router as events_router',
     PY_EVENTS_ROUTE: '\n    api.include_router(events_router, dependencies=auth_setup.protected())',
     // In the first migration and not one of its own: a chain of revisions could not take "add auth" after it.

@@ -120,6 +120,8 @@ func serve(ctx context.Context, cfg config.Config, database Database, o Options,
 	if err != nil {
 		return err
 	}
+	resources, endLive := live(cfg, logger, resources...)
+	defer endLive()
 	routes, err := protect(cfg, database, o.Getenv, resources...)
 	if err != nil {
 		return err
@@ -138,6 +140,8 @@ func serve(ctx context.Context, cfg config.Config, database Database, o Options,
 		return err
 	}
 	httpServer := &http.Server{Handler: handler, ReadHeaderTimeout: 10 * time.Second}
+	// Requests that never end by themselves are ended when the shutdown starts.
+	httpServer.RegisterOnShutdown(endLive)
 	failed := make(chan error, 1)
 	go func() { failed <- httpServer.Serve(listener) }()
 	logger.Info("listening", "addr", listener.Addr().String())
