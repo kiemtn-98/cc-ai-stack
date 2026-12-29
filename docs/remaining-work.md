@@ -13,8 +13,7 @@ Plan và hướng dẫn đã xong được xoá khỏi repo, vẫn còn trong gi
 
 | Hạng mục | Trạng thái |
 |---|---|
-| Bản trên npm | CLI `1.0.0` (2026-12-28), plugin `cc` `0.15.0` |
-| Đang chờ phát hành | `1.1.0` (plugin `cc` `0.15.1`): bản sửa header iOS 26, realtime (SSE), tải file, `add i18n`, nút đổi ngôn ngữ mobile, hook guard cho Codex/Cursor, `detect` đọc version catalog, ngưỡng branch coverage Spring |
+| Bản trên npm | CLI `1.1.0` (2026-12-29), plugin `cc` `0.15.1` |
 | CI | PR #165: 79 job đạt, gồm `deploy-e2e` (realtime qua Caddy; file còn sau deploy và khôi phục được). Lịch hằng đêm xanh đêm 2026-12-29, lượt đầu tiên từ 2026-12-14 |
 | Pilot A7 | Đóng 2026-12-28, đạt 8/8 tiêu chí trên `dev`. Chỉ chạy trên server dùng chung, bằng CLI `0.14.2`; `prod` và server riêng chưa chạy thật |
 | Chưa từng kiểm trên môi trường thật | AWS, EAS, bản build của app Expo, Windows, hook guard trên Codex và Cursor |
@@ -25,7 +24,6 @@ Plan và hướng dẫn đã xong được xoá khỏi repo, vẫn còn trong gi
 
 | # | Việc | Ưu tiên | Ngày | Cần người |
 |---|---|---|---|---|
-| 13 | Phát hành `1.1.0`: merge PR, chạy workflow `release` (`dry_run` trước), duyệt `publish` ([`releasing.md`](releasing.md)) | **P1** | 0,1 | Có |
 | — | Thử deploy `prod` thật trên VPS tạm: TLS, duyệt `prod`, rollback có migration, mất server ([plan](plan-vps-prod-trial.md)) | **P1** | chưa ước lượng | Có (2 VPS, domain, bucket) |
 | — | Backup trên server thật: cron của Debian/Ubuntu, `rclone` tới S3 thật, khoá chỉ có quyền ghi, dump nhiều GB (BK-14), sao lưu file tải lên; gộp vào lần thử VPS tạm | **P2** | 0,5 | Có (server, bucket) |
 | — | Thử app Expo trên máy thật: nút đổi ngôn ngữ (MS-01, MS-02, MS-05), danh sách tự cập nhật (`expo/fetch`, RT-21), màn lỗi, bản build. Cách dựng: [hướng dẫn](guide-expo-phone-trial.md). Liên kết sâu trên iPhone chờ [expo#52832](https://github.com/expo/expo/issues/52832) | **P2** | 0,5 | Có (thiết bị) |
@@ -57,10 +55,9 @@ Plan và hướng dẫn đã xong được xoá khỏi repo, vẫn còn trong gi
 
 ## 5. Thứ tự đề xuất
 
-1. Phát hành (#13).
-2. Thử `prod` trên VPS tạm (gồm BK-14).
-3. Đưa pilot lên bản mới nhất (kèm hai việc pilot ở mục 3).
-4. Thử trên điện thoại, Codex và Cursor; #7, #8 khi có tài khoản.
+1. Thử `prod` trên VPS tạm (gồm BK-14).
+2. Đưa pilot lên bản mới nhất (kèm hai việc pilot ở mục 3).
+3. Thử trên điện thoại, Codex và Cursor; #7, #8 khi có tài khoản.
 
 ## 6. Việc cần bạn quyết định
 
