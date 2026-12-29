@@ -80,11 +80,12 @@ class EventHub implements SmartLifecycle {
         if (streams.stream().filter(s -> s.account.equals(who.account())).count() >= who.limit()) {
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Too many open streams");
         }
+        var stream = new Stream(who.account());
+        streams.add(stream);
+        // Only now: the first "*" of the listener must find this stream.
         if (listener == null) {
             listener = Thread.ofPlatform().daemon().name("events-listen").start(this::listen);
         }
-        var stream = new Stream(who.account());
-        streams.add(stream);
         return stream;
     }
 
