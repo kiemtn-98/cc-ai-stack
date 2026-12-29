@@ -15,7 +15,7 @@ Plan và hướng dẫn đã xong được xoá khỏi repo, vẫn còn trong gi
 |---|---|
 | Bản trên npm | CLI `1.1.1` (2026-12-29), plugin `cc` `0.15.1` |
 | CI | PR #165: 79 job đạt, gồm `deploy-e2e` (realtime qua Caddy; file còn sau deploy và khôi phục được). Lịch hằng đêm xanh đêm 2026-12-29, lượt đầu tiên từ 2026-12-14 |
-| Pilot A7 | Đóng 2026-12-28, đạt 8/8 tiêu chí trên `dev`. Chỉ chạy trên server dùng chung, bằng CLI `0.14.2`; `prod` và server riêng chưa chạy thật |
+| Pilot A7 | Đóng 2026-12-28, đạt 8/8 tiêu chí trên `dev`. Chỉ chạy trên server dùng chung, bằng CLI `0.14.2`; `prod` và server riêng chưa chạy thật. Đã lên bản mới ngày 2026-12-29: `update` chạy xong với `data.storage: local-volume`, workflow sinh ra có `pipelineEnvs` xanh trên GitHub Actions |
 | Chưa từng kiểm trên môi trường thật | AWS, EAS, bản build của app Expo, Windows, hook guard trên Codex và Cursor |
 
 ## 2. Bảng ưu tiên
@@ -38,8 +38,6 @@ Plan và hướng dẫn đã xong được xoá khỏi repo, vẫn còn trong gi
 | Việc | Ưu tiên | Ghi chú |
 |---|---|---|
 | CI: theo dõi thêm 2 đêm sau khi thêm retry kéo image | P2 | Đã 1/3 đêm xanh. Nếu test `C-WEB-01` (`nest-nuxt-i18n`) đỏ lại thì mở bug riêng |
-| Pilot: đổi `data.storage: local` thành `local-volume` trong manifest | P2 | Làm ở repo pilot khi lên bản mới; giá trị `local` làm `update` dừng |
-| Workflow sinh ra có `pipelineEnvs` chưa chạy trên GitHub Actions thật | P2 | Kiểm ở pilot khi lên bản mới |
 | Sentry chưa gửi tới tài khoản thật; source map của mobile chưa được upload | P3 | |
 | `environment:` trên repo private gói Free chạy thế nào | P3 | |
 | Diễn tập skill `incident` trên dự án chạy compose local; chạy lại các eval `infra-*` | P3 | Sandbox eval trên máy chạy không chạy được Bash |
@@ -56,8 +54,7 @@ Plan và hướng dẫn đã xong được xoá khỏi repo, vẫn còn trong gi
 ## 5. Thứ tự đề xuất
 
 1. Thử `prod` trên VPS tạm (gồm BK-14).
-2. Đưa pilot lên bản mới nhất (kèm hai việc pilot ở mục 3).
-3. Thử trên điện thoại, Codex và Cursor; #7, #8 khi có tài khoản.
+2. Thử trên điện thoại, Codex và Cursor; #7, #8 khi có tài khoản.
 
 ## 6. Việc cần bạn quyết định
 
