@@ -17,7 +17,8 @@ export function requestLog() {
     const path = request.originalUrl.split('?')[0];
     response.setHeader('X-Request-Id', store.requestId);
     response.on('close', () => {
-      const status = response.statusCode;
+      // Nothing was sent: the status is only the default of the route. 499, as nginx has it, says the client left first.
+      const status = response.headersSent ? response.statusCode : 499;
       // The health check is called all the time: only its failures are worth a line.
       if (path === '/api/health' && status < 400) return;
       requestContext.run(store, () =>

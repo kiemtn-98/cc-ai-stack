@@ -1,6 +1,6 @@
 import { STATUS_CODES } from 'node:http';
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, Logger } from '@nestjs/common';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import { currentRequestId } from '../logging/request-context';
 import { reportError } from './report-error';
 
@@ -20,6 +20,8 @@ export class ApiExceptionFilter implements ExceptionFilter {
 
   catch(exception: unknown, host: ArgumentsHost): void {
     const response = host.switchToHttp().getResponse<Response>();
+    // The client left while its body was arriving: nothing failed here, and nobody is left to answer.
+    if (host.switchToHttp().getRequest<Request>().errored === exception) return;
     const known = exception instanceof HttpException;
     const status = known ? exception.getStatus() : (middlewareStatus(exception) ?? 500);
 

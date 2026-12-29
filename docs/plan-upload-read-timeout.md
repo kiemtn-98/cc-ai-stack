@@ -1,6 +1,6 @@
 # Plan: Hạn chờ dữ liệu khi tải file lên (Gin, FastAPI)
 
-- **Trạng thái:** Đã triển khai 2026-12-29 (nhánh `fix/upload-read-timeout`), chờ review PR
+- **Trạng thái:** Đã triển khai 2026-12-29 (PR #169, đã merge); chờ phát hành `1.1.1`
 - **Ngày tạo:** 2026-12-29
 - **Nguồn:** việc nhỏ trong [`remaining-work.md`](remaining-work.md) mục 3; còn lại từ gói storage
 - **Cỡ task:** **S**, một PR
