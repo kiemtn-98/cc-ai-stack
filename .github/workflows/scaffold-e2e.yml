@@ -96,6 +96,8 @@ jobs:
           - { name: fastapi-next-realtime-add-auth, preset: fastapi-next-pg, realtime: true, noauth: true, add: auth self-jwt }
           - { name: gin-next-realtime, preset: gin-next-pg, realtime: true }
           - { name: gin-next-realtime-add-auth, preset: gin-next-pg, realtime: true, noauth: true, add: auth self-jwt }
+          - { name: spring-next-realtime, preset: spring-next-pg, realtime: true }
+          - { name: spring-next-realtime-add-auth, preset: spring-next-pg, realtime: true, noauth: true, add: auth self-jwt }
           - { name: nest-react-storage-i18n, preset: nest-react-pg, storage: local-volume, i18n: vi }
           # AI-01: the second language added to a project that already has its code.
           - { name: nest-next-add-i18n, preset: nest-next-pg, add: i18n vi }

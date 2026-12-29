@@ -44,8 +44,7 @@
     </dependency>
     <dependency>
       <groupId>org.postgresql</groupId>
-      <artifactId>postgresql</artifactId>
-      <scope>runtime</scope>
+      <artifactId>postgresql</artifactId>__PG_DRIVER_SCOPE__
     </dependency>
     <dependency>
       <groupId>org.springdoc</groupId>

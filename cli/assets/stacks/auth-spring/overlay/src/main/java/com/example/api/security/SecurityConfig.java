@@ -49,7 +49,7 @@ class SecurityConfig {
                 .logout(logout -> logout.disable())
                 .requestCache(cache -> cache.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(requests -> requests.requestMatchers(PUBLIC)
+                .authorizeHttpRequests(requests -> requests__SPRING_ASYNC_PERMIT__.requestMatchers(PUBLIC)
                         .permitAll()
                         .anyRequest()
                         .authenticated())
