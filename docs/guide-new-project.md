@@ -1,6 +1,6 @@
 # Hướng dẫn tạo dự án mới bằng cc-ai-stack
 
-Viết ngày 2026-12-15, cập nhật 2026-12-27 theo CLI `0.15.0`. Ví dụ dùng tên dự án `my-app`.
+Viết ngày 2026-12-15, cập nhật 2026-12-29 theo CLI `1.0.0`. Ví dụ dùng tên dự án `my-app`.
 
 ## 0. Chọn cách làm
 

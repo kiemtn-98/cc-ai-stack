@@ -1,7 +1,8 @@
 # Hướng dẫn thử app Expo trên điện thoại (MUI-20, I18N-22)
 
 - **Ngày tạo:** 2026-12-28
-- **Việc:** dòng đầu của bảng ưu tiên trong [`remaining-work.md`](remaining-work.md)
+- **Trạng thái:** Đã chạy trên Android ngày 2026-12-28 (mục 9) và trên iPhone. Giữ lại cách dựng máy cho lần thử sau
+- **Việc:** dòng "Thử app Expo trên máy thật" trong [`remaining-work.md`](remaining-work.md)
 - **Thời gian:** khoảng 0,5 ngày, cần một điện thoại Android (tối thiểu) hoặc thêm iPhone
 
 Thử trên **một dự án mới sinh**, không dùng dự án thật. Repo này public: không ghi IP hay tên thiết bị vào file này.
@@ -217,9 +218,9 @@ Mỗi lỗi sẽ được viết test tái hiện trong repo này rồi mới s�
 
 ## 9. Kết quả lần thử 2026-12-28
 
-**Bổ sung:** case 21 đạt trên điện thoại Android sau khi sửa (`1 items (other)`). Kết quả iPhone ở [`guide-expo-ios-trial.md`](guide-expo-ios-trial.md).
+**Bổ sung:** case 21 đạt trên điện thoại Android sau khi sửa (`1 items (other)`). Trên iPhone: các case đạt, trừ liên kết sâu khi app đang đóng ([expo#52832](https://github.com/expo/expo/issues/52832)) và header che màn hình trên iOS 26 (đã sửa); chi tiết: `git show 3255408:docs/guide-expo-ios-trial.md`.
 
-Android, Expo Go, dự án sinh bằng `cc-ai-stack` `0.15.0` (`nest-next-expo-pg`, `en` và `vi`). iOS chưa thử.
+Android, Expo Go, dự án sinh bằng `cc-ai-stack` `0.15.0` (`nest-next-expo-pg`, `en` và `vi`).
 
 | Case | Kết quả |
 |---|---|
