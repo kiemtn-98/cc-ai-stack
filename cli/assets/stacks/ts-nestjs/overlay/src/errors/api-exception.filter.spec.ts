@@ -1,6 +1,9 @@
-import { ArgumentsHost, Body, Catch, ConflictException, Controller, ExceptionFilter, Get, INestApplication, InternalServerErrorException, Logger, Post, Query, ServiceUnavailableException } from '@nestjs/common';
+import { ArgumentsHost, Body, Catch, ConflictException, Controller, ExceptionFilter, Get, INestApplication, InternalServerErrorException, Logger, Post, Query, Req, Res, ServiceUnavailableException } from '@nestjs/common';
 import { APP_FILTER } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
+import type { Request, Response } from 'express';
+import { connect } from 'node:net';
+import type { AddressInfo } from 'node:net';
 import request from 'supertest';
 import { configureApp } from '../configure-app';
 import { setupHttp } from '../http';
@@ -9,8 +12,39 @@ import { reportError } from './report-error';
 
 jest.mock('./report-error', () => ({ reportError: jest.fn() }));
 
+// Counts the handlers that have started, so that a test can leave while one is at work.
+let entered = 0;
+const pause = () => new Promise((resolve) => setTimeout(resolve, 100));
+
 @Controller('probe')
 class ProbeController {
+  @Post('stream')
+  async read(@Req() request: Request) {
+    entered++;
+    for await (const chunk of request) void chunk;
+    return 'read';
+  }
+
+  @Get('slow')
+  async slow() {
+    entered++;
+    await pause();
+    return 'late';
+  }
+
+  @Post('late-failure')
+  async lateFailure(@Req() request: Request): Promise<never> {
+    entered++;
+    await new Promise((resolve) => request.on('error', resolve).resume());
+    throw new Error('the disk is full');
+  }
+
+  @Get('endless')
+  endless(@Res() response: Response): void {
+    entered++;
+    response.write('started');
+  }
+
   @Get()
   async ok() {
     // Long enough for another request to start in between.
@@ -49,7 +83,11 @@ class ProbeController {
 @Controller('health')
 class HealthProbe {
   @Get()
-  check(@Query('down') down?: string) {
+  async check(@Query('down') down?: string, @Query('slow') slow?: string) {
+    if (slow) {
+      entered++;
+      await pause();
+    }
     if (down) throw new ServiceUnavailableException({ status: 'error', database: 'down' });
     return { status: 'ok' };
   }
@@ -77,6 +115,27 @@ describe('errors and logs', () => {
       .map((line) => JSON.parse(line) as Line);
   const server = () => request(app.getHttpServer());
 
+  const until = async (ready: () => boolean) => {
+    for (let tries = 0; !ready() && tries < 200; tries++) await new Promise((resolve) => setTimeout(resolve, 5));
+  };
+
+  // Sends the start of a request over a socket of its own and closes it once the handler is at work.
+  const leave = async (line: string, body = '') => {
+    const before = entered;
+    const socket = connect((app.getHttpServer().address() as AddressInfo).port, '127.0.0.1');
+    const length = body ? `Content-Type: application/octet-stream\r\nContent-Length: ${body.length + 100}\r\n` : '';
+    socket.on('error', () => {});
+    socket.write(`${line} HTTP/1.1\r\nHost: api\r\n${length}\r\n${body}`);
+    await until(() => entered > before);
+    socket.destroy();
+    await until(() => lines().some((entry) => entry.msg === 'request'));
+    // An error of the request is handled after its line is written.
+    await pause();
+    await pause();
+  };
+  const requests = () => lines().filter((line) => line.msg === 'request');
+  const errors = () => lines().filter((line) => line.level === 'error');
+
   beforeAll(async () => {
     const module = await Test.createTestingModule({
       controllers: [ProbeController, HealthProbe],
@@ -86,7 +145,7 @@ describe('errors and logs', () => {
     app.useLogger(new AppLogger(true));
     setupHttp(app);
     configureApp(app);
-    await app.init();
+    await app.listen(0, '127.0.0.1');
   });
 
   beforeEach(() => {
@@ -181,6 +240,36 @@ describe('errors and logs', () => {
       .expect(201);
     expect(output).toContain('"path":"/api/probe"');
     expect(output).not.toContain('private-');
+  });
+
+  it('[AB-01] [AB-03] logs a client that leaves during its upload as 499, and not as an error', async () => {
+    jest.mocked(reportError).mockClear();
+    await leave('POST /api/probe/stream', 'abc');
+    expect(requests()).toEqual([expect.objectContaining({ path: '/api/probe/stream', status: 499 })]);
+    expect(errors()).toEqual([]);
+    expect(reportError).not.toHaveBeenCalled();
+  });
+
+  it('[AB-02] logs a client that leaves before the answer as 499', async () => {
+    await leave('GET /api/probe/slow');
+    expect(requests()).toEqual([expect.objectContaining({ path: '/api/probe/slow', status: 499 })]);
+  });
+
+  it('[AB-04] still reports a failure that comes after the client has left', async () => {
+    jest.mocked(reportError).mockClear();
+    await leave('POST /api/probe/late-failure', 'abc');
+    expect(errors()).toEqual([expect.objectContaining({ msg: 'the disk is full' })]);
+    expect(reportError).toHaveBeenCalledTimes(1);
+  });
+
+  it('[AB-05] keeps the status of an answer that had started', async () => {
+    await leave('GET /api/probe/endless');
+    expect(requests()).toEqual([expect.objectContaining({ path: '/api/probe/endless', status: 200 })]);
+  });
+
+  it('[AB-06] logs a health check that the client left', async () => {
+    await leave('GET /api/health?slow=1');
+    expect(requests()).toEqual([expect.objectContaining({ path: '/api/health', status: 499 })]);
   });
 
   it('logs the health check only when it fails', async () => {

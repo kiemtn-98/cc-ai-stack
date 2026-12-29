@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Fixed
+- NestJS: the access log wrote the default status of the route (`201` for a `POST`) for a request whose client left before the answer; it now writes `499`. An upload cut off this way is no longer logged as an error or sent to Sentry. `apps/api` is yours, so `update` does not change it: in an existing project copy the change of `apps/api/src/logging/request-log.ts` and `apps/api/src/errors/api-exception.filter.ts`.
 - File uploads with Gin or FastAPI: an upload that stopped arriving kept one of the account's 3 places until the connection closed, and three of them made every later upload answer 429. It is now ended after 30 seconds without new data (400 `the upload was cut off`); a slow upload that keeps sending goes on. `apps/api` is yours, so `update` does not change it. In an existing project copy the change of `apps/api/internal/files/routes.go` and `service.go` (Gin), or of `apps/api/src/app/storage/service.py` (FastAPI).
 
 ## 1.1.0

@@ -45,7 +45,7 @@ Plan và hướng dẫn đã xong được xoá khỏi repo, vẫn còn trong gi
 | Diễn tập skill `incident` trên dự án chạy compose local; chạy lại các eval `infra-*` | P3 | Sandbox eval trên máy chạy không chạy được Bash |
 | Kiểm tay quy tắc trên Copilot, Gemini CLI, Windsurf; đánh giá `.devin/rules/` và Antigravity CLI | P3 | Cách dựng dự án thử: `manual-test-6d-agents.md` trong git |
 | Realtime: chưa thử qua ALB thật, mất mạng thật, tắt server với 50 luồng (RT-17) | P3 | |
-| NestJS: log truy cập ghi `201` cho lượt tải bị Node cắt bằng 408; không lưu dữ liệu. Phát hiện khi làm [plan hạn tải file](plan-upload-read-timeout.md) | P3 | |
+| FastAPI: client ngắt khi đang tải file thì API ghi `500` kèm traceback và gửi lỗi lên Sentry nếu có bật | P3 | Phát hiện khi làm [plan log NestJS](plan-nestjs-aborted-request-log.md) |
 | Spring: chưa thử lượt tải bị treo (cần JDK 25) | P3 | Theo tài liệu Tomcat đã có hạn đọc |
 
 ## 4. Chỉ làm khi có sản phẩm cần
