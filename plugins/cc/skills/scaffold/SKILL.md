@@ -31,6 +31,8 @@ With `auth: self-jwt` (a CLI newer than 0.14.2), the same command also builds si
 3. If `apps/`, `package.json` or other application code exists, do not generate over it. Say what is there and ask. To add Sentry, an Expo app or sign-in to a project that was scaffolded, use `npx cc-ai-stack@latest add sentry`, `add mobile expo` or `add auth self-jwt` (`--dry-run` first), not `scaffold` or hand-written code.
 4. Run `npx cc-ai-stack@latest scaffold --dry-run`. It lists the generators and overlays, or the fields without a tested pack, and what is left for later.
 
+Live updates of lists (`realtime`) are built only here, not added later: when the PRD asks for them, `backend.api` has to hold `rest` and `realtime` before this step.
+
 Show that list in a few lines and run the real thing only after the user agrees (it downloads packages).
 
 ## Step 2a: Tested stack

@@ -146,3 +146,15 @@ Mỗi bản API giữ **một** kết nối `LISTEN` riêng, tự nối lại kh
 **Chưa kiểm:** Caddy/ALB; mất mạng thật; RT-17 với ít luồng hơn 50.
 
 **Sửa sau review độc lập:** `HEAD /api/events` giữ chỗ mãi (Spring, và cả NestJS); heartbeat Spring rút còn 10 giây vì server chỉ biết client đã ngắt khi ghi lỗi (tab đóng vẫn giữ chỗ tối đa khoảng 20 giây); hai test có race; RT-15 tìm kết nối theo `application_name`.
+
+### PR 3: Expo, Caddy, tài liệu (2026-12-29)
+
+**Đã làm:** pack `realtime-expo` (`follow.ts` đọc luồng bằng `expo/fetch`, đóng khi app xuống nền); `authFetch` nhận thêm tham số `send`; `deploy-e2e` kiểm RT-19 qua Caddy cho 4 backend; mục "Live updates" trong README; một dòng trong skill `scaffold`.
+
+**ALB:** không đổi `idle_timeout` (mặc định 60 giây), vì server gửi dòng giữ kết nối mỗi 10–25 giây.
+
+**Test:** CLI đạt 100%; project Expo sinh ra đạt lint, typecheck, test (coverage dòng 100% cho phần realtime). RT-19 chỉ chạy trên CI.
+
+**Chưa kiểm:** `expo/fetch` trên máy thật hoặc giả lập (P0 của plan còn mở cho mobile); ALB thật.
+
+**Sửa sau review độc lập:** RT-19 sẽ fail trên NestJS (API này lắng nghe từ lúc khởi động nên không gửi `*`); app không đọc lại danh sách khi luồng bị từ chối; thiếu test cho `send` sau khi gia hạn phiên; bỏ phụ thuộc `TextDecoder` (dòng sự kiện chỉ có ASCII).

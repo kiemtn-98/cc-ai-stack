@@ -154,6 +154,8 @@ function realtimeValues(enabled: boolean, hook: string): Record<string, string> 
     EVENTS_MODULE: ', EventsModule',
     LIVE_ITEMS_IMPORT: "\nimport { useLiveItems } from '../realtime/use-live-items';",
     LIVE_ITEMS_HOOK: hook,
+    MOBILE_LIVE_IMPORT: "\nimport { useLiveItems } from '../realtime/use-live-items';",
+    MOBILE_LIVE_HOOK: '\n  useLiveItems(queryClient);',
     // The driver announces through its own classes, so the code needs it to compile.
     PG_DRIVER_SCOPE: '',
     // The end of a stream is dispatched once more, on a thread that no longer knows who asked.
@@ -560,7 +562,7 @@ export function planScaffold(manifest: Manifest, { built }: { built: readonly st
       // After the sign-in: the files belong to accounts.
       ...(storage ? [api.storage!, 'storage-web', web.storage!] : []),
       // After the sign-in: its variant replaces who may hold a stream.
-      ...(realtime ? [api.realtime!.pack, ...(auth ? [api.realtime!.authPack] : []), 'realtime-web', web.realtime!.pack] : []),
+      ...(realtime ? [api.realtime!.pack, ...(auth ? [api.realtime!.authPack] : []), 'realtime-web', web.realtime!.pack, ...(mobile ? [mobile.realtime] : [])] : []),
       ...(target?.packs ?? []),
       ...(storage && target?.packs.includes('deploy-vps-compose') ? ['storage-vps'] : []),
       // After the packs of the target, into the folders they made.

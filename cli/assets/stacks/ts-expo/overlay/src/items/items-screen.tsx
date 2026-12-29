@@ -6,11 +6,11 @@ import { Screen } from '../components/ui/screen';
 import { useT } from '../i18n';
 import { createItem, listItems } from './api';
 import { ItemForm } from './item-form';
-import { ItemList } from './item-list';
+import { ItemList } from './item-list';__MOBILE_LIVE_IMPORT__
 
 function Items() {
   const t = useT();
-  const queryClient = useQueryClient();
+  const queryClient = useQueryClient();__MOBILE_LIVE_HOOK__
   // isPending only updates on the next render, too late for a double tap.
   const sending = useRef(false);
   const [reloading, setReloading] = useState(false);

@@ -121,6 +121,8 @@ export type MobilePack = {
   auth?: AuthPart;
   generator: Generator;
   pack: string;
+  /** The stream of changes, read while the app is on screen. */
+  realtime: string;
   /** The React Hook Form pack of the items screen, with the same schema as the web app. */
   forms: string;
   /** Added when the project runs its CI on GitHub Actions: builds for the stores, started by hand. */
@@ -466,6 +468,7 @@ export const MOBILES: Record<string, MobilePack> = {
     // The template is the official default one (Expo Router), pinned like the generator.
     generator: { name: 'create-expo-app', args: ['mobile', '--template', 'expo-template-default@', '--no-install', '--no-agents-md', '--yes'] },
     pack: 'ts-expo',
+    realtime: 'realtime-expo',
     // Replaces the plain item form when the project has a form library, whichever the web app uses.
     forms: 'forms-expo',
     auth: {
