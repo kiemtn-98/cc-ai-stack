@@ -148,12 +148,12 @@ export function modulesToBuild(manifest: Manifest): string[] {
 }
 
 /** Wiring of the stream of changes into the files shared by every project; every value is empty without it. */
-function realtimeValues(enabled: boolean): Record<string, string> {
+function realtimeValues(enabled: boolean, hook: string): Record<string, string> {
   const wiring = {
     EVENTS_IMPORT: "\nimport { EventsModule } from './events/events.module';",
     EVENTS_MODULE: ', EventsModule',
     LIVE_ITEMS_IMPORT: "\nimport { useLiveItems } from '../realtime/use-live-items';",
-    LIVE_ITEMS_HOOK: '\n  useLiveItems();',
+    LIVE_ITEMS_HOOK: hook,
   };
   return enabled ? wiring : Object.fromEntries(Object.keys(wiring).map((key) => [key, '']));
 }
@@ -474,7 +474,7 @@ export function planScaffold(manifest: Manifest, { built }: { built: readonly st
       // The production compose file has no development settings, so it takes the auth variables on their own.
       API_PROD_ENV: `${AUTH_COMPOSE_ENV}${STORAGE_COMPOSE_ENV}`,
       ...storageWiring,
-      ...realtimeValues(realtime),
+      ...realtimeValues(realtime, web.realtime?.hook ?? ''),
       ...authWiring,
       ...(sentry ? api.sentry.values : {}),
       ...(auth ? api.auth!.values : {}),
@@ -516,7 +516,7 @@ export function planScaffold(manifest: Manifest, { built }: { built: readonly st
       // After the sign-in: the files belong to accounts.
       ...(storage ? [api.storage!, 'storage-web', web.storage!] : []),
       // After the sign-in: its variant replaces who may hold a stream.
-      ...(realtime ? [api.realtime!.pack, ...(auth ? [api.realtime!.authPack] : []), 'realtime-web', web.realtime!] : []),
+      ...(realtime ? [api.realtime!.pack, ...(auth ? [api.realtime!.authPack] : []), 'realtime-web', web.realtime!.pack] : []),
       ...(target?.packs ?? []),
       ...(storage && target?.packs.includes('deploy-vps-compose') ? ['storage-vps'] : []),
       // After the packs of the target, into the folders they made.

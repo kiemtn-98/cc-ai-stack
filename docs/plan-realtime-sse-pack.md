@@ -110,3 +110,9 @@ Mỗi bản API giữ **một** kết nối `LISTEN` riêng, tự nối lại kh
 **Lỗi đã sửa sau review độc lập:** kết nối `LISTEN` chết ngầm không được phát hiện (thêm `SELECT 1` mỗi 25 giây); các lần tải lại huỷ lẫn nhau; luồng mở trong lúc đang tắt server làm treo deploy; RT-10 có thể đạt mà không cần sự kiện. Đã kiểm thêm `add auth` trên dự án realtime: e2e và trình duyệt 24 pass (3 lần).
 
 **Chưa kiểm:** đóng luồng khi token hết hạn chỉ có unit test; RT-17 với 1 luồng thay vì 50.
+
+### PR 2a: Vue và Nuxt (2026-12-28)
+
+**Đã làm:** pack `realtime-web-vue` (dùng chung `follow`), 2 dòng ma trận `nest-vue-realtime`, `nest-nuxt-realtime`.
+
+**Test:** CLI đạt 100%. Project sinh ra với NestJS: lint, typecheck, unit, e2e, build đạt; trình duyệt Nuxt 24 pass, Vue 23 pass (mỗi cái 3 bỏ qua). **P0:** proxy dev của Nuxt truyền luồng được.

@@ -3,14 +3,14 @@ import { QueryClient, useInfiniteQuery, useMutation } from '@tanstack/vue-query'
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { toast } from 'vue-sonner';
 import UiAlert from '../components/ui/UiAlert.vue';
-import { useT } from '../i18n';
+import { useT } from '../i18n';__LIVE_ITEMS_IMPORT__
 import { createItem, listItems } from './api';
 import ItemForm from './ItemForm.vue';
 import ItemList from './ItemList.vue';
 
 const t = useT();
 // Passed to the hooks directly, so the panel needs no plugin and works in any app and in tests.
-const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1 } } });
+const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1 } } });__LIVE_ITEMS_HOOK__
 // A server-rendered page is visible before it works: typing or submitting then would be lost.
 const ready = ref(false);
 onMounted(() => {

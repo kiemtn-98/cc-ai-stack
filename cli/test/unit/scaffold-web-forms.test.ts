@@ -201,6 +201,8 @@ describe('scaffold-e2e matrix: realtime', () => {
     expect(rows.map((row) => [variant(row).frontend.framework, variant(row).auth, planFor(variant(row)).built.includes('realtime')])).toEqual([
       ['nextjs', 'self-jwt', true],
       ['react-vite', 'self-jwt', true],
+      ['vue-vite', 'self-jwt', true],
+      ['nuxt', 'self-jwt', true],
       ['nextjs', 'none', true],
       ['nextjs', 'none', true],
     ]);
