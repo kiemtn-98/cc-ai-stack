@@ -105,15 +105,19 @@ Khi đó `scaffold` và `update` ghi `deploy.yml` không có tag `v*`, lựa ch�
 
 Với `auth: self-jwt` (mặc định của mọi preset) `scaffold` dựng sẵn đăng nhập, và `add auth self-jwt` thêm vào dự án đã scaffold mà chưa có: đăng ký, đăng nhập, làm mới phiên, đăng xuất trên NestJS, FastAPI, Spring Boot và Gin; màn hình cho Next.js, React, Vue, Nuxt và Expo; mật khẩu băm Argon2id, cookie HttpOnly (app gửi Bearer token), giới hạn số lần thử và test trình duyệt tự đăng nhập. API không khởi động khi thiếu `JWT_SECRET`: trên VPS thêm vào `.env` trước lần deploy đầu; trên AWS Terraform tạo sẵn, nên `apply` trước bản phát hành đầu. `add` từ chối dự án đã tự làm xác thực hoặc được scaffold bằng 0.14.2 trở về trước. Chưa có: quên mật khẩu, xác minh email, OAuth, phân quyền theo vai trò, 2FA. Giới hạn số lần thử nằm trong bộ nhớ của một tiến trình API.
 
-`add i18n vi` thêm tiếng Việt cạnh tiếng Anh vào dự án đã scaffold (kèm app Expo nếu có). Với Next.js, route của bạn được chuyển vào `app/[locale]/`; dự án có route group, parallel route hoặc proxy riêng thì bị từ chối. Tiếng Anh vẫn là mặc định nên địa chỉ không đổi. Khoá bạn tự thêm vào `en.json` được chép sang `vi.json` bằng tiếng Anh và liệt kê để bạn dịch; chữ viết thẳng trong màn của bạn được giữ nguyên.
-
 ### Màn hình của app Expo
 
 App có bộ component riêng (`src/components/ui`, viết bằng `StyleSheet`), màu sáng và tối trong `src/theme.ts`, màn lỗi, màn 404 và hàm `api()` giới hạn 15 giây. Khi `frontend.forms` khác `none` (kể cả khi web là Vue hay Nuxt), form dùng React Hook Form với zod và cùng schema với web; bundle Android tăng khoảng 0,9 MB (chưa nén). Skill `ui` dùng được cho các màn này. Chưa chạy trên thiết bị hay máy ảo.
 
+### Tải file
+
+Đặt `data.storage: local-volume` trước khi `scaffold`, kèm đăng nhập: tải lên, xem danh sách, tải về và xoá, riêng tư theo tài khoản. PNG, JPEG, WebP và PDF, kiểm bằng byte đầu file; mặc định 10 MB mỗi file và 500 MB mỗi tài khoản (`FILES_MAX_BYTES`, `FILES_QUOTA_BYTES`). Dựng được cho NestJS, FastAPI, Spring Boot và Gin với Next.js, React, Vue và Nuxt; chưa có trong app Expo, chưa hỗ trợ S3 và không có `add storage`. Trên VPS file nằm ở volume `files-data`, backup hằng ngày chép từng file mới, đã mã hoá, tới `BACKUP_REMOTE`; không đặt biến này thì file không được sao lưu.
+
 ### Ngôn ngữ của app
 
-`init` hỏi app dùng ngôn ngữ nào: tiếng Việt, tiếng Anh hoặc cả hai, và ngôn ngữ mặc định (không chọn: tiếng Anh như trước). Giá trị ghi vào trường `i18n` của manifest. Khi có ngôn ngữ khác tiếng Anh, `scaffold` thêm thư viện dịch của từng stack (`next-intl`, `use-intl`, `vue-i18n`, `@nuxtjs/i18n`; Expo dùng `use-intl` với `expo-localization`) và đặt toàn bộ chữ trong `src/i18n` của mỗi app. Có hai ngôn ngữ thì web có nút đổi; Next.js và Nuxt phục vụ ngôn ngữ còn lại dưới `/en` hoặc `/vi`. App mobile theo ngôn ngữ của máy và không có nút đổi riêng. Số nhiều, ngày và số của app Expo chưa được chạy trên thiết bị hay máy ảo. Không tự thêm vào dự án đã có.
+`init` hỏi app dùng ngôn ngữ nào: tiếng Việt, tiếng Anh hoặc cả hai, và ngôn ngữ mặc định (không chọn: tiếng Anh như trước). Giá trị ghi vào trường `i18n` của manifest. Khi có ngôn ngữ khác tiếng Anh, `scaffold` thêm thư viện dịch của từng stack (`next-intl`, `use-intl`, `vue-i18n`, `@nuxtjs/i18n`; Expo dùng `use-intl` với `expo-localization`) và đặt toàn bộ chữ trong `src/i18n` của mỗi app. Có hai ngôn ngữ thì web có nút đổi; Next.js và Nuxt phục vụ ngôn ngữ còn lại dưới `/en` hoặc `/vi`. App mobile theo ngôn ngữ của máy; có hai ngôn ngữ thì thêm nút trên header để chọn và nhớ lựa chọn (chưa thử trên điện thoại). Số nhiều, ngày và số của app Expo chưa được chạy trên thiết bị hay máy ảo. `update` không thêm ngôn ngữ vào dự án đã có; `add i18n` thì có.
+
+`add i18n vi` thêm tiếng Việt cạnh tiếng Anh vào dự án đã scaffold (kèm app Expo nếu có). Với Next.js, route của bạn được chuyển vào `app/[locale]/`; dự án có route group, parallel route hoặc proxy riêng thì bị từ chối. Tiếng Anh vẫn là mặc định nên địa chỉ không đổi. Khoá bạn tự thêm vào `en.json` được chép sang `vi.json` bằng tiếng Anh và liệt kê để bạn dịch; chữ viết thẳng trong màn của bạn được giữ nguyên.
 
 ### Chỉ dùng plugin (không cần CLI)
 
@@ -369,6 +373,7 @@ Chiến lược kiểm thử (unit → integration → scaffold E2E hằng đêm
 - [x] Giai đoạn 5c — Go với Gin, GORM và goose là stack đã kiểm thử (từ 0.13.0)
 - [x] Giai đoạn 4a/4b — phát hành qua GitHub Actions, `add`/`update`
 - [x] Giai đoạn 6 — statusline, `incident` / `postmortem`, agent khác, đăng nhập, chạy song song, giao diện web và mobile, quy ước backend, hai ngôn ngữ (0.14.0 và 0.15.0)
+- [x] Tải file, danh sách tự cập nhật, `add i18n` và lớp chặn lệnh cho Codex, Cursor (1.1.0)
 - [ ] Còn mở: số liệu sử dụng, và các phần chưa chạy thật ghi ở mục Trạng thái
 
 ## Giấy phép
