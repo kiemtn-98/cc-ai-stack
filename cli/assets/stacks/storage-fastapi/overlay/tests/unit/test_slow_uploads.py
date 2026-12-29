@@ -87,6 +87,25 @@ def test_an_upload_that_stops_arriving_is_cut_off(
     assert client.get("/api/files").json()["items"] == []
 
 
+def test_a_client_that_leaves_during_its_upload_leaves_nothing(
+    client: TestClient, upload: Callable, folder: Path
+) -> None:
+    def temporary() -> int:
+        return len(list((folder / "tmp").glob("*")))
+
+    gone = upload(100, pdf())
+    deadline = time.monotonic() + WAIT
+    while not temporary() and time.monotonic() < deadline:
+        time.sleep(0.005)
+    gone.socket.close()
+    deadline = time.monotonic() + 1
+    while temporary() and time.monotonic() < deadline:
+        time.sleep(0.01)
+    assert [p for p in folder.rglob("*") if p.is_file()] == []
+    assert client.get("/api/files").json()["items"] == []
+    assert upload(20, pdf()).status() == 201
+
+
 def test_hung_uploads_give_their_places_back(upload: Callable, folder: Path) -> None:
     hung = []
     for count in range(1, service.UPLOADS_AT_ONCE + 1):
