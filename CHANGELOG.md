@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.1.0
+
+Includes the fix prepared as 1.0.1, which was not published.
 
 ### Added
 - `backend.api: [rest, realtime]` with NestJS, FastAPI, Gin or Spring Boot and React (Next.js or Vite), Vue or Nuxt: the list of items updates by itself when another tab or person adds one. `GET /api/events` (server-sent events) says which list changed and the app reads it again through the REST API; an Expo app of the project updates the same way while it is on screen (**not yet tried on a real device**), and several copies of the API share the changes through PostgreSQL `LISTEN`/`NOTIFY`, sent by a database trigger. Signed-in projects need a sign-in for the stream and allow 5 per account; a stream stays open until its access token expires (up to 15 minutes), also after signing out in another tab, and carries only the name of the list. `LISTEN` does not work through PgBouncer in transaction mode. Tried behind Caddy only in CI, on a simulated server; **not yet behind a load balancer**.
@@ -12,13 +14,9 @@
 - Spring: `jacoco:check` now also holds branch coverage to the project's ratio. In an existing project `update` brings the change to `apps/api/pom.xml`; a project whose branch coverage is below its ratio will then fail `test`.
 
 ### Fixed
+- Expo app on iOS 26 or later: the header and the status bar covered the top of the screen, including the field for a new item and its button. `apps/mobile/src` is yours, so `update` does not change it: in an existing project add `headerTransparent: false` to the `screenOptions` of the `Stack` in `src/app/_layout.tsx`. Found on an iPhone.
 - `statusline`: a command of yours that wraps or extends the one the tool writes is no longer taken for the tool's own, so `install` does not replace it without `--force` and `uninstall` leaves it.
 - Status line (CLI and `cc` plugin): a reftable repository showed the branch `.invalid`; it now shows no branch.
-
-## 1.0.1
-
-### Fixed
-- Expo app on iOS 26 or later: the header and the status bar covered the top of the screen, including the field for a new item and its button. `apps/mobile/src` is yours, so `update` does not change it: in an existing project add `headerTransparent: false` to the `screenOptions` of the `Stack` in `src/app/_layout.tsx`. Found on an iPhone.
 
 ### Known limits
 - Expo Go on iPhone, SDK 58: a deep link that starts a closed app opens `/` instead of the linked screen ([expo#52832](https://github.com/expo/expo/issues/52832)). A build of the app was not tried.
@@ -26,8 +24,9 @@
 ### Not yet run for real
 - VPS: a `prod` deploy, a dedicated server, certificates issued by Caddy, and the daily backup with the cron of Ubuntu and a real S3 bucket. `deploy.sh` does not check the certificate (`curl -k`): after setting `DOMAIN`, open `https://<domain>` yourself.
 - AWS (`aws-ecs`), EAS builds, and Windows. The Expo app was tried in Expo Go on Android and on iPhone, not as a build.
+- Uploads and live updates have only run against simulated servers. Storage on S3 or another bucket is not built.
 
-The `cc` plugin did not change and stays at 0.15.0.
+Operation notes: run `update` in an existing project (on a clean working tree). Uploads and live updates are chosen before `scaffold` and are not added to a project that already exists. A Spring project whose branch coverage is below its ratio now fails `test`. The `cc` plugin is 0.15.1: `claude plugin update cc@cc-ai-stack`.
 
 ## 1.0.0
 

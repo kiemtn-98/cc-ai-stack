@@ -105,8 +105,6 @@ infra:
 
 With `auth: self-jwt` (the default of every preset) `scaffold` builds sign-in, and `add auth self-jwt` adds it to a scaffolded project that does not have it yet: register, sign in, refresh and sign out on NestJS, FastAPI, Spring Boot and Gin; screens for Next.js, React, Vue, Nuxt and Expo; Argon2id password hashes, HttpOnly cookies (an app sends a Bearer token), a limit on sign-in attempts and browser tests that sign in. The API does not start without `JWT_SECRET`: on a VPS add it to `.env` before the first deploy; on AWS Terraform makes it, so `apply` before the first release. `add` refuses a project that has its own authentication or was scaffolded by 0.14.2 or earlier. Not covered: password reset, email verification, OAuth, roles, two factors. The limit on attempts is kept in the memory of one API process.
 
-`add i18n vi` adds Vietnamese next to English to a scaffolded project (with its Expo app, if any). On Next.js your routes move under `app/[locale]/`; it refuses a project with route groups, parallel routes or its own proxy. English stays the default, so your addresses do not change. The keys you added to `en.json` are copied to `vi.json` in English and listed for you to translate; texts written directly in your screens stay as they are.
-
 ### Screens of the Expo app
 
 The app has a few components of its own (`src/components/ui`, plain `StyleSheet`), light and dark colors in `src/theme.ts`, an error screen, a 404 screen and `api()` with a 15 second limit. With `frontend.forms` other than `none` (also when the web app is Vue or Nuxt) its forms use React Hook Form with zod and the same schema as the web app; this adds about 0.9 MB (uncompressed) to the Android bundle. The `ui` skill covers these screens. Not run on a device or an emulator.
@@ -115,9 +113,15 @@ The app has a few components of its own (`src/components/ui`, plain `StyleSheet`
 
 Add `realtime` to `backend.api` next to `rest` in `.claude-stack/project.yaml` before `scaffold`: the list of items then updates by itself in every open tab, and in the Expo app while it is on screen. `GET /api/events` (server-sent events) only says which list changed; the app reads it again through the REST API. A database trigger announces each change with PostgreSQL `NOTIFY`, so several copies of the API need nothing else. Built for NestJS, FastAPI, Spring Boot and Gin with Next.js, React, Vue, Nuxt and Expo; there is no `add realtime`. For another list, put the same trigger on its table and follow its name. `LISTEN` does not work through PgBouncer in transaction mode. A stream stays open until its access token expires, up to 15 minutes, also after signing out in another tab; it carries only the name of the list. The Expo part was not run on a device or an emulator.
 
+### File uploads
+
+Set `data.storage: local-volume` before `scaffold`, with sign-in: upload, list, download and delete, private to each account. PNG, JPEG, WebP and PDF, checked by their first bytes; 10 MB per file and 500 MB per account by default (`FILES_MAX_BYTES`, `FILES_QUOTA_BYTES`). Built for NestJS, FastAPI, Spring Boot and Gin with Next.js, React, Vue and Nuxt; not in the Expo app, not for S3, and there is no `add storage`. On a VPS the files are on the `files-data` volume and the daily backup copies each new file, encrypted, to `BACKUP_REMOTE`; without it they are not backed up.
+
 ### App languages
 
-`init` asks which languages the app is in: Vietnamese, English, or both, and which one is the default (nothing chosen: English, as before). It is written as `i18n` in the manifest. With a language other than English, `scaffold` adds the translation library of each stack (`next-intl`, `use-intl`, `vue-i18n`, `@nuxtjs/i18n`; `use-intl` with `expo-localization` on Expo) and keeps every text in `src/i18n` of each app. With two languages the web app gets a switcher; Next.js and Nuxt serve the other language under `/en` or `/vi`. The mobile app follows the language of the device and has no switcher of its own. Plurals, dates and numbers of the Expo app were not run on a device or an emulator. It is not added to projects that already exist.
+`init` asks which languages the app is in: Vietnamese, English, or both, and which one is the default (nothing chosen: English, as before). It is written as `i18n` in the manifest. With a language other than English, `scaffold` adds the translation library of each stack (`next-intl`, `use-intl`, `vue-i18n`, `@nuxtjs/i18n`; `use-intl` with `expo-localization` on Expo) and keeps every text in `src/i18n` of each app. With two languages the web app gets a switcher; Next.js and Nuxt serve the other language under `/en` or `/vi`. The mobile app follows the language of the device; with two languages a button in its header also chooses one and keeps it (not yet tried on a phone). Plurals, dates and numbers of the Expo app were not run on a device or an emulator. `update` does not add languages to a project that already exists; `add i18n` does.
+
+`add i18n vi` adds Vietnamese next to English to a scaffolded project (with its Expo app, if any). On Next.js your routes move under `app/[locale]/`; it refuses a project with route groups, parallel routes or its own proxy. English stays the default, so your addresses do not change. The keys you added to `en.json` are copied to `vi.json` in English and listed for you to translate; texts written directly in your screens stay as they are.
 
 ### Plugin only (skills without the CLI)
 
@@ -375,6 +379,7 @@ Testing strategy (unit → integration → nightly scaffold E2E → skill evals)
 - [x] Phase 5c — Go with Gin, GORM and goose as a tested stack (from 0.13.0)
 - [x] Phase 4a/4b — releases from GitHub Actions, `add`/`update`
 - [x] Phase 6 — status line, `incident` / `postmortem`, other coding agents, sign-in, parallel sessions, web and mobile UI, backend conventions, two languages (0.14.0 and 0.15.0)
+- [x] File uploads, live updates, `add i18n` and a command guard for Codex and Cursor (1.1.0)
 - [ ] Still open: usage metrics, and the real runs listed under Status
 
 ## License

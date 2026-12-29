@@ -51,7 +51,11 @@ a JDK 25 for Spring Boot; Go 1.27.5 or newer for Gin. Docker is needed to run th
 **Also built:** sign-in (`auth: self-jwt`, the default of every preset) with register, sign in, refresh and sign out, on
 every backend, web app and Expo; Vietnamese and English when you ask for both.
 
-**Not generated yet:** other kinds of sign-in, databases other than PostgreSQL, file storage, and other frameworks. You
+**Optional:** file uploads (`data.storage: local-volume` with sign-in: images and PDF, private to each account, on a volume
+of the server) and live updates (`backend.api: [rest, realtime]`: the list updates by itself through server-sent events).
+Choose them in `init`, before `scaffold`.
+
+**Not generated yet:** other kinds of sign-in, databases other than PostgreSQL, file storage on S3 and other buckets, and other frameworks. You
 can still choose them in `init`; `scaffold` names what it has no tested pack for, and points you to `/cc:scaffold` in
 Claude Code.
 
