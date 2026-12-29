@@ -208,6 +208,7 @@ export const BACKENDS: Record<string, BackendPack> = {
   },
   fastapi: {
     storage: 'storage-fastapi',
+    realtime: { pack: 'realtime-fastapi', authPack: 'realtime-auth-fastapi' },
     language: 'python',
     orm: 'sqlalchemy',
     unit: 'pytest',

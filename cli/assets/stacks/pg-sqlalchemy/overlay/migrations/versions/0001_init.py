@@ -21,8 +21,8 @@ def upgrade() -> None:
             server_default=sa.func.now(),
             nullable=False,
         ),
-    )
+    )__ALEMBIC_REALTIME__
 
 
 def downgrade() -> None:
-    op.drop_table("Item")
+    op.drop_table("Item")__ALEMBIC_REALTIME_DOWN__

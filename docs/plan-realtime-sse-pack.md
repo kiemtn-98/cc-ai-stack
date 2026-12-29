@@ -116,3 +116,13 @@ Mỗi bản API giữ **một** kết nối `LISTEN` riêng, tự nối lại kh
 **Đã làm:** pack `realtime-web-vue` (dùng chung `follow`), 2 dòng ma trận `nest-vue-realtime`, `nest-nuxt-realtime`.
 
 **Test:** CLI đạt 100%. Project sinh ra với NestJS: lint, typecheck, unit, e2e, build đạt; trình duyệt Nuxt 24 pass, Vue 23 pass (mỗi cái 3 bỏ qua). **P0:** proxy dev của Nuxt truyền luồng được.
+
+### PR 2b: FastAPI (2026-12-28)
+
+**Đã làm:** pack `realtime-fastapi` (`hub.py`, `routes.py`), `realtime-auth-fastapi`; 2 dòng ma trận CI. Trigger nằm trong migration `0001`, không phải migration riêng: chuỗi revision Alembic nhờ vậy vẫn nhận được `add auth` về sau, và realtime chỉ chọn được lúc `scaffold`.
+
+**Test:** CLI đạt 100%. Project sinh ra (có đăng nhập, không đăng nhập, thêm đăng nhập sau): ruff, mypy, pytest unit (coverage 98–99%), e2e với hai tiến trình `serve.py` thật, trình duyệt.
+
+**Sửa sau review độc lập:** `LISTEN` không có giới hạn thời gian; SIGTERM đến trước luồng đầu tiên làm treo tắt server (nay gắn lúc khởi động, thêm `timeout_graceful_shutdown=8`); test RT-15 chưa kiểm trường hợp kết nối im lặng; log của listener mang `requestId` của người khác.
+
+**Chưa kiểm:** Caddy/ALB; mất mạng thật; token hết hạn trên luồng đang mở mới có unit test; RT-17 với 1 luồng.

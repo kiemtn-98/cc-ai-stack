@@ -139,6 +139,20 @@ describe('realtime', () => {
     expect(planFor(manifest).packs).not.toContain('realtime-auth-nestjs');
   });
 
+  it('is built for FastAPI, with the trigger in the first migration', () => {
+    const manifest = manifestFor('nextjs');
+    manifest.backend = { ...manifest.backend, framework: 'fastapi', api: ['rest', 'realtime'] };
+    manifest.language = 'python';
+    manifest.data.orm = 'sqlalchemy';
+    manifest.workflow.unit = 'pytest';
+    const plan = planFor(manifest);
+    expect(plan.packs.indexOf('realtime-auth-fastapi')).toBeGreaterThan(plan.packs.indexOf('realtime-fastapi'));
+    expect(plan.values.ALEMBIC_REALTIME).toContain('pg_notify');
+    manifest.backend.api = ['rest'];
+    expect(planFor(manifest).values.ALEMBIC_REALTIME).toBe('');
+    expect(planFor(manifest).values.PY_EVENTS_ROUTE).toBe('');
+  });
+
   it.each([[['realtime']], [['rest', 'graphql']], [['rest', 'trpc']], [['grpc']], [['rest', 'realtime', 'grpc']], [[]]])(
     '[RT-02] %j is still unsupported',
     (values) => {
