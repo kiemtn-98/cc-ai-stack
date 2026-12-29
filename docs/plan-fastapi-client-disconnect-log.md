@@ -1,6 +1,6 @@
 # Plan: Không ghi 500 khi client ngắt lúc đang tải file (FastAPI)
 
-- **Trạng thái:** Đã triển khai 2026-12-29 (nhánh `fix/fastapi-client-disconnect-log`), chờ review PR
+- **Trạng thái:** Xong. PR #172 đã merge, phát hành `1.1.1` ngày 2026-12-29
 - **Ngày tạo:** 2026-12-29
 - **Nguồn:** phát hiện khi làm [`plan-nestjs-aborted-request-log.md`](plan-nestjs-aborted-request-log.md); việc nhỏ trong [`remaining-work.md`](remaining-work.md) mục 3
 - **Cỡ task:** **S**, một PR

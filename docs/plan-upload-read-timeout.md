@@ -1,6 +1,6 @@
 # Plan: Hạn chờ dữ liệu khi tải file lên (Gin, FastAPI)
 
-- **Trạng thái:** Đã triển khai 2026-12-29 (PR #169, đã merge); chờ phát hành `1.1.1`
+- **Trạng thái:** Xong. PR #169 đã merge, phát hành `1.1.1` ngày 2026-12-29
 - **Ngày tạo:** 2026-12-29
 - **Nguồn:** việc nhỏ trong [`remaining-work.md`](remaining-work.md) mục 3; còn lại từ gói storage
 - **Cỡ task:** **S**, một PR
