@@ -116,10 +116,24 @@ describe('realtime', () => {
     return planFor(manifest);
   };
 
-  it('[RT-01] next to REST it is left for later and does not stop the scaffold', () => {
-    const plan = api(['rest', 'realtime']);
+  it('[RT-01] next to REST it is left for later where no pack has it, and does not stop the scaffold', () => {
+    const manifest = manifestFor('vue-vite');
+    manifest.backend.api = ['rest', 'realtime'];
+    const plan = planFor(manifest);
     expect(plan.unsupported).toEqual([]);
     expect(plan.later).toContain('backend.api: realtime');
+  });
+
+  it.each(['nextjs', 'react-vite'] as const)('is built for NestJS with %s, with the sign-in variant', (web) => {
+    const manifest = manifestFor(web);
+    manifest.backend.api = ['rest', 'realtime'];
+    const plan = planFor(manifest);
+    expect(plan.built).toContain('realtime');
+    expect(plan.later.join()).not.toContain('backend.api');
+    expect(plan.packs.indexOf('realtime-auth-nestjs')).toBeGreaterThan(plan.packs.indexOf('realtime-nestjs'));
+    manifest.auth = 'none';
+    expect(planFor(manifest).packs).toContain('realtime-nestjs');
+    expect(planFor(manifest).packs).not.toContain('realtime-auth-nestjs');
   });
 
   it.each([[['realtime']], [['rest', 'graphql']], [['rest', 'trpc']], [['grpc']], [['rest', 'realtime', 'grpc']], [[]]])(

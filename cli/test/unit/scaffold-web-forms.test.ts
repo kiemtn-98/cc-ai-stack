@@ -100,7 +100,7 @@ describe('web forms', () => {
   });
 });
 
-type Row = { name: string; preset: string; web?: string; mobile?: string; observability?: string; plain?: boolean; noforms?: boolean; noauth?: boolean; i18n?: string; locales?: string; storage?: string };
+type Row = { name: string; preset: string; web?: string; mobile?: string; observability?: string; plain?: boolean; noforms?: boolean; noauth?: boolean; i18n?: string; locales?: string; storage?: string; realtime?: boolean };
 const workflow = parse(readFileSync(join(__dirname, '../../../.github/workflows/scaffold-e2e.yml'), 'utf8'));
 const scaffoldJob = workflow.jobs.scaffold;
 
@@ -123,6 +123,7 @@ const variant = (row: Row): Manifest => {
       I18N: row.i18n ?? '',
       LOCALES: row.locales ?? '',
       STORAGE: row.storage ?? '',
+      REALTIME: row.realtime ? 'true' : '',
     },
   });
   const parsed = parseManifest(parse(readFileSync(join(root, MANIFEST_PATH), 'utf8')));
@@ -190,5 +191,18 @@ describe('project profile', () => {
     };
     expect(frontend('react-hook-form')).toContain(', react-hook-form');
     expect(frontend('none')).not.toContain('none');
+  });
+});
+
+// RT-10: CI runs the live list behind both React proxies, and without sign-in.
+describe('scaffold-e2e matrix: realtime', () => {
+  it('builds the realtime packs', () => {
+    const rows = (scaffoldJob.strategy.matrix.include as Row[]).filter((row) => row.realtime);
+    expect(rows.map((row) => [variant(row).frontend.framework, variant(row).auth, planFor(variant(row)).built.includes('realtime')])).toEqual([
+      ['nextjs', 'self-jwt', true],
+      ['react-vite', 'self-jwt', true],
+      ['nextjs', 'none', true],
+      ['nextjs', 'none', true],
+    ]);
   });
 });

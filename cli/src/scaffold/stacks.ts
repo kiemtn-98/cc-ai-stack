@@ -20,6 +20,8 @@ export type AuthPart = {
 export type Migration = { kind: 'flyway' | 'goose' | 'alembic'; directory: string; file: string };
 
 export type BackendPack = {
+  /** Added when "backend.api" has "realtime": the stream of changes, and who may hold one. */
+  realtime?: { pack: string; authPack: string };
   /** Added when the project stores uploaded files; needs "auth", since every file has an owner. */
   storage?: string;
   /** Set when the backend has a tested auth pack. */
@@ -85,6 +87,8 @@ export type BackendPack = {
 };
 
 export type WebPack = {
+  /** The screen part of realtime, on top of "realtime-web". */
+  realtime?: string;
   /** The screens of the file uploads, on top of "storage-web". */
   storage?: string;
   /** Set when the web app has a tested sign-in screen. */
@@ -155,6 +159,7 @@ const AUTH_OPENAPI = "\n  /api/auth/register:\n    post:\n      summary: Create 
 export const BACKENDS: Record<string, BackendPack> = {
   nestjs: {
     storage: 'storage-nestjs',
+    realtime: { pack: 'realtime-nestjs', authPack: 'realtime-auth-nestjs' },
     language: 'typescript',
     orm: 'prisma',
     unit: 'jest',
@@ -386,6 +391,7 @@ const VUE_AUTH: AuthPart = {
 export const WEBS: Record<string, WebPack> = {
   nextjs: {
     storage: 'storage-web-react',
+    realtime: 'realtime-web-react',
     generator: {
       name: 'create-next-app',
       args: [
@@ -404,6 +410,7 @@ export const WEBS: Record<string, WebPack> = {
   },
   'react-vite': {
     storage: 'storage-web-react',
+    realtime: 'realtime-web-react',
     generator: { name: 'create-vite', args: ['web', '--template', 'react-ts', '--eslint', '--no-immediate', '--no-interactive'] },
     pack: 'ts-react-vite',
     common: 'web-common',
