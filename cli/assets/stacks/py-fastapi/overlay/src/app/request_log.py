@@ -6,6 +6,7 @@ import time
 import uuid
 
 from starlette.datastructures import Headers, MutableHeaders
+from starlette.requests import ClientDisconnect
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app import observability
@@ -43,6 +44,10 @@ class RequestLogMiddleware:
 
         try:
             await self.app(scope, receive, send_with_id)
+        except ClientDisconnect:
+            # The client left while its body was arriving: nothing failed, and nobody is left to
+            # answer. 499, as nginx has it.
+            status = status if answered else 499
         except Exception as error:
             observability.report(error, current)
             log.error("%s", error, exc_info=error)

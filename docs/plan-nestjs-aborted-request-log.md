@@ -1,6 +1,6 @@
 # Plan: Log đúng khi request bị ngắt giữa chừng (NestJS)
 
-- **Trạng thái:** Đã triển khai 2026-12-29 (nhánh `fix/nestjs-aborted-request-log`), chờ review PR
+- **Trạng thái:** Đã triển khai 2026-12-29 (PR #171, đã merge); chờ phát hành `1.1.1`
 - **Ngày tạo:** 2026-12-29
 - **Nguồn:** phát hiện khi làm [`plan-upload-read-timeout.md`](plan-upload-read-timeout.md); việc nhỏ trong [`remaining-work.md`](remaining-work.md) mục 3
 - **Cỡ task:** **S**, một PR

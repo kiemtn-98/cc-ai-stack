@@ -1,11 +1,15 @@
 import asyncio
 import json
 import logging
+import socket
+import threading
+import time
 from collections.abc import Callable, Iterator
 
 import httpx2
 import pytest
-from fastapi import FastAPI, HTTPException
+import uvicorn
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, create_engine
 from sqlalchemy.orm import Session
@@ -48,6 +52,19 @@ def app(monkeypatch: pytest.MonkeyPatch) -> Iterator[FastAPI]:
     @app.get("/api/probe/conflict")
     def conflict() -> None:
         raise HTTPException(409, "already there")
+
+    @app.post("/api/probe/stream")
+    async def stream(request: Request) -> None:
+        async for _ in request.stream():
+            pass
+
+    @app.post("/api/probe/late-failure")
+    async def late_failure(request: Request) -> None:
+        try:
+            async for _ in request.stream():
+                pass
+        except Exception as error:
+            raise RuntimeError("the disk is full") from error
 
     yield app
     monkeypatch.undo()
@@ -221,3 +238,47 @@ def test_writes_readable_lines_on_a_developer_machine(
     output = capsys.readouterr().out
     assert "[trace-dev]" in output
     assert "GET /api/nothing 404" in output
+
+
+def leave(app: FastAPI, capsys: pytest.CaptureFixture[str], path: str) -> Lines:
+    """Leaves a real server halfway through a body. Returns the lines logged."""
+    listener = socket.create_server(("127.0.0.1", 0))
+    config = uvicorn.Config(app, lifespan="off", log_config=None, timeout_graceful_shutdown=1)
+    server = uvicorn.Server(config)
+    thread = threading.Thread(target=server.run, kwargs={"sockets": [listener]}, daemon=True)
+    thread.start()
+    head = f"POST {path} HTTP/1.1\r\nHost: api\r\nContent-Length: 100\r\n\r\nabc"
+    logged: Lines = []
+    try:
+        with socket.create_connection(("127.0.0.1", listener.getsockname()[1])) as client:
+            client.sendall(head.encode())
+            time.sleep(0.2)
+        deadline = time.monotonic() + 2
+        while not any(x["msg"] == "request" for x in logged) and time.monotonic() < deadline:
+            time.sleep(0.01)
+            logged += lines(capsys)
+    finally:
+        server.should_exit = True
+        thread.join(5)
+        listener.close()
+    return logged
+
+
+@pytest.mark.parametrize(
+    ("path", "status", "errors"),
+    [("/api/probe/stream", 499, []), ("/api/probe/late-failure", 500, ["the disk is full"])],
+)
+def test_a_client_that_leaves_is_not_an_error_but_a_failure_after_it_is(
+    app: FastAPI,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    path: str,
+    status: int,
+    errors: list[str],
+) -> None:
+    reported: list[str] = []
+    monkeypatch.setattr(observability, "report", lambda error, _: reported.append(str(error)))
+    logged = leave(app, capsys, path)
+    assert [x["status"] for x in logged if x["msg"] == "request"] == [status]
+    assert [x["msg"] for x in logged if x["level"] == "error"] == errors
+    assert reported == errors
