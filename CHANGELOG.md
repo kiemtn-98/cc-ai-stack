@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- File uploads with Gin or FastAPI: an upload that stopped arriving kept one of the account's 3 places until the connection closed, and three of them made every later upload answer 429. It is now ended after 30 seconds without new data (400 `the upload was cut off`); a slow upload that keeps sending goes on. `apps/api` is yours, so `update` does not change it. In an existing project copy the change of `apps/api/internal/files/routes.go` and `service.go` (Gin), or of `apps/api/src/app/storage/service.py` (FastAPI).
+
 ## 1.1.0
 
 Includes the fix prepared as 1.0.1, which was not published.

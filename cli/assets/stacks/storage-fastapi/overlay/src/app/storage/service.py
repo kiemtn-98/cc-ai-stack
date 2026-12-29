@@ -1,3 +1,4 @@
+import asyncio
 import re
 import threading
 import time
@@ -21,6 +22,8 @@ QUOTA_LOCK = 4711
 DAY = 24 * 60 * 60
 # What one account may send at once: each upload takes disk space before its limit is checked.
 UPLOADS_AT_ONCE = 3
+# Seconds. An upload that sends nothing for this long is given up: it holds one of the places above.
+IDLE_SECONDS = 30
 # The names this service gives its files. Nothing else is ever removed.
 KEY = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 
@@ -37,12 +40,27 @@ def _full() -> HTTPException:
     return HTTPException(409, "Not enough space left for this file")
 
 
+async def _arriving(body: AsyncIterator[bytes]) -> AsyncIterator[bytes]:
+    """The chunks of the body, each with its own limit: a slow upload goes on, a silent one ends."""
+    chunks = aiter(body)
+    while True:
+        try:
+            async with asyncio.timeout(IDLE_SECONDS):
+                chunk = await anext(chunks)
+        except StopAsyncIteration:
+            return
+        except TimeoutError:
+            # Closing the connection ends the wait for the rest.
+            raise HTTPException(400, ["the upload was cut off"], {"Connection": "close"}) from None
+        yield chunk
+
+
 async def _receive(body: AsyncIterator[bytes], path: Path, limit: int) -> tuple[int, bytes]:
     """Writes the body to the disk as it arrives. The size is counted here."""
     size = 0
     head = b""
     with path.open("xb") as file:
-        async for chunk in body:
+        async for chunk in _arriving(body):
             size += len(chunk)
             if size <= limit:
                 if len(head) < HEAD_BYTES:
