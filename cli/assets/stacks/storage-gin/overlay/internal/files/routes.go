@@ -3,6 +3,7 @@ package files
 import (
 	"encoding/base64"
 	"errors"
+	"io"
 	"math"
 	"net/http"
 	"strconv"
@@ -80,14 +81,37 @@ func fileID(c *gin.Context) (int64, bool) {
 	return id, true
 }
 
+// idleBody gives every read of the body its own deadline, so a slow upload goes on and a silent one ends.
+type idleBody struct {
+	body    io.Reader
+	control *http.ResponseController
+	idle    time.Duration
+}
+
+func (b idleBody) extend() {
+	// Only a writer without a connection, as in a test, cannot set it.
+	_ = b.control.SetReadDeadline(time.Now().Add(b.idle))
+}
+
+func (b idleBody) Read(p []byte) (int, error) {
+	b.extend()
+	return b.body.Read(p)
+}
+
 // The body of the request is the file itself.
 func (h handler) upload(c *gin.Context) {
+	body := idleBody{c.Request.Body, http.NewResponseController(c.Writer), h.service.idle}
+	// Also for a refusal: the server reads what is left of the body before it sends the answer. Without a body the
+	// server already reads the connection for the next request, and a deadline would cancel this one.
+	if c.Request.ContentLength != 0 {
+		body.extend()
+	}
 	name := cleanName(c.Query("name"))
 	if name == "" {
 		server.BadRequest(c, "name must be the name of the file, at most 255 characters")
 		return
 	}
-	file, err := h.service.Upload(c.Request.Context(), owner(c), name, c.Request.Body)
+	file, err := h.service.Upload(c.Request.Context(), owner(c), name, body)
 	if err != nil {
 		answer(c, err)
 		return

@@ -19,6 +19,8 @@ const (
 	// What one account may send at once: each upload takes disk space before its limit is checked.
 	uploadsAtOnce = 3
 	day           = 24 * time.Hour
+	// An upload that sends nothing for this long is given up: it holds one of the places above until then.
+	idleTimeout = 30 * time.Second
 )
 
 // The names this service gives its files. Nothing else is ever removed.
@@ -43,11 +45,12 @@ type Service struct {
 	settings Settings
 	mutex    sync.Mutex
 	running  map[int64]int
+	idle     time.Duration
 }
 
 // NewService builds the service.
 func NewService(store Store, settings Settings) *Service {
-	return &Service{store: store, settings: settings, running: map[int64]int{}}
+	return &Service{store: store, settings: settings, running: map[int64]int{}, idle: idleTimeout}
 }
 
 func newKey() (string, error) {
