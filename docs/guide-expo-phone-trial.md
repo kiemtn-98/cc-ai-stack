@@ -235,3 +235,19 @@ Android, Expo Go, dự án sinh bằng `cc-ai-stack` `0.15.0` (`nest-next-expo-p
 **Ảnh hưởng:** chỉ app Expo, và chỉ khi một câu tiếng Việt có nhánh `one` khác nhánh `other`. App vừa sinh chưa có câu số nhiều nào.
 
 **Đã sửa:** `src/i18n/plural.ts` của template ghi đè quy tắc `vi`. Test tái hiện ở `i18n.test.tsx` (case I18N-22) đỏ trước khi sửa, sau sửa 9/9 đạt trong dự án thử.
+
+## 10. Kết quả lần thử 2026-12-29 (đổi ngôn ngữ, danh sách tự cập nhật)
+
+Android 16, Expo Go, dự án sinh bằng `cc-ai-stack` `1.1.0` (`nest-next-expo-pg`, `en` và `vi`, `backend.api: [rest, realtime]`). Người dùng thao tác và xác nhận; item được thêm từ máy tính.
+
+| Case | Kết quả |
+|---|---|
+| Đổi ngôn ngữ bằng nút trên header | Đạt |
+| MS-01: mở lại app vẫn giữ ngôn ngữ đã chọn | Đạt |
+| MS-02: "theo máy" thì đổi theo ngôn ngữ máy | Đạt |
+| Danh sách tự cập nhật khi app đang mở | Đạt |
+| RT-21: thêm lúc app ở nền, mở lại thì có | Đạt |
+| Thêm lúc tắt Wi-Fi, bật lại thì tự hiện | Đạt |
+| MS-05: TalkBack; iPhone | Chưa thử |
+
+Để dựng dự án có hai phần này, ngoài mục 2 còn thêm `- realtime` dưới `backend.api` trước khi chạy `scaffold`.
