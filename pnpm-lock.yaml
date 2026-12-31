@@ -234,7 +234,7 @@ importers:
   packages/create-cc-ai-stack:
     dependencies:
       cc-ai-stack:
-        specifier: 1.1.1
+        specifier: 1.2.0
         version: link:../../cli
 
 packages:
