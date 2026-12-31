@@ -14,7 +14,7 @@ Plan và hướng dẫn đã xong được xoá khỏi repo, vẫn còn trong gi
 
 | Hạng mục | Trạng thái |
 |---|---|
-| Bản phát hành | npm: CLI `1.1.1` (2026-12-29). `main`: `1.2.0` với plugin `cc` `0.16.0`, đã chạy thử workflow `release` ngày 2026-12-31, **chưa phát hành** |
+| Bản trên npm | CLI `1.2.0` (2026-12-31), plugin `cc` `0.16.0`. `metrics` đã chạy thử từ bản phát hành trên repo này |
 | CI | PR #179: 79 check đạt. Nightly đêm 2026-12-31 xanh |
 | Pilot A7 | Đóng 2026-12-28, đạt 8/8 tiêu chí trên `dev`. Chỉ chạy trên server dùng chung, bằng CLI `0.14.2`; `prod` và server riêng chưa chạy thật. Đã lên bản mới ngày 2026-12-29: `update` chạy xong với `data.storage: local-volume`, workflow sinh ra có `pipelineEnvs` xanh trên GitHub Actions |
 | Chưa từng kiểm trên môi trường thật | `prod` trên VPS riêng, AWS, EAS, bản build của app Expo, Windows, hook guard trên Codex và Cursor, số liệu `metrics` theo issue |
@@ -25,7 +25,6 @@ Plan và hướng dẫn đã xong được xoá khỏi repo, vẫn còn trong gi
 
 | # | Việc | Ưu tiên | Ngày | Cần người |
 |---|---|---|---|---|
-| — | Phát hành `1.2.0`: chạy workflow `release` với `dry_run` tắt rồi duyệt job `publish` ([`releasing.md`](releasing.md)). Skill `next` đã gợi ý lệnh `metrics`, bản `1.1.1` chưa có | **P1** | vài phút | Có (duyệt) |
 | — | Thử deploy `prod` thật trên VPS tạm: TLS, duyệt `prod`, rollback có migration, mất server ([plan](plan-vps-prod-trial.md)) | **P1** | chưa ước lượng | Có (2 VPS, domain, bucket) |
 | — | Backup trên server thật: cron của Debian/Ubuntu, `rclone` tới S3 thật, khoá chỉ có quyền ghi, dump nhiều GB (BK-14), sao lưu file tải lên; gộp vào lần thử VPS tạm | **P2** | 0,5 | Có (server, bucket) |
 | — | Thử hook chặn lệnh trên Codex và Cursor thật (AG-09): trên dự án tạm, bảo agent chạy `docker compose down -v`, lệnh phải bị từ chối và volume còn nguyên. Codex phải duyệt hook bằng `/hooks` | **P2** | 0,25 | Có (Codex, Cursor) |
@@ -54,9 +53,8 @@ Plan và hướng dẫn đã xong được xoá khỏi repo, vẫn còn trong gi
 
 ## 5. Thứ tự đề xuất
 
-1. Phát hành `1.2.0`.
-2. Thử `prod` trên VPS tạm (gồm BK-14), rồi #8 khi đã có HTTPS.
-3. Thử hook trên Codex và Cursor; #7 khi có tài khoản AWS.
+1. Thử `prod` trên VPS tạm (gồm BK-14), rồi #8 khi đã có HTTPS.
+2. Thử hook trên Codex và Cursor; #7 khi có tài khoản AWS.
 
 ## 6. Việc cần bạn quyết định
 

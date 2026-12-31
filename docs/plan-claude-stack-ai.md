@@ -1,6 +1,6 @@
 # Plan: Claude-stack-AI — bộ skill, workflow, sub-agent cho dự án dùng AI coding agent
 
-- **Trạng thái:** Giai đoạn 0–5 và 6 (6a–6d, 6f–6k) đã xong; CLI `1.0.0` phát hành 2026-12-28 sau khi pilot A7 đạt. Các pack storage, realtime, `add i18n` và hook guard đã phát hành `1.1.0` ngày 2026-12-29, ba bản sửa lỗi tải file và log truy cập phát hành `1.1.1` cùng ngày. 6e (`metrics`) đã merge ngày 2026-12-31, phát hành trong `1.2.0`; AWS chưa chạy trên tài khoản thật. Việc còn lại: [`remaining-work.md`](remaining-work.md). Plan của các giai đoạn đã xong không còn trong repo: `git show cbfa26e:docs/<tên file>`
+- **Trạng thái:** Giai đoạn 0–5 và 6 (6a–6d, 6f–6k) đã xong; CLI `1.0.0` phát hành 2026-12-28 sau khi pilot A7 đạt. Các pack storage, realtime, `add i18n` và hook guard đã phát hành `1.1.0` ngày 2026-12-29, ba bản sửa lỗi tải file và log truy cập phát hành `1.1.1` cùng ngày. 6e (`metrics`) đã merge ngày 2026-12-31, phát hành trong `1.2.0` cùng ngày; AWS chưa chạy trên tài khoản thật. Việc còn lại: [`remaining-work.md`](remaining-work.md). Plan của các giai đoạn đã xong không còn trong repo: `git show cbfa26e:docs/<tên file>`
 - **Ngày tạo:** 2026-12-08
 - **Cập nhật lần cuối:** 2026-12-31 (6e xong, xoá plan đã xong). Lịch sử cập nhật xem trong git
 
