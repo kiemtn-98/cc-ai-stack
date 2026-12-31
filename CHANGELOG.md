@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.0
 
 ### Added
 - `metrics`: figures about the process from GitHub, for the last 90 days or `--since`/`--until`, as a table (en/vi) or `--json`: merged pull requests by kind with the time from first commit to merge and the review time; tasks by size with their cycle time; bugs, regressions, bugs fixed with a test; incidents and postmortems. It only reads. Task, bug and regression figures need the `size:*`, `bug` and `regression` labels and pull requests that close their issue; what is missing is reported as not enough data.

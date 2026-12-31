@@ -1,6 +1,6 @@
 # Plan: Giai đoạn 6e — Số liệu quy trình (thời gian/task, tỉ lệ bug quay lại)
 
-- **Trạng thái:** Đã triển khai 2026-12-31 trên nhánh `feat/metrics-command`, đã review độc lập và sửa, chưa commit
+- **Trạng thái:** Đã triển khai 2026-12-31, đã review độc lập và merge ([#178](https://github.com/kiemtn-98/cc-ai-stack/pull/178)); phát hành trong `1.2.0`. Còn chạy số liệu theo issue trên dữ liệu thật
 - **Ngày tạo:** 2026-12-14
 - **Plan tổng:** [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md) (mục 7, giai đoạn 6)
 - **Cỡ task:** **M** — lệnh CLI mới chỉ đọc dữ liệu (`gh`, `git`), sửa nhỏ ở skill `backlog`/`dev-bugfix`.
