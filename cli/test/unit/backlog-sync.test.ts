@@ -42,11 +42,20 @@ describe('backlog sync', () => {
     expect(backlogOf(dir)).toBe(SAMPLE);
     const text = output.join('\n');
     expect(text).toContain('Repository: acme/app');
-    expect(text).toContain('Labels to create (7)');
+    expect(text).toContain('Labels to create (11)');
     expect(text).toContain('Milestones to create (1): M1 — MVP');
     expect(text).toContain('Issues to create (2):');
     expect(text).toContain('Tasks that already have an issue: 1');
     expect(text).toContain('Dry run');
+  });
+
+  it('[C-MET-15] creates the labels the metrics read, and not twice', async () => {
+    const gh = fakeGh();
+    await run(project(), gh);
+    expect(gh.state.labels).toEqual(expect.arrayContaining(['bug', 'regression', 'prod', 'incident']));
+    output = [];
+    await run(project(), gh, { apply: false });
+    expect(output.join('\n')).not.toContain('regression'); // they exist by now
   });
 
   it('[S-02] apply creates everything, records the numbers, and a second run creates nothing', async () => {
@@ -54,7 +63,7 @@ describe('backlog sync', () => {
     const gh = fakeGh();
     await run(dir, gh);
     expect(gh.state.milestones).toEqual(['M1 — MVP']);
-    expect(gh.state.labels.sort()).toEqual(['epic:authentication', 'epic:ha-tang-ci', 'risk', 'size:M', 'size:S', 'type:chore', 'type:feature']);
+    expect(gh.state.labels.sort()).toEqual(['bug', 'epic:authentication', 'epic:ha-tang-ci', 'incident', 'prod', 'regression', 'risk', 'size:M', 'size:S', 'type:chore', 'type:feature']);
     expect(gh.state.issues.map((i) => i.title)).toEqual(['Register and log in', 'Set up CI']);
     expect(gh.state.issues[0]).toMatchObject({ labels: ['size:M', 'type:feature', 'epic:authentication', 'risk'], milestone: 'M1 — MVP' });
     expect(gh.state.issues[0]!.body).toContain('Given a new email');

@@ -2,7 +2,7 @@
 
 - **Trạng thái:** Danh sách việc chưa xong, chờ người dùng chọn
 - **Ngày tạo:** 2026-12-14. **Rà toàn bộ docs:** 2026-12-29
-- **Plan còn mở:** [`plan-vps-prod-trial.md`](plan-vps-prod-trial.md) (chờ duyệt), [`plan-phase-6e-metrics.md`](plan-phase-6e-metrics.md) (đã duyệt, chưa code). Plan tổng: [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md)
+- **Plan còn mở:** [`plan-vps-prod-trial.md`](plan-vps-prod-trial.md) (chờ duyệt), [`plan-phase-6e-metrics.md`](plan-phase-6e-metrics.md) (đã code, chờ PR). Plan tổng: [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md)
 
 Plan và hướng dẫn đã xong được xoá khỏi repo, vẫn còn trong git:
 
@@ -30,7 +30,7 @@ Plan và hướng dẫn đã xong được xoá khỏi repo, vẫn còn trong gi
 | — | Thử hook chặn lệnh trên Codex và Cursor thật (AG-09): trên dự án tạm, bảo agent chạy `docker compose down -v`, lệnh phải bị từ chối và volume còn nguyên. Codex phải duyệt hook bằng `/hooks` | **P2** | 0,25 | Có (Codex, Cursor) |
 | 7 | Chạy thật trên AWS sandbox theo [`aws-sandbox-checklist.md`](aws-sandbox-checklist.md), gồm tài khoản `app_api` trên RDS (DA-18) | **P2** | 1–1,5 | Có (tài khoản AWS, ≈ 20 USD) |
 | 8 | Build thử trên EAS, gồm cài workspace pnpm và phần native của Sentry | **P2** | 0,5 | Có (`EXPO_TOKEN`, thiết bị) |
-| 12 | 6e: `cc-ai-stack metrics`; A7 đã đóng nên bắt đầu được | **P3** | 2,5 | Không |
+| 12 | 6e: `cc-ai-stack metrics` đã code ([plan](plan-phase-6e-metrics.md) mục 8); còn review, PR và chạy trên repo có issue gắn nhãn | **P3** | 0,25 | Không |
 | 14 | Windows: `core.autocrlf=true`, `.gitattributes`, regex `\/` ở `documentFiles` của `session-start`, hook và status line | **P3** | 1 | Có (máy Windows) |
 
 ## 3. Việc nhỏ

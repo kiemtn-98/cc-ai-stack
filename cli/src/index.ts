@@ -9,6 +9,7 @@ import { backlogSync } from './commands/backlog';
 import { formatReport, runDoctor } from './commands/doctor';
 import { detectCommand } from './commands/detect';
 import { init } from './commands/init';
+import { metrics } from './commands/metrics';
 import { remove } from './commands/remove';
 import { scaffold } from './commands/scaffold';
 import { statusline, statuslineState } from './commands/statusline';
@@ -51,6 +52,11 @@ Commands:
   backlog sync [dir]      Create GitHub issues from docs/backlog.md (dry run unless --apply)
     --apply                 Create labels, milestones and issues for real
     --repo <owner/name>     Repository (default: from the backlog or the git remote)
+  metrics [dir]           Show task, pull request and bug figures from GitHub (reads only)
+    --since <date>          First day, YYYY-MM-DD (default: 90 days up to --until)
+    --until <date>          Last day (default: today)
+    --json                  Machine-readable output
+    --repo <owner/name>     Repository (default: from the git remote)
   worktree <new|adopt|list|remove> [name]
                           Run several sessions at once: each worktree gets its own ports and databases
     --from <ref>            new: where the branch starts (default: HEAD)
@@ -88,6 +94,8 @@ async function main(argv: string[]): Promise<number> {
       'no-branch': { type: 'boolean' },
       apply: { type: 'boolean' },
       repo: { type: 'string' },
+      since: { type: 'string' },
+      until: { type: 'string' },
       project: { type: 'boolean' },
       from: { type: 'string' },
       branch: { type: 'string' },
@@ -143,6 +151,9 @@ async function main(argv: string[]): Promise<number> {
   }
   if (positionals[0] === 'backlog' && positionals[1] === 'sync' && positionals.length <= 3) {
     return backlogSync({ dir: positionals[2] ?? values.dir, lang: values.lang, repo: values.repo, apply: values.apply });
+  }
+  if (positionals[0] === 'metrics' && positionals.length <= 2) {
+    return metrics({ dir: positionals[1] ?? values.dir, lang: values.lang, repo: values.repo, since: values.since, until: values.until, json: values.json });
   }
   if (positionals[0] === 'worktree' && positionals.length >= 2 && positionals.length <= 3) {
     return worktree({

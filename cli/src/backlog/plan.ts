@@ -17,6 +17,14 @@ export type SyncPlan = {
 
 const COLORS = { size: 'c5def5', feature: '0e8a16', chore: 'ededed', bug: 'd73a4a', epic: '5319e7', risk: 'b60205' };
 
+/** Not tied to a task: `metrics` reads the first three, the dev-bugfix skill proposes them; `incident` marks follow-up work. */
+const PROCESS_LABELS: Label[] = [
+  { name: 'bug', color: COLORS.bug, description: 'Something does not work as intended' },
+  { name: 'regression', color: COLORS.risk, description: 'A bug caused by an earlier change' },
+  { name: 'prod', color: COLORS.risk, description: 'Found in production' },
+  { name: 'incident', color: COLORS.risk, description: 'Follow-up of a production incident' },
+];
+
 export const marker = (id: string): string => `<!-- cc-backlog:${id} -->`;
 export const milestoneTitle = (m: { id: string; name: string }): string => `${m.id} — ${m.name}`;
 
@@ -51,7 +59,7 @@ export function planSync(
     ...existing.marked,
   ]);
   const labels = new Map<string, Label>();
-  for (const task of toCreate) for (const label of labelsOf(task)) if (!existing.labels.has(label.name.toLowerCase())) labels.set(label.name, label);
+  for (const label of [...toCreate.flatMap(labelsOf), ...(toCreate.length ? PROCESS_LABELS : [])]) if (!existing.labels.has(label.name.toLowerCase())) labels.set(label.name, label);
 
   const needed = new Set(toCreate.map((t) => t.milestone).filter(Boolean));
   const milestones = backlog.milestones

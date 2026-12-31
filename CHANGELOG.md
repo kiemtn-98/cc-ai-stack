@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- `metrics`: figures about the process from GitHub, for the last 90 days or `--since`/`--until`, as a table (en/vi) or `--json`: merged pull requests by kind with the time from first commit to merge and the review time; tasks by size with their cycle time; bugs, regressions, bugs fixed with a test; incidents and postmortems. It only reads. Task, bug and regression figures need the `size:*`, `bug` and `regression` labels and pull requests that close their issue; what is missing is reported as not enough data.
+- `backlog sync` also creates the labels `bug`, `regression`, `prod` and `incident` when it creates issues. `dev-bugfix` proposes them, with `Regressed-by: #<PR>` for a regression.
+
+### Fixed
+- The `backlog` skill ran `cc-ai-stack@^0.5`, which never picks up a later version; it now runs the latest.
+
 ## 1.1.1
 
 ### Fixed

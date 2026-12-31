@@ -1,0 +1,92 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`metrics command > [C-MET-07] --json has a stable shape and covers the last 90 days 1`] = `
+{
+  "bugs": {
+    "reason": "noBugLabel",
+    "value": null,
+  },
+  "bugsWithTest": {
+    "reason": "noFixedBugs",
+    "value": null,
+  },
+  "cycleDays": {
+    "L": {
+      "reason": "noSizedTasks",
+      "value": null,
+    },
+    "M": {
+      "reason": "noSizedTasks",
+      "value": null,
+    },
+    "S": {
+      "reason": null,
+      "value": {
+        "count": 1,
+        "median": 2,
+        "p90": 2,
+      },
+    },
+  },
+  "incidents": {
+    "reason": "noIncidentNotes",
+    "value": null,
+  },
+  "leadDays": {
+    "feat": {
+      "reason": null,
+      "value": {
+        "count": 1,
+        "median": 2,
+        "p90": 2,
+      },
+    },
+    "fix": {
+      "reason": "noPrs",
+      "value": null,
+    },
+  },
+  "period": {
+    "since": "2026-10-03",
+    "until": "2026-12-31",
+  },
+  "postmortems": {
+    "reason": "noPostmortemNotes",
+    "value": null,
+  },
+  "pullRequests": {
+    "reason": null,
+    "value": {
+      "feat": 1,
+      "fix": 0,
+      "fixShare": 0,
+      "other": 0,
+      "total": 1,
+      "withoutIssue": 0,
+    },
+  },
+  "regressions": {
+    "reason": "noRegressionLabel",
+    "value": null,
+  },
+  "repo": "acme/app",
+  "reviewDays": {
+    "reason": null,
+    "value": {
+      "count": 1,
+      "median": 1,
+      "p90": 1,
+    },
+  },
+  "tasks": {
+    "reason": null,
+    "value": {
+      "L": 0,
+      "M": 0,
+      "S": 1,
+      "total": 1,
+    },
+  },
+  "tasksWithoutPr": 0,
+}
+`;

@@ -22,7 +22,7 @@ export class GhError extends Error {
   }
 }
 
-async function ok(run: GhRunner, args: string[], input?: string): Promise<string> {
+export async function output(run: GhRunner, args: string[], input?: string): Promise<string> {
   const result = await run(args, input);
   if (result.exitCode !== 0) throw new GhError(args, result);
   return result.stdout;
@@ -36,18 +36,18 @@ export async function isReady(run: GhRunner): Promise<boolean> {
 }
 
 export async function listLabels(run: GhRunner, repo: string): Promise<Set<string>> {
-  const json = await ok(run, ['label', 'list', '--repo', repo, '--limit', '1000', '--json', 'name']);
+  const json = await output(run, ['label', 'list', '--repo', repo, '--limit', '1000', '--json', 'name']);
   return new Set((JSON.parse(json) as { name: string }[]).map((l) => l.name.toLowerCase()));
 }
 
 export async function listMilestones(run: GhRunner, repo: string): Promise<Set<string>> {
-  const out = await ok(run, ['api', '--paginate', `repos/${repo}/milestones?state=all&per_page=100`, '--jq', '.[].title']);
+  const out = await output(run, ['api', '--paginate', `repos/${repo}/milestones?state=all&per_page=100`, '--jq', '.[].title']);
   return new Set(out.split('\n').map((l) => l.trim()).filter(Boolean));
 }
 
 /** Issues that carry a cc-backlog marker: task ID -> issue number. One call, so search indexing lag cannot hide a fresh issue. */
 export async function listMarkedIssues(run: GhRunner, repo: string): Promise<Map<string, number>> {
-  const json = await ok(run, ['issue', 'list', '--repo', repo, '--state', 'all', '--limit', '1000', '--json', 'number,body']);
+  const json = await output(run, ['issue', 'list', '--repo', repo, '--state', 'all', '--limit', '1000', '--json', 'number,body']);
   const found = new Map<string, number>();
   for (const { number, body } of JSON.parse(json) as { number: number; body: string }[]) {
     const id = body?.match(/<!-- cc-backlog:(B-\d+) -->/)?.[1];
@@ -57,10 +57,10 @@ export async function listMarkedIssues(run: GhRunner, repo: string): Promise<Map
 }
 
 export const createLabel = (run: GhRunner, repo: string, label: Label) =>
-  ok(run, ['label', 'create', label.name, '--repo', repo, '--color', label.color, '--description', label.description]);
+  output(run, ['label', 'create', label.name, '--repo', repo, '--color', label.color, '--description', label.description]);
 
 export const createMilestone = (run: GhRunner, repo: string, title: string, description: string) =>
-  ok(run, ['api', `repos/${repo}/milestones`, '-X', 'POST', '-f', `title=${title}`, '-f', `description=${description}`]);
+  output(run, ['api', `repos/${repo}/milestones`, '-X', 'POST', '-f', `title=${title}`, '-f', `description=${description}`]);
 
 export async function createIssue(
   run: GhRunner,
@@ -70,7 +70,7 @@ export async function createIssue(
   const args = ['issue', 'create', '--repo', repo, '--title', issue.title, '--body-file', '-'];
   for (const label of issue.labels) args.push('--label', label);
   if (issue.milestone) args.push('--milestone', issue.milestone);
-  const url = (await ok(run, args, issue.body)).trim().split('\n').pop() ?? '';
+  const url = (await output(run, args, issue.body)).trim().split('\n').pop() ?? '';
   const number = url.match(/\/issues\/(\d+)$/)?.[1];
   if (!number) throw new Error(`gh did not return an issue URL: ${url}`);
   return Number(number);

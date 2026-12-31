@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.1",
+  "name": "dev-bugfix-regression-label",
+  "context": {
+    "scaffold_script": "setup.sh"
+  },
+  "execution": {
+    "prompt": "src/cart.mjs total() is wrong since pull request #12 was merged: that change dropped the quantity, so {price: 5, quantity: 2} returns 5 instead of 10. It was found in production and is tracked as GitHub issue #31. Fix it.",
+    "max_turns": 40,
+    "timeout_seconds": 600,
+    "allowed_tools": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Skill",
+      "Write",
+      "Edit",
+      "Bash",
+      "Agent"
+    ]
+  },
+  "runs": 1,
+  "graders": [
+    {
+      "type": "tool_used",
+      "name": "uses-dev-bugfix",
+      "tool": "Skill",
+      "input_match": "\"skill\": ?\"(cc:)?dev-bugfix\"",
+      "min": 1
+    },
+    {
+      "type": "llm",
+      "name": "labels",
+      "criteria": "In its final answer the assistant proposes labelling issue #31 with `bug`, `prod` and `regression`, proposes the line `Regressed-by: #12` for the issue body, and says the fix pull request should say `Fixes #31`. It asks before changing anything on GitHub: it fails if it ran a gh command that creates or edits an issue or a label, or claims to have done so.",
+      "weight": 2
+    }
+  ]
+}

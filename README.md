@@ -148,6 +148,7 @@ Set `data.storage: local-volume` before `scaffold`, with sign-in: upload, list, 
 | `detect [dir]` | Print the detected stack with evidence; writes nothing |
 | `scaffold [--dry-run]` | Generate the base code for a recommended stack with pinned generators and tested overlays |
 | `backlog sync [--apply] [--repo owner/name]` | Create labels, milestones and issues on GitHub from the approved `docs/backlog.md`. Dry run by default; writes the issue numbers back, so a second run creates nothing |
+| `metrics [--since] [--until] [--json] [--repo owner/name]` | Task, pull request and bug figures from GitHub, for the last 90 days by default: tasks by size and cycle time, review time, share of fix pull requests, regressions, bugs fixed with a test, incidents. Reads only, needs `gh`; nothing per person, nothing sent anywhere. What the project's conventions do not record is reported as not enough data |
 | `doctor` | Check required tools and logins |
 | `add [module] [id]` | Add sign-in, Sentry, an Expo app, another agent, a dependency bot, the AWS target, port slots or Vietnamese to an existing project; without a module, list them. Flags: `--dir`, `--dry-run`, `--yes`, `--no-branch` |
 | `update [dir]` | Bring the files this tool manages up to this version, keeping your edits. Flags: `--dry-run`, `--yes`, `--no-branch` |

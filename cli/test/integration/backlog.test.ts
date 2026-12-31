@@ -45,7 +45,7 @@ describe('cc-ai-stack backlog sync (real binary, stubbed gh)', () => {
     expect(first.exitCode).toBe(0);
     expect(first.stdout).toContain('Done: 2 issue(s) created.');
     const count = created().length;
-    expect(count).toBe(7 + 1 + 2);
+    expect(count).toBe(11 + 1 + 2);
     expect(backlog()).toMatch(/\| #1 \| todo \| passwords \|/);
     expect(backlog()).toContain('Synced');
 
@@ -76,5 +76,29 @@ describe('cc-ai-stack backlog sync (real binary, stubbed gh)', () => {
     const bad = await execa(process.execPath, [bin, 'backlog', 'nope'], { reject: false });
     expect(bad.exitCode).toBe(1);
     expect(bad.stderr).toContain('Unknown command');
+  });
+});
+
+describe('cc-ai-stack metrics (real binary, stubbed gh)', () => {
+  const run = (root: string, ...args: string[]) =>
+    execa(process.execPath, [bin, 'metrics', ...args, '--lang', 'en'], {
+      cwd: root,
+      reject: false,
+      env: { PATH: `${join(root, 'tools')}:${process.env.PATH}`, GH_STUB_STATE: join(root, 'state.json') },
+    });
+
+  it('[C-MET-19] passes the flags on and reads through gh', async () => {
+    const { root, calls } = setup();
+    const result = await run(root, '--repo', 'acme/app', '--since', '2026-10-01', '--until', '2026-10-31', '--json');
+    expect(result.stderr).toBe('');
+    expect(result.exitCode).toBe(0);
+    expect(JSON.parse(result.stdout)).toMatchObject({ repo: 'acme/app', period: { since: '2026-10-01', until: '2026-10-31' } });
+    expect(calls().map(([a, b]) => `${a} ${b}`)).toEqual(['auth status', 'api graphql', 'api graphql']);
+  });
+
+  it('[C-MET-20] exits with an error when gh is not logged in', async () => {
+    const result = await run(setup(false).root, '--repo', 'acme/app');
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toContain('gh auth login');
   });
 });

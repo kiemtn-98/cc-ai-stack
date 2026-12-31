@@ -14,6 +14,7 @@ const [a, b] = args;
 if (a === 'auth') code = state.authenticated ? 0 : 1;
 else if (a === 'label' && b === 'list') out = JSON.stringify(state.labels.map((name) => ({ name })));
 else if (a === 'label' && b === 'create') state.labels.push(args[2]);
+else if (a === 'api' && b === 'graphql') out = (state.graphql?.[args.join(' ').includes('pullRequests(') ? 'prs' : 'issues'] ?? []).map((n) => JSON.stringify(n)).join('\n');
 else if (a === 'api' && args.includes('--paginate')) out = state.milestones.join('\n');
 else if (a === 'api') state.milestones.push(flag('-f').find((f) => f.startsWith('title=')).slice(6));
 else if (a === 'issue' && b === 'list') out = JSON.stringify(state.issues);
