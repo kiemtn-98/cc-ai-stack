@@ -1,8 +1,8 @@
 # Plan: Claude-stack-AI — bộ skill, workflow, sub-agent cho dự án dùng AI coding agent
 
-- **Trạng thái:** Giai đoạn 0–5 và 6 (6a–6d, 6f–6k) đã xong; CLI `1.0.0` phát hành 2026-12-28 sau khi pilot A7 đạt. Các pack storage, realtime, `add i18n` và hook guard đã phát hành `1.1.0` ngày 2026-12-29, ba bản sửa lỗi tải file và log truy cập phát hành `1.1.1` cùng ngày. 6e chưa code; AWS chưa chạy trên tài khoản thật. Việc còn lại: [`remaining-work.md`](remaining-work.md). Plan của các giai đoạn đã xong không còn trong repo: `git show cbfa26e:docs/<tên file>`
+- **Trạng thái:** Giai đoạn 0–5 và 6 (6a–6d, 6f–6k) đã xong; CLI `1.0.0` phát hành 2026-12-28 sau khi pilot A7 đạt. Các pack storage, realtime, `add i18n` và hook guard đã phát hành `1.1.0` ngày 2026-12-29, ba bản sửa lỗi tải file và log truy cập phát hành `1.1.1` cùng ngày. 6e (`metrics`) đã merge ngày 2026-12-31, phát hành trong `1.2.0`; AWS chưa chạy trên tài khoản thật. Việc còn lại: [`remaining-work.md`](remaining-work.md). Plan của các giai đoạn đã xong không còn trong repo: `git show cbfa26e:docs/<tên file>`
 - **Ngày tạo:** 2026-12-08
-- **Cập nhật lần cuối:** 2026-12-28 (cập nhật trạng thái sau khi phát hành 0.15.0). Trước đó: 2026-12-27 (rà trạng thái, bỏ plan đã xong). Trước đó: 2026-12-14 (phát hành 0.13.1; ghi các việc còn mở sau 0.13.1). Trước đó: 2026-12-12 (thêm plan giai đoạn 5b — Spring Boot, duyệt theo đề xuất). Trước đó: 2026-12-12 (thêm plan giai đoạn 5a — AWS ECS Fargate + Terraform, duyệt theo đề xuất). Trước đó: 2026-12-11 (thêm giai đoạn 4a — phát hành qua GitHub Actions, 4b — lệnh `add`/`update`, làm trước các stack AWS + Terraform, Spring Boot, Go; các stack đó chuyển sang giai đoạn 5, phần mở rộng còn lại sang giai đoạn 6; duyệt plan 4a, 4b theo đề xuất). Trước đó: 2026-12-08 (thêm mục 4b: CLI một lệnh `init`; chốt stack T1, mở rộng catalog lựa chọn, tên gói `cc-ai-stack`, public, song ngữ; thêm mục 8b chiến lược kiểm thử; chốt license MIT, infra T1, tài khoản publish; thêm mục 4c tích hợp dự án có sẵn `adopt`; thêm mục 6b gợi ý bước tiếp theo; gộp plugin thành `cc` (lệnh `/cc:<skill>`), rút gọn tên skill; tạo README.md + README.vi.md; duyệt mục 4c, 6b)
+- **Cập nhật lần cuối:** 2026-12-31 (6e xong, xoá plan đã xong). Lịch sử cập nhật xem trong git
 
 ## 1. Mục tiêu
 
@@ -406,7 +406,7 @@ Mỗi stack một plan riêng, theo thứ tự ưu tiên, dùng bảng pack làm
 - Điều phối nhiều agent song song (worktree, phân vùng cổng/DB), skill `incident`/`postmortem`, số liệu (thời gian/task, tỉ lệ bug quay lại), hỗ trợ sâu hơn cho Codex/Cursor qua `AGENTS.md`. Thứ tự làm và plan (đã duyệt 2026-12-14 theo đề xuất):
   - 6c — Skill `incident` + `postmortem`: `plan-phase-6c-incident.md` (≈1 ngày).
   - 6d — Quy trình cho Codex/Cursor/Copilot/Gemini/Windsurf: `plan-phase-6d-other-agents.md` (≈3,25 ngày).
-  - 6e — Số liệu `cc-ai-stack metrics`, làm sau pilot A7: [`plan-phase-6e-metrics.md`](plan-phase-6e-metrics.md) (≈2,5 ngày).
+  - 6e — Số liệu `cc-ai-stack metrics`, làm sau pilot A7: xong 2026-12-31 (`git show 70c1cad:docs/plan-phase-6e-metrics.md`).
   - 6f — Chạy song song (`cc-ai-stack worktree`, slot cổng/DB), làm sau 6a: `plan-phase-6f-parallel-agents.md` (≈4,5 ngày).
 - `add` cho các module chưa có stack pack (auth, cache, queue…) và deploy cho dự án `adopt`.
   - 6a — Auth `self-jwt` (pack cho 4 backend + web React/Vue + Expo, `add auth self-jwt`, scaffold dựng sẵn). Plan chi tiết: `plan-phase-6-auth.md` (đã duyệt 2026-12-14 theo đề xuất, ≈14 ngày).
