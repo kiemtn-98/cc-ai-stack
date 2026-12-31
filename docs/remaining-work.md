@@ -26,7 +26,7 @@ Plan và hướng dẫn đã xong được xoá khỏi repo, vẫn còn trong gi
 |---|---|---|---|---|
 | — | Thử deploy `prod` thật trên VPS tạm: TLS, duyệt `prod`, rollback có migration, mất server ([plan](plan-vps-prod-trial.md)) | **P1** | chưa ước lượng | Có (2 VPS, domain, bucket) |
 | — | Backup trên server thật: cron của Debian/Ubuntu, `rclone` tới S3 thật, khoá chỉ có quyền ghi, dump nhiều GB (BK-14), sao lưu file tải lên; gộp vào lần thử VPS tạm | **P2** | 0,5 | Có (server, bucket) |
-| — | Thử app Expo trên máy thật, phần còn lại: nút đổi ngôn ngữ và danh sách tự cập nhật trên iPhone, TalkBack và VoiceOver với nút đổi ngôn ngữ (MS-05), màn lỗi, bản build. Android đã đạt ngày 2026-12-29 ([hướng dẫn](guide-expo-phone-trial.md) mục 10). Liên kết sâu trên iPhone chờ [expo#52832](https://github.com/expo/expo/issues/52832) | **P2** | 0,5 | Có (thiết bị) |
+| — | App Expo trên máy thật, còn lại: bản build (làm cùng #8, sau khi có API HTTPS). Các phần khác đã đạt trên Android và iPhone ([hướng dẫn](guide-expo-phone-trial.md) mục 10, 11) | **P3** | 0,25 | Có (thiết bị, tài khoản Apple Developer) |
 | — | Thử hook chặn lệnh trên Codex và Cursor thật (AG-09): trên dự án tạm, bảo agent chạy `docker compose down -v`, lệnh phải bị từ chối và volume còn nguyên. Codex phải duyệt hook bằng `/hooks` | **P2** | 0,25 | Có (Codex, Cursor) |
 | 7 | Chạy thật trên AWS sandbox theo [`aws-sandbox-checklist.md`](aws-sandbox-checklist.md), gồm tài khoản `app_api` trên RDS (DA-18) | **P2** | 1–1,5 | Có (tài khoản AWS, ≈ 20 USD) |
 | 8 | Build thử trên EAS, gồm cài workspace pnpm và phần native của Sentry | **P2** | 0,5 | Có (`EXPO_TOKEN`, thiết bị) |
@@ -54,7 +54,7 @@ Plan và hướng dẫn đã xong được xoá khỏi repo, vẫn còn trong gi
 ## 5. Thứ tự đề xuất
 
 1. Thử `prod` trên VPS tạm (gồm BK-14).
-2. Thử trên điện thoại, Codex và Cursor; #7, #8 khi có tài khoản.
+2. Thử hook trên Codex và Cursor; #7, #8 khi có tài khoản.
 
 ## 6. Việc cần bạn quyết định
 

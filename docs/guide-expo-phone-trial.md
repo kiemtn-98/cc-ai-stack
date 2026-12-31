@@ -251,3 +251,20 @@ Android 16, Expo Go, dự án sinh bằng `cc-ai-stack` `1.1.0` (`nest-next-expo
 | MS-05: TalkBack; iPhone | Chưa thử |
 
 Để dựng dự án có hai phần này, ngoài mục 2 còn thêm `- realtime` dưới `backend.api` trước khi chạy `scaffold`.
+
+## 11. Kết quả lần thử 2026-12-31 (iPhone, trình đọc màn hình, màn lỗi)
+
+Người dùng thao tác và xác nhận. Chưa ghi lại model máy và phiên bản Expo Go.
+
+| Case | Android | iOS |
+|---|---|---|
+| Đổi ngôn ngữ bằng nút, MS-01, MS-02 | (đã đạt ở mục 10) | Đạt |
+| Danh sách tự cập nhật, RT-21, mất Wi-Fi | (đã đạt ở mục 10) | Đạt |
+| MS-05: TalkBack, VoiceOver | Đạt | Đạt |
+| Màn lỗi | Đạt | Đạt |
+| Liên kết `/--/khong-co` | Đạt | Đạt ở lần thử lại (xem dưới) |
+| Bản build | Chưa thử | Chưa thử |
+
+**Liên kết sâu trên iOS:** lần đầu không đạt. Thử lại cùng ngày trên `thu-expo-2` thì màn "Page not found" hiện đúng, cả khi app đang mở và khi đã đóng hẳn. Lỗi cũ [expo#52832](https://github.com/expo/expo/issues/52832) đã đóng, bản sửa nằm ở Expo Go ([expo#52992](https://github.com/expo/expo/pull/52992)); không ghi lại phiên bản Expo Go nên chưa khẳng định nhờ bản nào.
+
+Expo Go đang đăng nhập tài khoản thì Expo CLI trên máy tính phải đăng nhập cùng tài khoản (`npx expo login`), nếu không app báo lỗi khi mở dự án.
