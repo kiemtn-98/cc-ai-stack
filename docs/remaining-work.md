@@ -37,7 +37,7 @@ Plan và hướng dẫn đã xong được xoá khỏi repo, vẫn còn trong gi
 
 | Việc | Ưu tiên | Ghi chú |
 |---|---|---|
-| CI: theo dõi thêm 2 đêm sau khi thêm retry kéo image | P2 | Đã 1/3 đêm xanh. Nếu test `C-WEB-01` (`nest-nuxt-i18n`) đỏ lại thì mở bug riêng |
+| CI: Maven Central trả `403` làm đỏ nightly ngày 2026-12-30 (`parallel (spring-nuxt)`, [#176](https://github.com/kiemtn-98/cc-ai-stack/issues/176)) | P3 | Đêm 31/12 xanh trên cùng commit. Nếu lặp lại thì thêm retry hoặc cache cho Maven. Việc theo dõi retry kéo image đã xong: ba đêm 29–31/12 không lỗi kéo image, `C-WEB-01` không đỏ lại |
 | Sentry chưa gửi tới tài khoản thật; source map của mobile chưa được upload | P3 | |
 | `environment:` trên repo private gói Free chạy thế nào | P3 | |
 | Diễn tập skill `incident` trên dự án chạy compose local; chạy lại các eval `infra-*` | P3 | Sandbox eval trên máy chạy không chạy được Bash |
