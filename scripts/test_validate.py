@@ -176,10 +176,11 @@ class EvalStructureTest(ValidateBase):
 
     def test_each_skill_needs_three_cases(self):
         shutil.rmtree(self.case("dev-bugfix-unclear-cause"))
+        shutil.rmtree(self.case("dev-bugfix-regression-label"))
         self.assert_fails("skill 'dev-bugfix' has 2 eval case(s)")
 
     def test_each_skill_needs_a_case_that_fires_it(self):
-        for name in ("dev-bugfix-failing-test-first", "dev-bugfix-unclear-cause"):
+        for name in ("dev-bugfix-failing-test-first", "dev-bugfix-unclear-cause", "dev-bugfix-regression-label"):
             self.edit_case(lambda d: d.update(graders=[g for g in d["graders"] if g["type"] != "tool_used"]), name)
         self.assert_fails("skill 'dev-bugfix' has no case that expects it to fire")
 
