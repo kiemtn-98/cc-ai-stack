@@ -13,7 +13,7 @@ export const BACKLOG_PATH = 'docs/backlog.md';
 
 export const repoFromUrl = (url: string): string | undefined => url.match(/github\.com[:/]([\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/)?.[1];
 
-async function remoteRepo(root: string): Promise<string | undefined> {
+export async function remoteRepo(root: string): Promise<string | undefined> {
   const result = await execa('git', ['-c', 'core.fsmonitor=false', 'remote', 'get-url', 'origin'], { cwd: root, reject: false });
   return result.exitCode === 0 ? repoFromUrl(String(result.stdout).trim()) : undefined;
 }

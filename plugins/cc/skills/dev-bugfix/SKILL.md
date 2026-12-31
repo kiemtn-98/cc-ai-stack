@@ -24,6 +24,10 @@ Write a general rule, not a story about one fix. Keep the file short and merge d
 
 **In the final answer** say what the user cannot see: the root cause; whether the reproducing test was written before the fix and seen failing (if it could not be run, say so); and the checklist line added or proposed, or why there is none.
 
+## Label the issue
+
+When the project keeps its bugs as GitHub issues, propose the labels `cc-ai-stack metrics` reads: `bug`, plus `prod` if it was found in production. If git history shows that an earlier change caused it, also propose `regression` and the line `Regressed-by: #<PR that caused it>` in the issue body; never guess that number. Creating or editing an issue or a label is visible to others: ask first. The pull request of the fix says `Fixes #<issue>`. Without an issue tracker, skip this.
+
 ## Local data
 
 Never delete a Docker volume or reset a database unless the user agreed to that exact command. To clean up after tests remove only the test container (see "Local data" in `dev-workflow`).

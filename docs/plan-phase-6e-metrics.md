@@ -1,6 +1,6 @@
 # Plan: Giai đoạn 6e — Số liệu quy trình (thời gian/task, tỉ lệ bug quay lại)
 
-- **Trạng thái:** Đã duyệt 2026-12-14 (Q theo đề xuất, xem mục 7). Chưa triển khai. Pilot A7 đã đóng 2026-12-28: xem lại mục 7 trước khi code
+- **Trạng thái:** Đã triển khai 2026-12-31 trên nhánh `feat/metrics-command`, đã review độc lập và sửa, chưa commit
 - **Ngày tạo:** 2026-12-14
 - **Plan tổng:** [`plan-claude-stack-ai.md`](plan-claude-stack-ai.md) (mục 7, giai đoạn 6)
 - **Cỡ task:** **M** — lệnh CLI mới chỉ đọc dữ liệu (`gh`, `git`), sửa nhỏ ở skill `backlog`/`dev-bugfix`.
@@ -123,8 +123,58 @@ Round 2–3: không áp dụng (không giao diện). Thay bằng chạy thật C
 | Q3 | Có chỉ số theo người không? | **Không** |
 | Q4 | Chỉ GitHub hay cả GitLab? | **Chỉ GitHub** (T1 hiện tại) |
 
-Còn mở: không. Khi pilot A7 xong, xem lại bảng chỉ số ở mục 3.1 với dữ liệu thật trước khi triển khai (bước 1 của mục 4).
+Còn mở: không.
+
+### 7.1 Xem lại sau A7 (2026-12-31, người dùng chốt)
+
+Pilot có 135 lần merge PR (83 nhánh `feat/`, 27 nhánh `fix/`), nhưng không có `docs/backlog.md`, không nhánh nào mang số issue, git không có `Closes #` hay `Regressed-by` (không đọc được PR/issue của repo pilot). Chỉ dựa vào issue thì gần như không có số.
+
+| Đổi | Chi tiết |
+|---|---|
+| Thêm chỉ số từ PR, không cần quy ước | Số PR merged theo loại (`feat`, `fix`, khác; theo tiền tố nhánh, không có thì theo tiêu đề), thời gian từ commit đầu đến merge (trung vị, p90), tỉ lệ PR `fix` |
+| Liên kết issue ↔ PR (thay Q1) | Theo `closingIssuesReferences` và `Closes/Fixes #` trong thân PR; bắt đầu = commit đầu của PR. Không cần nhánh `feat/<số>-*` và không cần `git log` |
+| Lấy dữ liệu | `gh api graphql --paginate`, không giới hạn 1000 (C-MET-06) |
 
 ## 8. Kết quả triển khai
 
-_Chưa triển khai._
+**Việc đã làm**
+
+- Lệnh `cc-ai-stack metrics` (`--since`, `--until`, `--json`, `--repo`, vi/en), code ở `cli/src/metrics/` và `cli/src/commands/metrics.ts`.
+- `backlog sync` tạo thêm nhãn `bug`, `regression`, `prod`, `incident`, chỉ khi có issue mới cần tạo.
+- Skill: `dev-bugfix` đề xuất nhãn và `Regressed-by`; `next` gợi ý `metrics`; `backlog` đổi `cc-ai-stack@^0.5` thành `@latest` (bản `^0.5` không có nhãn mới). `postmortem` đã gắn nhãn `incident` sẵn, không sửa.
+- README (en, vi), CHANGELOG (`Unreleased`), eval `dev-bugfix-regression-label`.
+
+**Test:** `pnpm test` đạt 100%: CLI 2054/2054, hook 329/329, release 46/46. `typecheck`, `lint`, `scripts/validate.py` sạch. Coverage CLI: 96,9% dòng lệnh, 91,9% nhánh; `src/metrics` 95,5% và 88,3%.
+
+| Case | Kết quả |
+|---|---|
+| C-MET-01…09 | Đạt (unit, `GhRunner` giả) |
+| C-MET-10 | Đạt: eval 1 lần chạy, điểm 1,00 (0,26 USD) |
+| C-MET-11…14 (thêm: bug và test kèm theo, nhận diện file test, loại PR, tham số sai) | Đạt |
+| C-MET-15 (thêm: nhãn khi `sync`) | Đạt |
+
+Đổi số kỳ vọng trong test cũ do thêm 4 nhãn: `S-01`, `S-02` (`backlog-sync.test.ts`) và `B-01` (integration).
+
+**Review độc lập (2026-12-31):** 8 phát hiện, đều đúng và đã sửa, viết test tái hiện trước.
+
+| Phát hiện | Sửa |
+|---|---|
+| Nhãn có trong repo nhưng chưa dùng vẫn ra 0 (GitHub có sẵn `bug`, `sync` tạo `regression`) | Chỉ tính khi đã có issue mang nhãn |
+| Không có thư mục `docs/incidents`, `docs/postmortems` vẫn in 0 | Báo không đủ dữ liệu |
+| `--repo` khác remote vẫn đếm sự cố ở thư mục hiện tại | Bỏ phần sự cố, báo lý do |
+| Chưa có test qua binary | `C-MET-19`, `C-MET-20` |
+| Lý do sai cho cỡ không có task, và khi PR quá nhiều file | Lý do riêng |
+| Vài phút bị làm tròn thành 0 ngày | Làm tròn 4 chữ số |
+| Comment sai về nhãn `incident` | Sửa comment |
+
+Thêm case `C-MET-16`…`20`, đều đạt. `C-MET-03` giờ là "chưa issue nào mang nhãn".
+
+**Chạy thật:** repo `cc-ai-stack`; số PR theo loại khớp `gh pr list` (175 PR, 81 `feat`, 26 `fix`). Repo này không có nhãn hay `Closes #`, nên phần theo issue, sự cố và postmortem ra "không đủ dữ liệu".
+
+**Chưa kiểm**
+
+- Repo pilot: tài khoản `gh` hiện tại không đọc được.
+- Số theo issue (cỡ task, chu kỳ, bug quay lại) chưa chạy trên dữ liệu GitHub thật, mới có fake.
+- Round 2–3 (trình duyệt): không áp dụng.
+
+**Vận hành:** không thêm biến `.env`, không migration. Cần `gh` đã đăng nhập. PR có hơn 100 file mà 100 file đầu không có test thì bị loại khỏi tỉ lệ "bug sửa có kèm test".

@@ -52,6 +52,7 @@ The optional status line (`plugins/cc/statusline/steps.json`) repeats the comman
 | PR open | Review and merge the PR (user) | — | — | — |
 | PR merged from a `cc-ai-stack worktree` | Remove the worktree and its databases (user, or with their agreement) | — | — | `cc-ai-stack worktree remove <task>` |
 | PR merged | Deploy | sonnet | Yes | `/cc:dev-deploy dev` |
+| Several tasks shipped and the user asks how the process is going | Task, pull request and bug figures (reads only) | keep | No | `npx -y cc-ai-stack@latest metrics` |
 | Deploy done | Next task | opus | Yes | `/cc:next` or `/cc:dev-workflow #<issue>` |
 | Bug fixed and green | Back to the interrupted step, or PR | sonnet | No | — |
 | Production incident (users affected now) | Contain and restore, log it | opus | No | `/cc:incident` |

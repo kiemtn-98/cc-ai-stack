@@ -144,6 +144,7 @@ App có bộ component riêng (`src/components/ui`, viết bằng `StyleSheet`),
 | `detect [dir]` | In stack nhận diện được kèm bằng chứng, không ghi gì |
 | `scaffold [--dry-run]` | Sinh base code cho stack khuyên dùng bằng generator đã ghim version và overlay đã kiểm thử |
 | `backlog sync [--apply] [--repo owner/name]` | Tạo label, milestone và issue trên GitHub từ `docs/backlog.md` đã duyệt. Mặc định chạy thử; ghi số issue ngược vào file nên chạy lần hai không tạo trùng |
+| `metrics [--since] [--until] [--json] [--repo owner/name]` | Số liệu task, PR và bug lấy từ GitHub, mặc định 90 ngày gần nhất: task theo cỡ và thời gian chu kỳ, thời gian review, tỉ lệ PR sửa lỗi, bug quay lại, bug sửa có kèm test, sự cố. Chỉ đọc, cần `gh`; không có số theo người, không gửi đi đâu. Chỗ quy ước của dự án không ghi lại thì báo là không đủ dữ liệu |
 | `doctor` | Kiểm tra công cụ và đăng nhập cần thiết |
 | `add [module] [id]` | Thêm đăng nhập, Sentry, app Expo, agent khác, dependency bot, target AWS, slot cổng hoặc tiếng Việt vào dự án đã có; không có module thì liệt kê. Cờ: `--dir`, `--dry-run`, `--yes`, `--no-branch` |
 | `update [dir]` | Đưa file do tool quản lý lên version này, giữ chỗ bạn đã sửa. Cờ: `--dry-run`, `--yes`, `--no-branch` |

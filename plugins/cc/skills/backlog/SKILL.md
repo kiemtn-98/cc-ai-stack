@@ -31,9 +31,9 @@ After an explicit approval in a later message, set the status to `Approved` (vi 
 
 ## Step 4: Sync to GitHub (only if `workflow.tasks` is `github-issues`)
 
-1. Dry run, which creates nothing: `npx -y cc-ai-stack@^0.5 backlog sync`.
+1. Dry run, which creates nothing: `npx -y cc-ai-stack@latest backlog sync`.
 2. Show the user what it would create (labels, milestones, issues) and **ask for confirmation**. Creating issues is visible to others and cannot be fully undone.
-3. After a clear yes: `npx -y cc-ai-stack@^0.5 backlog sync --apply`. It writes each issue number into the `Issue` column and sets the status to `Synced <date>`. Running it again creates nothing.
+3. After a clear yes: `npx -y cc-ai-stack@latest backlog sync --apply`. It writes each issue number into the `Issue` column and sets the status to `Synced <date>`. Running it again creates nothing.
 4. If it reports a format error, fix that line in `docs/backlog.md` and run the dry run again. If `gh` is missing or not logged in, ask the user to run `gh auth login` in a separate terminal; never ask for a token in the chat.
 
 Other trackers (GitLab, Jira, Linear, ClickUp, Notion) are not synced yet: the backlog stays in `docs/backlog.md`. Tell the user and suggest copying the tasks by hand.
